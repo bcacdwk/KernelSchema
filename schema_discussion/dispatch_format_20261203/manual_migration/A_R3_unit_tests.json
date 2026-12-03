@@ -1,0 +1,17 @@
+{
+  "command": [
+    "python",
+    "-B",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "schema_template/tools/tests",
+    "-t",
+    "schema_template",
+    "-q"
+  ],
+  "exit_code": 0,
+  "output": "----------------------------------------------------------------------\nRan 166 tests in 36.166s\n\nOK\n",
+  "note": "先前新边界夹具把换行误写为字面量，已修复并全量重跑；本记录为修复后最终结果。"
+}

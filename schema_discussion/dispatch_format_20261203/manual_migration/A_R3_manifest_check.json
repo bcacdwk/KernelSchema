@@ -1,0 +1,62 @@
+{
+  "round": "A/R3",
+  "command": "python -B schema_discussion/dispatch_format_20261203/manual_migration/A_R3_check.py --manifests",
+  "exit_code": 0,
+  "independent_acceptance": "pending",
+  "results": [
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/.extraction/current.json",
+      "sha256": "b9994be429e155490bcafe93b803dbb13bab1275a9b4c06b9c1a5cfe4b6680b5",
+      "exact_files_and_hashes": true,
+      "tamper_rejected": true
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/.extraction/current.json",
+      "sha256": "cdf5d514f0ecd085c97af4525c90715ca00dc00b88e26ac25e2b5293b61d5378",
+      "exact_files_and_hashes": true,
+      "tamper_rejected": true
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/.extraction/current.json",
+      "sha256": "e918650c688ff28ca3585ae32a2e11694aeccfda7821fb3b342fa9956e6a3c08",
+      "exact_files_and_hashes": true,
+      "tamper_rejected": true
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/.extraction/current.json",
+      "sha256": "20820a50680dd0a735c95293c5912402cfdfb3431047ada83e3d15b5655091cd",
+      "exact_files_and_hashes": true,
+      "tamper_rejected": true
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/.extraction/current.json",
+      "sha256": "cb604f30fb127fdd2eec7a8b0a0832d166d975894913e938c2d78deb1392f989",
+      "exact_files_and_hashes": true,
+      "tamper_rejected": true
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/.extraction/current.json",
+      "sha256": "d0c3997975b12a5231b802b13cb6edf0bae37b6095ea4cdfd65bd5ddda695532",
+      "exact_files_and_hashes": true,
+      "tamper_rejected": true
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/.extraction/current.json",
+      "sha256": "302115522438f2d3d39dfa7d3f1fb675797c327e918567fa9767bca63cfbec9c",
+      "exact_files_and_hashes": true,
+      "tamper_rejected": true
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/.extraction/current.json",
+      "sha256": "c7d3800f395b717f605a80dd8caf6a4d48ae88a62e0564d9a3e11c84340e0615",
+      "exact_files_and_hashes": true,
+      "tamper_rejected": true
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/.extraction/current.json",
+      "sha256": "2376b298f94c038d88b78eaa1ebebd59eb8633f1dbcb22ff4a7aed9f6962fb7b",
+      "exact_files_and_hashes": true,
+      "tamper_rejected": true
+    }
+  ]
+}

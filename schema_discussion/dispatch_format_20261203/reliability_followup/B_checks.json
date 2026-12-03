@@ -1,0 +1,601 @@
+{
+  "format": "dispatch_selected_for_B_checks.v1",
+  "status": "author_self_check",
+  "independent_review": "pending",
+  "old_v2_manifest": {
+    "path": "schema_discussion/dispatch_format_20261203/fields_v2/manifest.json",
+    "sha256": "e0af96989ce14d7400de2a862efd0dfa9a1b67c72446e99fcbce09cfd0797e77"
+  },
+  "assembly": "Plan/PNG/receipt hashes are inherited from the pinned old v2 manifest and verified unchanged. Each task overrides only dispatch_sha256; plan_versions are checked from raw documents. Current references this record; this record excludes current hashes.",
+  "check_identity": {
+    "schema_docs/0.common.md": "328d73f2ae34a5e0acabacd7d59099919c176954c4aaa568f917411f6f7b1a5b",
+    "schema_docs/1.contract.algorithm_requirement.md": "0f4a46cb087ae1f7abff1e9c78660e4a8dfe080cd9a2fd68b0367c7a9d55fe97",
+    "schema_docs/2.contract.hardware_specification.md": "ba58edadeeaa4efa5a1085bc84becb238a8ce2d290a66abb80ce6b3c26b14a50",
+    "schema_docs/3.design.math_reshape.md": "a581258ec24779ebf7e08037c6c0f52b4956970029d1bb8357013c986fad1079",
+    "schema_docs/4.design.work_schedule.md": "96fb95e2e14d9ac2d22a36e9ccacf10da502da8f4526849e8fa56d24eb9a7430",
+    "schema_docs/5.design.tile_pipeline.md": "4a1af17dd6787a5f3b76e287aa7f9c734314a3e530d52f95b2880fcb44a06759",
+    "schema_docs/6.realization.md": "899621bb24e7e2d721afe715f306ee01808625df721c2481e9aa2f92adefc458",
+    "schema_template/check_yaml.py": "5e17b872e69088d7f37a0f45444059c8cb8e46d775d4f1b4ba2056573f360b3b",
+    "schema_template/tools/__init__.py": "a8d58e6e53698ad6f4024fefedace4467580e831261817348b707a9630b091fe",
+    "schema_template/tools/design_resolution.py": "31ed883470e0fe4242fde905da5f0445b6ed7bc72e6b0675541feb62d905f2e1",
+    "schema_template/tools/diagnostics.py": "5422298c6a1bd822e2e5d804a2b043cbca7dc7f670a5c72fb9edfc6c96ebc76c",
+    "schema_template/tools/errors.py": "4006412e9fb784171cc9f3f30a12ff4435f1998eddeb979ee2440458816755f4",
+    "schema_template/tools/normalization.py": "5c003524fe2b208d7b0f13199c825a68db5cff4364d7e134a3c34edd35325912",
+    "schema_template/tools/pipeline/__init__.py": "1939856f73649fff04367ec2b4a9ad366c30c3d107d1e36819309b3bff147332",
+    "schema_template/tools/pipeline/actions.py": "890cf613ef98a4ff9b9dbe84a254a04cf937e13193c3bd2be389d82d063df3f6",
+    "schema_template/tools/pipeline/coordinates.py": "cd0ff71c60854feef1b557e482126e952d22376b46d2636b7489e5586c9c2260",
+    "schema_template/tools/pipeline/expressions.py": "63fba4f4d8a200beda87ecb95fd35f6e7d69748f28328fde48ef1d596b71883b",
+    "schema_template/tools/pipeline/graph.py": "b6fa6f87a46420bc4f1945dad61773487720629dfccf07cba80eeb457e0f39fc",
+    "schema_template/tools/pipeline/model.py": "447b8b32935caaba1d7e04d4c512922c13bfc72879dcfa50f624e00b45107861",
+    "schema_template/tools/pipeline/output.py": "e27865652bbbd1d22ce42603937046f6e3484cdf3f04df727044f41b8b552335",
+    "schema_template/tools/pipeline/render.py": "8d73b16518e707d3f396c54c1a994ce6f4ccfcb15231e6b16ea79c42adfedc23",
+    "schema_template/tools/pipeline/windows.py": "41b6a363ec101dabe0591f1d2e939ad75afe35d45508efbed0954792cfae287e",
+    "schema_template/tools/pipeline_syntax.py": "df1cdaca58161545070df06cfb04ed5f0a30db60ecfb08cbdabe42c554a9bcf8",
+    "schema_template/tools/rules/__init__.py": "1eac3ea660436e87d52b7dac639384f195f1d087f92770abd64f199120b81efd",
+    "schema_template/tools/rules/common.py": "b542304b1573f9bf3aa7e6093ab035deb9d23a51c87ded95399c81230f38fc09",
+    "schema_template/tools/rules/declarations.py": "cc7fec457e606e3ea40f5ef4c3be15af9ec1911eee5d9bf7b52e3311c07712ca",
+    "schema_template/tools/rules/dispatch.py": "f6a160e49367e7cc48430186c0678b4cce8d6d0dadf061c42ab5924d9faf78df",
+    "schema_template/tools/rules/hardware.py": "9504d187d02d0c7cd8f1fa9f13b108e78873d6cbf415486a2d77a98b4cfb61f1",
+    "schema_template/tools/rules/pipeline.py": "3cc2467827ebd9fe88bd19071fcacc13223fe7321de19d61d279928c73c25cfb",
+    "schema_template/tools/rules/schedule.py": "5ecedd50971dfb947bc351e49981487afe9d60cf058f718aee993b4749395364",
+    "schema_template/tools/rules/structure.py": "e7ae22b7e5fef2aee8fad7468f5b8c7ffadc5ed5ac7b810d53c467a3900b14e0",
+    "schema_template/tools/rules/symbols.py": "35fc96bd26630771decdb6c2a70a805d844c857f1084b190dc894d8491da0acc",
+    "schema_template/tools/rules/values.py": "3ea4488b9dce6f3f1895e093f4d034859ef765cdaef340b86a591adc683b032c",
+    "schema_template/tools/schema.py": "40026e74c5a813c615fbdf4574319cf939bb38a20964c6ff1136f3b8b96f5439",
+    "schema_template/tools/task_index.py": "a0eb0624b2d39652c5924fcaf0373137db7883cee6bf8aceb6f84ade9cd7b53a",
+    "schema_template/tools/text_policy.py": "7b50e219f58eeda3438ca8f4e11019081e1b3d5134c0598939038a220d011978",
+    "schema_template/tools/yaml_format.py": "a2797cbcca8443121a2e53ba7a1791c929041d05df1cbc0aa5a87fac76140ced",
+    "schema_template/tools/yaml_source.py": "34ee26d031cfea07b9e08597b24aea619732c121271983d23da9683ee0248bfc"
+  },
+  "evidence": {
+    "schema_discussion/dispatch_format_20261203/reliability_followup/B_selected_for.md": "086bb9b2fc49478d74ec837c3de8b66044f59868ee7181d17fb57441a9fb97c5",
+    "schema_discussion/dispatch_format_20261203/reliability_followup/B_verify.py": "dd4f5566d5c4e98685564961f7180730e74131a8a4d8571b74153b4722fc5327",
+    "schema_discussion/dispatch_format_20261203/reliability_followup/B_before.patch": "ba3c5588b8fb30a6fc2a036b7236ecdf9a01116e14a51e6eeb6fcfe8c1dcde2c",
+    "schema_wiki/README.md": "cea76c44ecb148b3cefbd5907c9db0b7727d9f3832e75b4c0f38d0541d913f21"
+  },
+  "tasks": {
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16": {
+      "dispatch_sha256": "70eb7c02e3cb83a2c75f392bcd4c79b2661176909654c981fbc198b49d984a49",
+      "plan_versions": {
+        "mma_sync_decode.yaml": 2,
+        "root.yaml": 4,
+        "split_kv_prefill.yaml": 2,
+        "tc_prefill_cpasync.yaml": 1
+      },
+      "changed_selected_for": [
+        "split_kv_prefill.yaml",
+        "mma_sync_decode.yaml"
+      ],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/fmha_bf16.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "c7de6ce27b887166846d410b5bc329d39c3457c20d82b84bc6f6685a5eb10dde",
+        "skip_hardware": true,
+        "checked_objects": 4,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head": {
+      "dispatch_sha256": "147b66141ffb547a2bffa1f8f420fa050495a0bcc601231deda6845abc4f7dbd",
+      "plan_versions": {
+        "decode_split_kv.yaml": 3,
+        "root.yaml": 5,
+        "tcgen05_prefill.yaml": 1
+      },
+      "changed_selected_for": [
+        "decode_split_kv.yaml"
+      ],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/fmha_fp8_per_token_head.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "5fdad99cc47fb3c96e229ab851a67e0c0ccf0d6fe72d9fe2a935d496cb61aa05",
+        "skip_hardware": true,
+        "checked_objects": 3,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv": {
+      "dispatch_sha256": "a27beb0ed99337766299363e4a49a2e3949aec73cc8ade53809c2bf88a90b4ab",
+      "plan_versions": {
+        "mma_sync.yaml": 4,
+        "root.yaml": 8,
+        "split_kv.yaml": 4
+      },
+      "changed_selected_for": [],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/fmha_mxfp8_qkv.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "e42dec50f8627923334829b1d626d66784ade2d5b6a7b30ae71caac4e07f659b",
+        "skip_hardware": true,
+        "checked_objects": 3,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm": {
+      "dispatch_sha256": "033c91f037041702d509dbaccf93b4af53b3c2d3ed94138fe5354c05a4b8ebdc",
+      "plan_versions": {
+        "pair_stream_k.yaml": 4,
+        "pair_two_pass.yaml": 2,
+        "root.yaml": 2,
+        "simt_warp_row.yaml": 2,
+        "split_k_reduce.yaml": 1,
+        "umma_single_cta.yaml": 2,
+        "weight_band_mma.yaml": 3
+      },
+      "changed_selected_for": [
+        "split_k_reduce.yaml"
+      ],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/bf16_nvfp4_gemm.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "2dbe2273879898f61ae0a084234ce18f779615baaa8af9a59b1ff242c855b2da",
+        "skip_hardware": true,
+        "checked_objects": 7,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm": {
+      "dispatch_sha256": "a97b99055ae0ed6f62b3328d613337a06e867962b01a74a576d22198e2c95b60",
+      "plan_versions": {
+        "root.yaml": 6,
+        "wide.yaml": 3
+      },
+      "changed_selected_for": [],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/fp8_scaled_grouped_gemm.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "c3152b0b6bf4294f04c1235e50e03d950f342d92ef948e0378d7613793f8219e",
+        "skip_hardware": true,
+        "checked_objects": 2,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked": {
+      "dispatch_sha256": "e589a92a181c71339ee5ca5b7286df7c50c86c19143d9cba4f02a8f96cdf4a34",
+      "plan_versions": {
+        "root.yaml": 5
+      },
+      "changed_selected_for": [
+        "root.yaml"
+      ],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/fp8_mxfp4_grouped_gemm_masked.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "c87011fe104cecce742492c722ff406b46f53b0cea3875ba63ed8b593b4c4220",
+        "skip_hardware": true,
+        "checked_objects": 1,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16": {
+      "dispatch_sha256": "1aa1ba6e7018b811348813dcdb87bfe8173fb56e4aebd5aaf866bb4023c1e74a",
+      "plan_versions": {
+        "fused_single_launch.yaml": 2,
+        "root.yaml": 3,
+        "warp_row_reduction.yaml": 4
+      },
+      "changed_selected_for": [
+        "root.yaml",
+        "fused_single_launch.yaml",
+        "warp_row_reduction.yaml"
+      ],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/gdn_conv_mtp_bf16_state_bf16.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "59d76341cf9d0c5d912485278bacb9185bc14c77a8e0961b339c9e192e5eb66e",
+        "skip_hardware": true,
+        "checked_objects": 3,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16": {
+      "dispatch_sha256": "3c6481fc88114125711b2146184dade8811e37934f6bd4dfca01cc21457cb850",
+      "plan_versions": {
+        "root.yaml": 3,
+        "segmented.yaml": 3
+      },
+      "changed_selected_for": [],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/gdn_prefill_bf16_state_bf16.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "77b11383d919f9d21da03432c80a151a92a8ae3c62712e4e26ed82538064d8ce",
+        "skip_hardware": true,
+        "checked_objects": 2,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16": {
+      "dispatch_sha256": "4bc06e305802e63cb9f2713cbeed03b722db0f85674505ead71c0e8c5c2f9f0a",
+      "plan_versions": {
+        "prepare_chain.yaml": 3,
+        "root.yaml": 4
+      },
+      "changed_selected_for": [],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/kda_raw_prefill_state_bf16.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "1430aa13bb2c03cd7bd0ee12b3a1320e7c40badede9443558774e1a3e15bf934",
+        "skip_hardware": true,
+        "checked_objects": 2,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8": {
+      "dispatch_sha256": "1607d02214159eb2827113b6879ba147fbbb0164dd41abc8d5e0ff68853203dc",
+      "plan_versions": {
+        "root.yaml": 5,
+        "simt.yaml": 2,
+        "split_kv.yaml": 2
+      },
+      "changed_selected_for": [
+        "split_kv.yaml",
+        "simt.yaml"
+      ],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/mla_absorbed_fp8.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "fb7614d777525bcb49c28569e7334acfd885785b23989fa10beb616687f7d197",
+        "skip_hardware": true,
+        "checked_objects": 3,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8": {
+      "dispatch_sha256": "16eea18bf0e529c13eca811cec5d045700e17c1e076aa29906a42617fdd3f657",
+      "plan_versions": {
+        "root.yaml": 6
+      },
+      "changed_selected_for": [
+        "root.yaml"
+      ],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/mla_expanded_fp8.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "83eb1ed17cbc2a9b727bcfc65b314871d1211a9a2b0786383f8f5f7eb208b661",
+        "skip_hardware": true,
+        "checked_objects": 1,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4": {
+      "dispatch_sha256": "10dc23d402382c6d32c4c169a9da54b5015628248c2557d030b65c49809f732f",
+      "plan_versions": {
+        "root.yaml": 3
+      },
+      "changed_selected_for": [],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/mla_nvfp4.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "16a20f440ceee66a6e69eea7e49743816bba5583427abff394fdc00155050747",
+        "skip_hardware": true,
+        "checked_objects": 1,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe": {
+      "dispatch_sha256": "49b98c174775bf4b75970ceb98dcd28347f84e150d3bd20c77b1034f0489be0a",
+      "plan_versions": {
+        "root.yaml": 5
+      },
+      "changed_selected_for": [
+        "root.yaml"
+      ],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/bf16_fused_moe.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "d96798b21dac06222e46baa626ee7c64c0b5bd46925905fde0fb111577d13a71",
+        "skip_hardware": true,
+        "checked_objects": 1,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe": {
+      "dispatch_sha256": "627485cd6a97df396119c09fdbbdf7ccc43ee9d740a50422994ee12964ab30d7",
+      "plan_versions": {
+        "mma_sync_fused.yaml": 2,
+        "root.yaml": 3,
+        "split_k_decode.yaml": 3
+      },
+      "changed_selected_for": [
+        "mma_sync_fused.yaml"
+      ],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/fp8_scaled_fused_moe.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "33c641c93644fd684b2c6ac65b3942e9c1d7baa1491b265edce6771194cda1b4",
+        "skip_hardware": true,
+        "checked_objects": 3,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe": {
+      "dispatch_sha256": "6c4ca71d81db51b89cc4c88cb0c8ec18b8dcacf1fc1f3117135f70334814706a",
+      "plan_versions": {
+        "mega.yaml": 3,
+        "root.yaml": 5,
+        "split_k.yaml": 2
+      },
+      "changed_selected_for": [],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/nvfp4_fused_moe.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "8da534b89f5e62612fdeee61d7e5010c6a6c62e2a3ec67654b0f87e91801ed1f",
+        "skip_hardware": true,
+        "checked_objects": 3,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16": {
+      "dispatch_sha256": "6b9c0555ae5e7abe0d0ef37ae49a4e4ec934e6e8fa1e76b0f22c737bfd845566",
+      "plan_versions": {
+        "root.yaml": 5,
+        "split_kv.yaml": 3,
+        "tcgen05.yaml": 2,
+        "tcgen05_packed.yaml": 3
+      },
+      "changed_selected_for": [],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/dual_cache_latent_bf16.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "4169846e7195ec72485d6dbf9704738275f2d760e0d05e4fb1dc2fccd6151f65",
+        "skip_hardware": true,
+        "checked_objects": 4,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8": {
+      "dispatch_sha256": "dfe3806eeca1eed0ffd1ab74524c0c45c644a3443786c9bc6816913adc47bb03",
+      "plan_versions": {
+        "cluster_m128.yaml": 2,
+        "root.yaml": 5,
+        "split8_merge.yaml": 1
+      },
+      "changed_selected_for": [],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/paged_indexed_latent_fp8.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "5be33601bd680a2cdb90b95984778ec25c3d8e8b646681653f0351b08d2ba04c",
+        "skip_hardware": true,
+        "checked_objects": 3,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4": {
+      "dispatch_sha256": "bebb07da371b82e190d1a5de41f5323089e4636cc479ec50aa5114e60c75333f",
+      "plan_versions": {
+        "root.yaml": 4,
+        "tcgen05_tmem.yaml": 2
+      },
+      "changed_selected_for": [],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/paged_latent_mxfp8_nvfp4.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "01b89f7fe6c8d9b43efb67cdb969e3f12a58a86c779f20c88f534d788e7cbf5c",
+        "skip_hardware": true,
+        "checked_objects": 2,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_template/examples/fa4_decode": {
+      "dispatch_sha256": "26ae7e9ef8ea8e1f4715baff558f12fcae4c032456acd3f85cfd6a42c8609bf6",
+      "plan_versions": {
+        "q1_global.yaml": 9,
+        "q4_cluster.yaml": 9,
+        "q4_direct.yaml": 9,
+        "root.yaml": 11
+      },
+      "changed_selected_for": [],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R2_template_fa4_decode.md",
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R3_templates.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "e272a28d5d4b5c6d7776f6d345b0f23ff52e2a3f67b9a94f8db673b1ada6ad26",
+        "skip_hardware": false,
+        "checked_objects": 4,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_template/examples/fa4_prefill": {
+      "dispatch_sha256": "8267e49e5d0bba83eaee656d29ebb91b80e2b40e8402231d2ba30226588e4590",
+      "plan_versions": {
+        "packed_persistent.yaml": 8,
+        "root.yaml": 8,
+        "split_kv.yaml": 2
+      },
+      "changed_selected_for": [],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R2_template_fa4_prefill.md",
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R3_templates.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "baf768f4a980bdd7ed51b07e8f20b0c490faf455c7bd7583e7784102b271e9f0",
+        "skip_hardware": false,
+        "checked_objects": 3,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_template/examples/gdn_prefill": {
+      "dispatch_sha256": "24b587ea4de4c52d02ae7c832098dd36a419d5383f9f8e1bac1f028e17f7a0e3",
+      "plan_versions": {
+        "root.yaml": 9
+      },
+      "changed_selected_for": [],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R2_template_gdn_prefill.md",
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R3_templates.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "970ec490eab1b9d40302b5c3e5f5e0062c4a948fa6f436ed03a5bd7e21f2f70b",
+        "skip_hardware": false,
+        "checked_objects": 1,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_template/examples/qsa_prefill": {
+      "dispatch_sha256": "3f59b6c2fb4d3bbaec0da6d1350f0c7a32870fe39f193f5414992e73486091ce",
+      "plan_versions": {
+        "root.yaml": 12
+      },
+      "changed_selected_for": [],
+      "facts": [
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R2_template_qsa_prefill.md",
+        "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R3_templates.md"
+      ],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "a418b4ca86ed1c316a43f8919dee779d7b084ee97d96f24914be8a6b2c49fb08",
+        "skip_hardware": false,
+        "checked_objects": 1,
+        "read_only_bytes_unchanged": true
+      }
+    },
+    "schema_workflow/examples/vector_add/schema": {
+      "dispatch_sha256": "315119fbcd29c7f154b7a6fe9486c19784199c7de3044a249a8c5c008b801cff",
+      "plan_versions": {
+        "root.yaml": 2,
+        "tiled.yaml": 1
+      },
+      "changed_selected_for": [],
+      "facts": [],
+      "validation": {
+        "raw": "passed",
+        "normalized_preview": "passed",
+        "normalization_changes": [],
+        "cli_exit_code": 0,
+        "cli_output_sha256": "6bf4efddfaa7fc71bc56678e022bcd8b530aea2b5cbe06c67ce75804486e78ae",
+        "skip_hardware": false,
+        "checked_objects": 2,
+        "read_only_bytes_unchanged": true
+      }
+    }
+  },
+  "counts": {
+    "directories": 23,
+    "plans_unchanged": 59,
+    "selected_for_reviewed": 56,
+    "selected_for_changed": 13,
+    "facts_relocated": 11,
+    "locator_clarifications": 2,
+    "changed_indexes": 9,
+    "normalized_differences": 0,
+    "wiki_skip_hardware": 18,
+    "template_and_vector_hardware_checked": 5,
+    "historical_facts_unchanged": 25,
+    "historical_receipts_unchanged": 18,
+    "png_unchanged": 9,
+    "vector_add_preimage_files_unchanged": 12
+  },
+  "not_executed": [
+    "Extract",
+    "models",
+    "business_phases",
+    "GPU",
+    "independent_review"
+  ]
+}

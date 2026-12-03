@@ -1,0 +1,145 @@
+{
+  "round": "A/R4",
+  "author_check_only": true,
+  "independent_review": "pending",
+  "checks": {
+    "path": "schema_discussion/dispatch_format_20261203/manual_migration/A_R4_checks.json",
+    "sha256": "d39041d1d00aa7b0b2ac1f5b36441dd7bc23e56f19b0981b26c16e134e23e97a"
+  },
+  "rules_sha256": "ddfc4ac971cb17ae22b16392ea537fd00878135e4452b618d9d4698763b3a637",
+  "results": [
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/.extraction/current.json",
+      "sha256": "3674128356819e7e3720937060caa6878edaf411f418856eb23d2a44b3ffc9b8",
+      "exact_files_hashes_versions_rules_records": true,
+      "negative_cases_rejected": [
+        "raw_byte",
+        "version",
+        "membership",
+        "R3_body_hash",
+        "R3_rule_identity",
+        "R3_record"
+      ]
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/.extraction/current.json",
+      "sha256": "87ffc3edc517caf0696a114f3da8a075398a26c246b39e1552ecc7a0b28e1cf5",
+      "exact_files_hashes_versions_rules_records": true,
+      "negative_cases_rejected": [
+        "raw_byte",
+        "version",
+        "membership",
+        "R3_body_hash",
+        "R3_rule_identity",
+        "R3_record"
+      ]
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/.extraction/current.json",
+      "sha256": "82a54df7fa2a97b429730a5e615290c5f9eed93bdcbe392efc5f3f64ae694353",
+      "exact_files_hashes_versions_rules_records": true,
+      "negative_cases_rejected": [
+        "raw_byte",
+        "version",
+        "membership",
+        "R3_body_hash",
+        "R3_rule_identity",
+        "R3_record"
+      ]
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/.extraction/current.json",
+      "sha256": "1283bc0a98da1a6332be06fd1f811956bf16a17110e9f45b9ccf7701ad7871d1",
+      "exact_files_hashes_versions_rules_records": true,
+      "negative_cases_rejected": [
+        "raw_byte",
+        "version",
+        "membership",
+        "R3_body_hash",
+        "R3_rule_identity",
+        "R3_record"
+      ]
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/.extraction/current.json",
+      "sha256": "932767fa2006a25ed1efbf9d6f7050ab797f7f14cce3e98f7cf5ac366bd2579e",
+      "exact_files_hashes_versions_rules_records": true,
+      "negative_cases_rejected": [
+        "raw_byte",
+        "version",
+        "membership",
+        "R3_body_hash",
+        "R3_rule_identity",
+        "R3_record"
+      ]
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/.extraction/current.json",
+      "sha256": "eb406a8e0252c460c599c2b818a97e8ab6c538356fc1208460cf0a9bd1d72698",
+      "exact_files_hashes_versions_rules_records": true,
+      "negative_cases_rejected": [
+        "raw_byte",
+        "version",
+        "membership",
+        "R3_body_hash",
+        "R3_rule_identity",
+        "R3_record"
+      ]
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/.extraction/current.json",
+      "sha256": "ee3d23eed2924f3fd1f7fc93dfec7a54dd86b29077e247629acc6c297fcdb812",
+      "exact_files_hashes_versions_rules_records": true,
+      "negative_cases_rejected": [
+        "raw_byte",
+        "version",
+        "membership",
+        "R3_body_hash",
+        "R3_rule_identity",
+        "R3_record"
+      ]
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/.extraction/current.json",
+      "sha256": "8f71450ba164d9ec4e44b44a4d119822c6b616c301adaa062299f55fba5134c8",
+      "exact_files_hashes_versions_rules_records": true,
+      "negative_cases_rejected": [
+        "raw_byte",
+        "version",
+        "membership",
+        "R3_body_hash",
+        "R3_rule_identity",
+        "R3_record"
+      ]
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/.extraction/current.json",
+      "sha256": "3700805966941591b29531d5bfb4156aef7a1aecf340d1252739d53e4786ba83",
+      "exact_files_hashes_versions_rules_records": true,
+      "negative_cases_rejected": [
+        "raw_byte",
+        "version",
+        "membership",
+        "R3_body_hash",
+        "R3_rule_identity",
+        "R3_record"
+      ]
+    }
+  ],
+  "stats": {
+    "public_characters_removed": 805,
+    "A_index_utf8_removed": 1132,
+    "scope_max_characters": 354,
+    "ordinary_max_characters": 185,
+    "entry_max_characters": 482
+  },
+  "scope_audit": {
+    "a_plans_24_and_template_plans_9_unchanged": true,
+    "template_pngs_unchanged": true,
+    "template_tests_and_fixtures_unchanged": true,
+    "baseline_and_prior_A_records_unchanged": true,
+    "protected_history": "见checks.history：固定93摘要、45证据、12原receipt与26占位复核通过",
+    "parallel_outside_A_changes_observed": 39,
+    "attribution": "写集外有并行B变化；本轮未写B，不以全22观察值计算A删减。"
+  }
+}

@@ -1,0 +1,685 @@
+{
+  "basis": "A作者核对固定旧标题、新索引及B已提供facts后的名称/拆分对照；B内容只读，不代替独立事实验收。plan细节与固定证据按各facts定位。",
+  "tasks": {
+    "fa4_prefill": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R3_templates.md",
+          "sha256": "ef4893b1749eff2ca6da00284fe871577d96729e77a5d144a5978f1b2e9f3af6"
+        },
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R2_template_fa4_prefill.md",
+          "sha256": "aa70eed57d028196287381bc3a2751a9ab092f920f459e40835c3e9f903598b8"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "单工作矩形网格（局部）": [
+          "单工作矩形网格"
+        ],
+        "Persistent 请求映射（局部）": [
+          "Persistent 请求映射"
+        ],
+        "K/V 加载分工（局部）": [
+          "K/V 加载分工"
+        ],
+        "共享 rescale（局部）": [
+          "共享 rescale"
+        ],
+        "Split 数与归并容量（参数）": [
+          "Split 数与归并容量"
+        ],
+        "数值、环与传输细项（局部）": [
+          "数值、环与传输细项"
+        ],
+        "已有决定的组合（组合）": [
+          "已有决定的组合"
+        ]
+      }
+    },
+    "fa4_decode": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R3_templates.md",
+          "sha256": "ef4893b1749eff2ca6da00284fe871577d96729e77a5d144a5978f1b2e9f3af6"
+        },
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R2_template_fa4_decode.md",
+          "sha256": "c0d86e262592e3d06552f111a09efe9ac49fffef24783553a0ebef2d0414e714"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "split 数与 host 条件（参数）": [
+          "split 数与 host 条件"
+        ],
+        "compact Q4 请求内 split（局部）": [
+          "compact Q4 请求内 split"
+        ],
+        "Q1 的 cluster 与 direct（组合）": [
+          "Q1 的 cluster 与 direct"
+        ],
+        "首次调用与 native launcher（局部）": [
+          "首次调用与 native launcher"
+        ]
+      }
+    },
+    "gdn_prefill": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R3_templates.md",
+          "sha256": "ef4893b1749eff2ca6da00284fe871577d96729e77a5d144a5978f1b2e9f3af6"
+        },
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R2_template_gdn_prefill.md",
+          "sha256": "c927c9490b7cc756b1dd3f15d5497277c500ab231211618d6930bf127cbb7372"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "单序列输入与通知（局部）": [
+          "单序列输入与通知"
+        ],
+        "Value 行块大小（参数）": [
+          "Value 行块大小"
+        ]
+      }
+    },
+    "qsa_prefill": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R3_templates.md",
+          "sha256": "ef4893b1749eff2ca6da00284fe871577d96729e77a5d144a5978f1b2e9f3af6"
+        },
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R2_template_qsa_prefill.md",
+          "sha256": "7fe19d5279f325a4858bfdd63d339bd40314f51c034134297f5ef7a8cce72ad4"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "两槽分数环（局部）": [
+          "两槽分数环"
+        ]
+      }
+    },
+    "fmha_bf16": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/fmha_bf16.md",
+          "sha256": "822ca0d2e6dfdd5deeae6b9918121c9409ec94555bc9fef642418caa7dbcc722"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "DH2 双 M 半区（局部）": [
+          "DH2 双 M 半区"
+        ],
+        "grid 映射与 tile 序（参数）": [
+          "grid 映射与 tile 序"
+        ],
+        "tile 几何与占用参数（参数）": [
+          "tile 几何与占用参数"
+        ],
+        "decode 的内核内 fused 归并（局部）": [
+          "decode 的内核内 fused 归并"
+        ],
+        "不切分时的直接写回（局部）": [
+          "不切分时的直接写回"
+        ],
+        "split 策略取值（参数）": [
+          "split 策略取值"
+        ],
+        "KV 搬运方式互换（局部）": [
+          "KV 搬运方式互换"
+        ],
+        "非 specialized prefill 加 split-KV（组合）": [
+          "非 specialized prefill 加 split-KV"
+        ]
+      }
+    },
+    "fmha_fp8_per_token_head": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/fmha_fp8_per_token_head.md",
+          "sha256": "2cf5b000e80a2271408aab7268cb683858d3f71d948b51e1a5267cd4d81c9ee7"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "own prefill tile 参数族（参数）": [
+          "自研预填充分块"
+        ],
+        "warp-per-row 归并 fmha_combine_w（局部）": [
+          "每行一warp归并"
+        ],
+        "combine 几何与 VF 窗口（参数）": [
+          "块归并几何与窗口"
+        ],
+        "decode tile 参数族与数值替换门（参数）": [
+          "解码分块与数值替换"
+        ],
+        "tc static 驱动模式（局部）": [
+          "静态驱动"
+        ],
+        "tc fold 镜像配对（局部）": [
+          "镜像配对驱动"
+        ],
+        "fa_prefill_w8 8-warp kernel（局部）": [
+          "八warp软最大值"
+        ],
+        "F8QK fp8-direct QK（局部）": [
+          "原生FP8点积"
+        ],
+        "tc D64/D256 实例化（参数）": [
+          "合并族维度参数"
+        ]
+      }
+    },
+    "fmha_mxfp8_qkv": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/fmha_mxfp8_qkv.md",
+          "sha256": "99d8d71273a11ad581593cfe9c455b98a1932774a02702c94ba28a5de23e03db"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "head_dim=256 fused 形式（局部）": [
+          "head_dim=256 fused 形式"
+        ],
+        "D=128 key-split 流水形式（局部）": [
+          "D=128 key-split 流水形式"
+        ],
+        "D=128 group-split 形式（局部）": [
+          "D=128 group-split 形式"
+        ],
+        "K/V cp.async 降级（参数）": [
+          "K/V cp.async 降级"
+        ],
+        "CTA 派发序 lpt（参数）": [
+          "CTA 派发序 lpt"
+        ],
+        "编译期 tile 与概率开关（参数）": [
+          "编译期 tile 与概率开关"
+        ],
+        "填充跳过行序 PSK（参数）": [
+          "填充跳过行序 PSK"
+        ],
+        "融合 scan 变体（局部）": [
+          "融合 scan 变体"
+        ],
+        "两遍 scan 与块尺寸（局部）": [
+          "两遍 scan 与块尺寸"
+        ],
+        "GMAX 循环、partial 写出与 combine 形态（参数）": [
+          "GMAX 循环、partial 写出与 combine 形态"
+        ],
+        "head_dim=256 split-KV 与三轴相容组合（组合）": [
+          "head_dim=256 split-KV 与三轴相容组合"
+        ],
+        "mma.sync 的 head_dim=256 与 split-KV 组合（组合）": [
+          "mma.sync 的 head_dim=256 与 split-KV 组合"
+        ]
+      }
+    },
+    "bf16_nvfp4_gemm": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/bf16_nvfp4_gemm.md",
+          "sha256": "4fab0df3d815c1aea427dd47c10ba847b88a1148701aeea0c2f23f80e4d36a74"
+        },
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R3_compression.md",
+          "sha256": "7ce0b73d6e21ed18be957f625301623334e3cd65b15ab9131a2b6a45afeecf0d"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "持久 tile / band 循环与跨工作环复用（局部）": [
+          "持久 tile / band 循环与跨工作环复用"
+        ],
+        "cluster pair 内联解码（局部）": [
+          "cluster pair 内联解码"
+        ],
+        "专用 epilogue warp 与 N 分半释放（局部）": [
+          "专用 epilogue warp 与 N 分半释放"
+        ],
+        "f16 操作数链与 A 转换 prepass（局部）": [
+          "f16 操作数链与 A 转换 prepass"
+        ],
+        "W-first preflight（局部）": [
+          "权重优先预取"
+        ],
+        "TMA slab 输入物化（局部）": [
+          "TMA slab 输入物化"
+        ],
+        "宽盒 BK512 三维 TMA 填充（局部）": [
+          "宽盒 BK512 三维 TMA 填充"
+        ],
+        "PDL 启动配对（局部）": [
+          "PDL 启动配对"
+        ],
+        "激活整行寄存器预载（参数）": [
+          "激活整行寄存器预载"
+        ],
+        "token 块 MP 与环深度（参数）": [
+          "token 块 MP 与环深度"
+        ],
+        "权重 band 宽度与 kb 切分（参数）": [
+          "权重 band 宽度与 kb 切分"
+        ],
+        "tile 形状、环深度与调度旋钮（参数）": [
+          "tile 形状、环深度与调度旋钮"
+        ],
+        "split-K 路数与代价模型（参数）": [
+          "split-K 路数与代价模型"
+        ],
+        "cfg249：持久循环 + f16 链 + W-first preflight + PDL（组合）": [
+          "cfg249：持久循环 + f16 链 + W-first preflight + PDL"
+        ],
+        "cfg217-219：宽盒 BK512 + f16 链 + 持久 band 循环 + MP 类（组合）": [
+          "cfg217-219：宽盒 BK512 + f16 链 + 持久 band 循环 + MP 类"
+        ]
+      }
+    },
+    "fp8_scaled_grouped_gemm": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/fp8_scaled_grouped_gemm.md",
+          "sha256": "b70b99ba6d31df13fff8374073ae4d6872257d07bba6f7c1a5577aac38d0950e"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "wide 的单遍整块写回 engine 2（局部）": [
+          "宽块单遍整块写回"
+        ],
+        "kb1 双发射 dual（局部）": [
+          "配对块双发射"
+        ],
+        "B 载入的 L2 evict_first 提示 bstream（参数）": [
+          "权重缓存驱逐提示"
+        ],
+        "固定 128 行 A box 降级 abox=0（参数）": [
+          "激活框编码降级"
+        ],
+        "诊断构建分支（局部）": [
+          "诊断构建"
+        ]
+      }
+    },
+    "fp8_mxfp4_grouped_gemm_masked": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/fp8_mxfp4_grouped_gemm_masked.md",
+          "sha256": "f5720ed6b41c12956a5d9a8057cd4d89d99dd808d52f42d9d026c555ccccca8a"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "宽激活 tile（参数）": [
+          "宽激活块"
+        ],
+        "解码 tile（参数）": [
+          "解码块"
+        ],
+        "几何路由（组合）": [
+          "几何两级路由"
+        ],
+        "stage 的 K 宽度与权重 n-tile 数（参数）": [
+          "块宽与权重块数"
+        ],
+        "调度分组因子与 m-block 计数（参数）": [
+          "调度分组与行块计数"
+        ],
+        "尾波拆分开关（参数）": [
+          "尾波拆分"
+        ],
+        "激活取数范围阶梯（参数）": [
+          "激活取数阶梯"
+        ],
+        "SF 交付路径（局部）": [
+          "尺度交付路径"
+        ],
+        "SF 打包到达规则（局部）": [
+          "尺度打包到达者"
+        ],
+        "累加器释放与 drain 顺序（局部）": [
+          "累加器释放与排空"
+        ],
+        "输出写回代理（局部）": [
+          "输出写回代理"
+        ],
+        "权重请求合并（局部）": [
+          "权重请求合并"
+        ],
+        "集群权重多播与对等中继（局部）": [
+          "集群多播与对等中继"
+        ],
+        "缓存与预取提示（参数）": [
+          "缓存与预取提示"
+        ],
+        "启动前缀、退出与诊断臂（局部）": [
+          "启动前缀与退出"
+        ]
+      }
+    },
+    "gdn_conv_mtp_bf16_state_bf16": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/gdn_conv_mtp_bf16_state_bf16.md",
+          "sha256": "0c42d18a4e1050ab883584392a2835e84d343b574fc14a610c2e85c46e58ac90"
+        },
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R3_compression.md",
+          "sha256": "7ce0b73d6e21ed18be957f625301623334e3cd65b15ab9131a2b6a45afeecf0d"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "标量 conv 通道映射与末端 PDL 触发（局部）": [
+          "标量 conv 通道映射与末端 PDL 触发"
+        ],
+        "gdn 状态访问宽度档位（参数）": [
+          "gdn 状态访问宽度档位"
+        ],
+        "warp_row_reduction 的标量状态访问（vec==0 档）（参数）": [
+          "warp_row_reduction 的标量状态访问（vec==0 档）"
+        ],
+        "out 尾段的存储宽度分支（参数）": [
+          "out 尾段的存储宽度分支"
+        ],
+        "单槽 CUDA-graph 重放提交（局部）": [
+          "单槽 CUDA-graph 重放提交"
+        ],
+        "conv 档与 gdn 档的独立组合（组合）": [
+          "conv 档与 gdn 档的独立组合"
+        ]
+      }
+    },
+    "gdn_prefill_bf16_state_bf16": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/gdn_prefill_bf16_state_bf16.md",
+          "sha256": "6cd86dcccd34cdbf527bcc383343903436a08aeac81bbaa8311fe8a83fcc9aa4"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "Chain vtile 档位、环深与尾块快路径（局部）": [
+          "单链窄值块",
+          "单链宽值块",
+          "单链三槽环",
+          "宽值块单行尾块"
+        ],
+        "Prep 组织、直读与序幕重排（局部）": [
+          "分组查询共享预处理",
+          "分组查询双头锁步",
+          "预处理网格次序",
+          "查询键直接取数",
+          "首块等待前预取",
+          "长请求优先排列"
+        ],
+        "段并行宽 tile 臂 VTT=64（参数）": [
+          "分段宽值块"
+        ],
+        "分派门相容关系（组合）": [
+          "分派门相容关系"
+        ]
+      }
+    },
+    "kda_raw_prefill_state_bf16": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/kda_raw_prefill_state_bf16.md",
+          "sha256": "448e4ff5799486271945d828c3e71627069899516ba624c549e3a612c2ea777e"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "beta TMA 缓冲来源（参数）": [
+          "beta TMA 缓冲来源"
+        ],
+        "请求处理顺序（参数）": [
+          "请求处理顺序"
+        ],
+        "状态槽跨步与索引间接（参数）": [
+          "状态槽跨步与索引间接"
+        ]
+      }
+    },
+    "mla_absorbed_fp8": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/mla_absorbed_fp8.md",
+          "sha256": "0d4a3f1fdd88f50034a2df05c154b725f9daab395aa257e3c4027207c293222d"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "P 的 lo 残差字关闭（参数）": [
+          "关闭概率残差字"
+        ],
+        "host 图捕获重放与快速调用缓存（局部）": [
+          "图与快速调用缓存"
+        ],
+        "编译期调优旋钮族（参数）": [
+          "编译期调优"
+        ],
+        "combine slab 家族（参数）": [
+          "归并slab家族"
+        ],
+        "CTA 目标改变 splits 上界（参数）": [
+          "CTA目标"
+        ]
+      }
+    },
+    "mla_expanded_fp8": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/mla_expanded_fp8.md",
+          "sha256": "06112e6421ccb951564a99ff78db686ef3bb1e554e7ecf1ccacc90c5a8eaed5e"
+        },
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R3_compression.md",
+          "sha256": "7ce0b73d6e21ed18be957f625301623334e3cd65b15ab9131a2b6a45afeecf0d"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "K/V 共享内存环深 3（局部）": [
+          "K/V 共享内存环深 3"
+        ],
+        "item 表序改回 head-major（参数）": [
+          "item 表序改回 head-major"
+        ],
+        "静态网格：一 CTA 一 item（局部）": [
+          "静态网格：一 CTA 一 item"
+        ],
+        "scatter、degenerate 与静态网格的门控组合（组合）": [
+          "scatter、degenerate 与静态网格的门控组合"
+        ]
+      }
+    },
+    "mla_nvfp4": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/mla_nvfp4.md",
+          "sha256": "daba59a50f2bae0bef420b33bb7611e3a94597914c7a9821386d941620bdc47e"
+        },
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R3_compression.md",
+          "sha256": "7ce0b73d6e21ed18be957f625301623334e3cd65b15ab9131a2b6a45afeecf0d"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "balanced 划分与每 worker 多 piece（局部）": [
+          "balanced 划分与每 worker 多 piece"
+        ],
+        "schedule 与 tiles_per_split 覆写（参数）": [
+          "schedule 与 tiles_per_split 覆写"
+        ]
+      }
+    },
+    "bf16_fused_moe": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/bf16_fused_moe.md",
+          "sha256": "10461dde31f737993770a8565b484d38f2f3ddd036107e8869d6ace57b768f47"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "token 分块 block_m 与联动（参数）": [
+          "token 分块 block_m 与联动"
+        ],
+        "模型几何与堆容量 H/I/E/c（参数）": [
+          "模型几何与堆容量 H/I/E/c"
+        ],
+        "激活数值特化 clamp/alpha/beta（参数）": [
+          "激活数值特化 clamp/alpha/beta"
+        ]
+      }
+    },
+    "fp8_scaled_fused_moe": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/fp8_scaled_fused_moe.md",
+          "sha256": "ed5fe9d39447492e7e9399c52c9117f1860b8248a5d301368274c4f8700b9f5d"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "多块路由前缀（局部）": [
+          "多块路由"
+        ],
+        "wmode60 非 RFS 带的独立路由前缀（局部）": [
+          "非融合路由前缀"
+        ],
+        "GEMM1 静态条带（局部）": [
+          "首层静态条带"
+        ],
+        "GEMM2 动态队列（局部）": [
+          "次层动态队列"
+        ],
+        "中间缓冲体量相关的存储提示与 L2 窗口（参数）": [
+          "缓存提示与窗口"
+        ],
+        "I = 256（nm == 1）的 ds-major 带（局部）": [
+          "单中间块形态"
+        ],
+        "finalize 分区随 hidden_size 的适配（参数）": [
+          "终写分区"
+        ],
+        "激活的 tanh 近似 sigmoid（参数）": [
+          "激活函数形式"
+        ],
+        "全零载荷短路（ZEL）的形式与适用面（局部）": [
+          "零载荷短路位置"
+        ],
+        "A 操作数装载方式（参数）": [
+          "操作数装载"
+        ],
+        "PDL 链与 CUDA 图重放（参数）": [
+          "提交与图重放"
+        ]
+      }
+    },
+    "nvfp4_fused_moe": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/nvfp4_fused_moe.md",
+          "sha256": "49839a0a7a0f357ed3a60b1ef060cac91ea446d5a001ec72eb9ebea1fbe354f2"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "GEMM2 叶子选择与 GEMM1×GEMM2 配对（组合）": [
+          "GEMM2叶子与两轴配对"
+        ],
+        "路由准备路径与聚集划分（局部）": [
+          "路由准备与聚集划分"
+        ],
+        "Finalize 宽度、环/归约旋钮与 Host 编排（参数）": [
+          "宽度环深归约与调用旋钮"
+        ],
+        "零输入验证前缀与两图重放（局部）": [
+          "零输入前缀与两图重放"
+        ],
+        "未交付的实验与 Override 分支（局部）": [
+          "未交付SK实验",
+          "未交付暂存MEGA",
+          "未交付REDF融合归约",
+          "未交付网格内准备"
+        ]
+      }
+    },
+    "dual_cache_latent_bf16": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/dual_cache_latent_bf16.md",
+          "sha256": "d2193c1f6d15c2e72dcd9e2626e1802e08c169ecb67f4d4e02ea35467edb4db2"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "mma.sync 几何与 auto 选择链（参数）": [
+          "矩阵几何与自动选择链"
+        ],
+        "EI 早发重排（局部）": [
+          "早发索引与元数据"
+        ],
+        "DQ 输出列分区（局部）": [
+          "输出列分区"
+        ],
+        "Combine 形态与 partial 格式（参数）": [
+          "归并线程形态与部分和格式"
+        ],
+        "tc 几何与加载发射开发开关（局部）": [
+          "张量核几何与加载开发开关"
+        ],
+        "tc tile 与 split-KV 研究组合（组合）": [
+          "张量核与分裂归并研究组合"
+        ],
+        "Packing probe 门控与双流隐藏编排（组合）": [
+          "探测门控与双流隐藏"
+        ],
+        "CUDA Graph 与注册 fastcall（组合）": [
+          "图重放与注册调用"
+        ]
+      }
+    },
+    "paged_indexed_latent_fp8": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/paged_indexed_latent_fp8.md",
+          "sha256": "df36d0be4d3ebb815b00df1cbda129fd7876b1453058d39788a89c2bc6c35c9d"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "D576 64 特征 tail（局部）": [
+          "六十四特征尾块"
+        ]
+      }
+    },
+    "paged_latent_mxfp8_nvfp4": {
+      "facts": [
+        {
+          "path": "schema_discussion/dispatch_format_20261203/manual_migration/facts/paged_latent_mxfp8_nvfp4.md",
+          "sha256": "dfb01df7ace60dee8db8542898b260cadf8a2f239342d75430b71abbe5890d63"
+        }
+      ],
+      "old_heading_to_current_variants": {
+        "HB=64/NT=512 几何（参数）": [
+          "HB=64/NT=512 几何"
+        ],
+        "窄 combine 几何（局部）": [
+          "窄 combine 几何"
+        ],
+        "splits = 1 直写（参数）": [
+          "splits = 1 直写"
+        ],
+        "split 扇出与路径选择规则（参数）": [
+          "split 扇出与路径选择规则"
+        ],
+        "Heads=128 实例（局部）": [
+          "Heads=128 实例"
+        ],
+        "双 64-head CTA 配对（局部）": [
+          "双 64-head CTA 配对"
+        ],
+        "融合式 split 归并（局部）": [
+          "融合式 split 归并"
+        ],
+        "启动结构：CUDA 图复用与录图时直接双 launch（局部）": [
+          "启动结构：CUDA 图复用与录图时直接双 launch"
+        ],
+        "cp.async Q 搬运（参数）": [
+          "cp.async Q 搬运"
+        ]
+      }
+    }
+  }
+}

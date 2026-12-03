@@ -1,0 +1,250 @@
+{
+  "python": "3.13.12 (main, Apr 16 2026, 15:44:54) [GCC 13.3.1 20240611 (Red Hat 13.3.1-2)]",
+  "executable": "/opt/venv/python3.13.12/bin/python",
+  "rules_and_checker": {
+    "files": {
+      "schema_discussion/dispatch_format_20261203/change_plan/04_implementation_plan.md": "cc413c032e53869824a25d6aa9f80f419e6521b74b7d52201e2093552d26a91b",
+      "schema_docs/0.common.md": "a1f723d4c555784ed1e93efad059b9bb69e9c10fcdc345db919664a15d6f03e7",
+      "schema_docs/1.contract.algorithm_requirement.md": "0f4a46cb087ae1f7abff1e9c78660e4a8dfe080cd9a2fd68b0367c7a9d55fe97",
+      "schema_docs/2.contract.hardware_specification.md": "ba58edadeeaa4efa5a1085bc84becb238a8ce2d290a66abb80ce6b3c26b14a50",
+      "schema_docs/3.design.math_reshape.md": "a581258ec24779ebf7e08037c6c0f52b4956970029d1bb8357013c986fad1079",
+      "schema_docs/4.design.work_schedule.md": "96fb95e2e14d9ac2d22a36e9ccacf10da502da8f4526849e8fa56d24eb9a7430",
+      "schema_docs/5.design.tile_pipeline.md": "4a1af17dd6787a5f3b76e287aa7f9c734314a3e530d52f95b2880fcb44a06759",
+      "schema_docs/6.realization.md": "899621bb24e7e2d721afe715f306ee01808625df721c2481e9aa2f92adefc458",
+      "schema_template/check_yaml.py": "582c46769a2a52ff3b1b47c4df045336f4826a471a6fa9c085e65f6d5d329a18",
+      "schema_template/tools/__init__.py": "a8d58e6e53698ad6f4024fefedace4467580e831261817348b707a9630b091fe",
+      "schema_template/tools/design_resolution.py": "31ed883470e0fe4242fde905da5f0445b6ed7bc72e6b0675541feb62d905f2e1",
+      "schema_template/tools/diagnostics.py": "5422298c6a1bd822e2e5d804a2b043cbca7dc7f670a5c72fb9edfc6c96ebc76c",
+      "schema_template/tools/errors.py": "4006412e9fb784171cc9f3f30a12ff4435f1998eddeb979ee2440458816755f4",
+      "schema_template/tools/normalization.py": "5c003524fe2b208d7b0f13199c825a68db5cff4364d7e134a3c34edd35325912",
+      "schema_template/tools/pipeline/__init__.py": "1939856f73649fff04367ec2b4a9ad366c30c3d107d1e36819309b3bff147332",
+      "schema_template/tools/pipeline/actions.py": "890cf613ef98a4ff9b9dbe84a254a04cf937e13193c3bd2be389d82d063df3f6",
+      "schema_template/tools/pipeline/coordinates.py": "cd0ff71c60854feef1b557e482126e952d22376b46d2636b7489e5586c9c2260",
+      "schema_template/tools/pipeline/expressions.py": "63fba4f4d8a200beda87ecb95fd35f6e7d69748f28328fde48ef1d596b71883b",
+      "schema_template/tools/pipeline/graph.py": "b6fa6f87a46420bc4f1945dad61773487720629dfccf07cba80eeb457e0f39fc",
+      "schema_template/tools/pipeline/model.py": "447b8b32935caaba1d7e04d4c512922c13bfc72879dcfa50f624e00b45107861",
+      "schema_template/tools/pipeline/output.py": "e27865652bbbd1d22ce42603937046f6e3484cdf3f04df727044f41b8b552335",
+      "schema_template/tools/pipeline/render.py": "8d73b16518e707d3f396c54c1a994ce6f4ccfcb15231e6b16ea79c42adfedc23",
+      "schema_template/tools/pipeline/windows.py": "41b6a363ec101dabe0591f1d2e939ad75afe35d45508efbed0954792cfae287e",
+      "schema_template/tools/pipeline_syntax.py": "df1cdaca58161545070df06cfb04ed5f0a30db60ecfb08cbdabe42c554a9bcf8",
+      "schema_template/tools/rules/__init__.py": "1eac3ea660436e87d52b7dac639384f195f1d087f92770abd64f199120b81efd",
+      "schema_template/tools/rules/common.py": "b542304b1573f9bf3aa7e6093ab035deb9d23a51c87ded95399c81230f38fc09",
+      "schema_template/tools/rules/declarations.py": "cc7fec457e606e3ea40f5ef4c3be15af9ec1911eee5d9bf7b52e3311c07712ca",
+      "schema_template/tools/rules/dispatch.py": "255dd017a211946fd56d06ee037c52b8d3a63b8e417e74e8e49be014270b8853",
+      "schema_template/tools/rules/hardware.py": "9504d187d02d0c7cd8f1fa9f13b108e78873d6cbf415486a2d77a98b4cfb61f1",
+      "schema_template/tools/rules/pipeline.py": "3cc2467827ebd9fe88bd19071fcacc13223fe7321de19d61d279928c73c25cfb",
+      "schema_template/tools/rules/schedule.py": "5ecedd50971dfb947bc351e49981487afe9d60cf058f718aee993b4749395364",
+      "schema_template/tools/rules/structure.py": "e7ae22b7e5fef2aee8fad7468f5b8c7ffadc5ed5ac7b810d53c467a3900b14e0",
+      "schema_template/tools/rules/symbols.py": "35fc96bd26630771decdb6c2a70a805d844c857f1084b190dc894d8491da0acc",
+      "schema_template/tools/rules/values.py": "3ea4488b9dce6f3f1895e093f4d034859ef765cdaef340b86a591adc683b032c",
+      "schema_template/tools/schema.py": "91ee89ccc5a83bc0705a2e29635cbd90ef29f1a31ebee2bc87a173c00eb36122",
+      "schema_template/tools/task_index.py": "3266acdbcd1caf6f8d952cdae0b0c005982aab9769bd38cf9cff7d2943299a69",
+      "schema_template/tools/text_policy.py": "7b50e219f58eeda3438ca8f4e11019081e1b3d5134c0598939038a220d011978",
+      "schema_template/tools/yaml_format.py": "a2797cbcca8443121a2e53ba7a1791c929041d05df1cbc0aa5a87fac76140ced",
+      "schema_template/tools/yaml_source.py": "34ee26d031cfea07b9e08597b24aea619732c121271983d23da9683ee0248bfc"
+    },
+    "sha256": "c89d8db1b5d57608e5eedb95ff9c97849a47323a6c2c48aeb4d81194138db335",
+    "unchanged_during_checks": true
+  },
+  "results": [
+    {
+      "operator": "fp8_scaled_grouped_gemm",
+      "files": {
+        "root.yaml": "9495bd44575f86e131767d887e21a6558f0655d3fcdd83bf6933bd3499c057af",
+        "wide.yaml": "119ffee47ee4131296ffaaa3881367881eaaef7e8e9bd26171e66e8ee3ceffb9",
+        "dispatch.yaml": "1fbbaa455feb0b834398d0ac2609ac695ae1811d8f7ccd4ae232fabbdb591a5a"
+      },
+      "raw_api": {
+        "api": "tools.schema.validate_task_snapshot",
+        "passed": true,
+        "skip_hardware": true,
+        "checked": [
+          "root.yaml",
+          "wide.yaml"
+        ],
+        "unresolved": [],
+        "checked_objects": 15,
+        "notices": [
+          "Hardware skipped explicitly: CONTRACT.Hardware_specification and hardware-dependent relations were not validated",
+          "warning: dispatch.yaml.scope: 1410 Unicode characters, 1 logical lines; R1 soft editorial hint (1000 characters/12 lines), not a hard limit"
+        ],
+        "read_only_bytes_unchanged": true
+      },
+      "cli": {
+        "command": [
+          "/opt/venv/python3.13.12/bin/python",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "output": "Hardware skipped explicitly: CONTRACT.Hardware_specification and hardware-dependent relations were not validated\nwarning: dispatch.yaml.scope: 1410 Unicode characters, 1 logical lines; R1 soft editorial hint (1000 characters/12 lines), not a hard limit\nNormalization preview: 2 YAML; 0 would change; no files written\nSchema checked: structure, text budgets, from and relations; 2 YAML\nDispatch checked: /home/shaohanyong.shy/KernelSchema/schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/dispatch.yaml\n",
+        "output_sha256": "8472258b8ec6a3be9e43e7ef01a2e4fbf95148bbe5d989bc9b73f4e873a55cdf",
+        "read_only_bytes_unchanged": true,
+        "meaning": "相同只读CLI退出0、零规范化差异；所有产品字节检查前后不变。"
+      },
+      "measurements": {
+        "variants": 5,
+        "raw_total_characters": 4957,
+        "raw_max_field": {
+          "path": "dispatch.yaml.scope",
+          "characters": 1410,
+          "lines": 1,
+          "kind": "field"
+        },
+        "raw_max_entry": {
+          "path": "dispatch.yaml.variants[\"宽块单遍整块写回\"]",
+          "characters": 766,
+          "lines": 10,
+          "kind": "entry"
+        },
+        "raw_max_entry_lines": {
+          "path": "dispatch.yaml.variants[\"宽块单遍整块写回\"]",
+          "characters": 766,
+          "lines": 10,
+          "kind": "entry"
+        },
+        "preview_decoded_values_equal_raw": true,
+        "preview_measurements_equal_raw": true,
+        "policy": "Unicode码点及splitlines，含动态名称/文件名键；R1仅软提示，不冻结硬预算。"
+      }
+    },
+    {
+      "operator": "fp8_mxfp4_grouped_gemm_masked",
+      "files": {
+        "root.yaml": "2be08ef6d7f6655ddd741e6dc300d3cf927982fa4cea02d30de750f67213b63a",
+        "dispatch.yaml": "07545d3411f12c7e70f1688ccbe8cb83b71dc87e2c98a45963d0bb99058178e4"
+      },
+      "raw_api": {
+        "api": "tools.schema.validate_task_snapshot",
+        "passed": true,
+        "skip_hardware": true,
+        "checked": [
+          "root.yaml"
+        ],
+        "unresolved": [],
+        "checked_objects": 53,
+        "notices": [
+          "Hardware skipped explicitly: CONTRACT.Hardware_specification and hardware-dependent relations were not validated",
+          "warning: dispatch.yaml.scope: 1941 Unicode characters, 1 logical lines; R1 soft editorial hint (1000 characters/12 lines), not a hard limit",
+          "warning: dispatch.yaml.variants[\"块宽与权重块数\"]: 703 Unicode characters, 13 logical lines; R1 soft editorial hint (2000 characters/12 lines), not a hard limit",
+          "warning: dispatch.yaml: 11528 total characters; R1 soft editorial hint 10000",
+          "warning: dispatch.yaml: more than 12 variants; soft editorial hint only"
+        ],
+        "read_only_bytes_unchanged": true
+      },
+      "cli": {
+        "command": [
+          "/opt/venv/python3.13.12/bin/python",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "output": "Hardware skipped explicitly: CONTRACT.Hardware_specification and hardware-dependent relations were not validated\nwarning: dispatch.yaml.scope: 1941 Unicode characters, 1 logical lines; R1 soft editorial hint (1000 characters/12 lines), not a hard limit\nwarning: dispatch.yaml.variants[\"块宽与权重块数\"]: 703 Unicode characters, 13 logical lines; R1 soft editorial hint (2000 characters/12 lines), not a hard limit\nwarning: dispatch.yaml: 11528 total characters; R1 soft editorial hint 10000\nwarning: dispatch.yaml: more than 12 variants; soft editorial hint only\nNormalization preview: 1 YAML; 0 would change; no files written\nSchema checked: structure, text budgets, from and relations; 1 YAML\nDispatch checked: /home/shaohanyong.shy/KernelSchema/schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/dispatch.yaml\n",
+        "output_sha256": "22f43bbad48f6bad81e310aef53764588bd5f07149bcbf9d807b18b0bb260b00",
+        "read_only_bytes_unchanged": true,
+        "meaning": "相同只读CLI退出0、零规范化差异；所有产品字节检查前后不变。"
+      },
+      "measurements": {
+        "variants": 15,
+        "raw_total_characters": 11528,
+        "raw_max_field": {
+          "path": "dispatch.yaml.scope",
+          "characters": 1941,
+          "lines": 1,
+          "kind": "field"
+        },
+        "raw_max_entry": {
+          "path": "dispatch.yaml.variants[\"累加器释放与排空\"]",
+          "characters": 897,
+          "lines": 11,
+          "kind": "entry"
+        },
+        "raw_max_entry_lines": {
+          "path": "dispatch.yaml.variants[\"块宽与权重块数\"]",
+          "characters": 703,
+          "lines": 13,
+          "kind": "entry"
+        },
+        "preview_decoded_values_equal_raw": true,
+        "preview_measurements_equal_raw": true,
+        "policy": "Unicode码点及splitlines，含动态名称/文件名键；R1仅软提示，不冻结硬预算。"
+      }
+    },
+    {
+      "operator": "gdn_prefill_bf16_state_bf16",
+      "files": {
+        "root.yaml": "b4b4b49e345709ecb2585c86b0e3ff3b1546cc231f56598f1410b9d77da9a341",
+        "segmented.yaml": "d5325311d8c429d937791efe0d67df166bfab1c7f09e40b83af43dbc3981a897",
+        "dispatch.yaml": "3a4941c35902ccbe300363e8f91d0697a712a7b361f429baa9ce18b159d02e25"
+      },
+      "raw_api": {
+        "api": "tools.schema.validate_task_snapshot",
+        "passed": true,
+        "skip_hardware": true,
+        "checked": [
+          "root.yaml",
+          "segmented.yaml"
+        ],
+        "unresolved": [],
+        "checked_objects": 66,
+        "notices": [
+          "Hardware skipped explicitly: CONTRACT.Hardware_specification and hardware-dependent relations were not validated",
+          "warning: dispatch.yaml.scope: 1132 Unicode characters, 1 logical lines; R1 soft editorial hint (1000 characters/12 lines), not a hard limit",
+          "warning: dispatch.yaml.variants[\"宽值块单行尾块\"]: 660 Unicode characters, 13 logical lines; R1 soft editorial hint (2000 characters/12 lines), not a hard limit",
+          "warning: dispatch.yaml.variants[\"分组查询共享预处理\"]: 574 Unicode characters, 13 logical lines; R1 soft editorial hint (2000 characters/12 lines), not a hard limit",
+          "warning: dispatch.yaml.variants[\"分组查询双头锁步\"]: 695 Unicode characters, 15 logical lines; R1 soft editorial hint (2000 characters/12 lines), not a hard limit",
+          "warning: dispatch.yaml.variants[\"长请求优先排列\"]: 784 Unicode characters, 17 logical lines; R1 soft editorial hint (2000 characters/12 lines), not a hard limit",
+          "warning: dispatch.yaml.variants[\"分派门相容关系\"]: 655 Unicode characters, 14 logical lines; R1 soft editorial hint (2000 characters/12 lines), not a hard limit"
+        ],
+        "read_only_bytes_unchanged": true
+      },
+      "cli": {
+        "command": [
+          "/opt/venv/python3.13.12/bin/python",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "output": "Hardware skipped explicitly: CONTRACT.Hardware_specification and hardware-dependent relations were not validated\nwarning: dispatch.yaml.scope: 1132 Unicode characters, 1 logical lines; R1 soft editorial hint (1000 characters/12 lines), not a hard limit\nwarning: dispatch.yaml.variants[\"宽值块单行尾块\"]: 660 Unicode characters, 13 logical lines; R1 soft editorial hint (2000 characters/12 lines), not a hard limit\nwarning: dispatch.yaml.variants[\"分组查询共享预处理\"]: 574 Unicode characters, 13 logical lines; R1 soft editorial hint (2000 characters/12 lines), not a hard limit\nwarning: dispatch.yaml.variants[\"分组查询双头锁步\"]: 695 Unicode characters, 15 logical lines; R1 soft editorial hint (2000 characters/12 lines), not a hard limit\nwarning: dispatch.yaml.variants[\"长请求优先排列\"]: 784 Unicode characters, 17 logical lines; R1 soft editorial hint (2000 characters/12 lines), not a hard limit\nwarning: dispatch.yaml.variants[\"分派门相容关系\"]: 655 Unicode characters, 14 logical lines; R1 soft editorial hint (2000 characters/12 lines), not a hard limit\nNormalization preview: 2 YAML; 0 would change; no files written\nSchema checked: structure, text budgets, from and relations; 2 YAML\nDispatch checked: /home/shaohanyong.shy/KernelSchema/schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/dispatch.yaml\n",
+        "output_sha256": "def2d9002b0e014dc635c88eb081615f40ff3524859a4f5f09ec970bac510dcf",
+        "read_only_bytes_unchanged": true,
+        "meaning": "相同只读CLI退出0、零规范化差异；所有产品字节检查前后不变。"
+      },
+      "measurements": {
+        "variants": 12,
+        "raw_total_characters": 9332,
+        "raw_max_field": {
+          "path": "dispatch.yaml.scope",
+          "characters": 1132,
+          "lines": 1,
+          "kind": "field"
+        },
+        "raw_max_entry": {
+          "path": "dispatch.yaml.variants[\"长请求优先排列\"]",
+          "characters": 784,
+          "lines": 17,
+          "kind": "entry"
+        },
+        "raw_max_entry_lines": {
+          "path": "dispatch.yaml.variants[\"长请求优先排列\"]",
+          "characters": 784,
+          "lines": 17,
+          "kind": "entry"
+        },
+        "preview_decoded_values_equal_raw": true,
+        "preview_measurements_equal_raw": true,
+        "policy": "Unicode码点及splitlines，含动态名称/文件名键；R1仅软提示，不冻结硬预算。"
+      }
+    }
+  ],
+  "limits": "本轮作者离线检查；独立验收待绑定；Extract、模型、P1–P6、runner、恢复/发布、GPU均未运行。"
+}

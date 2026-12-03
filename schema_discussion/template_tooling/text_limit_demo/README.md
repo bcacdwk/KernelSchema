@@ -1,5 +1,7 @@
 # 满额文本排版样例
 
+> 历史排版 demo：下列规范、命令结果和数字均指当时版本，保留原 [dispatch.md](dispatch.md)；现行目录规则见 [common](../../../schema_docs/0.common.md#选择条件与索引)，用例见 [Template YAML 示例](../../../schema_template/examples/README.md)。
+
 直接阅读 [root.yaml](root.yaml)。这是固定三 step、两次 launch 的合成 attention 排版压力样例，不存在绝对最长：条目数未封顶，Stack/Wiki 等字符串也只有行数约束、没有字符上限。
 
 最终 root 共 **475 物理行、41,433 个 Unicode 字符、41,455 UTF-8 字节**；最长物理行 **607 字符**（第 27 行）。160/160 个有字符预算的文本字段恰好到顶，其中 156 个同时用尽逻辑行数；4 个 REALIZATION.item 定位符各为 300 字符，保持合法的单行引用（允许最多 2 行）。四段 math 均为 1,000 字符 / 10 行，when 为 500 / 5，三段 thesis 与六段主要 choice/reason 均为 300 / 2。

@@ -1,0 +1,119 @@
+{
+  "format": "manual_dispatch_migration.B_R3_assembly.v1",
+  "operators": 18,
+  "plans": 48,
+  "single_indexes": 18,
+  "matching_current": 18,
+  "in_memory_tamper_rejected": true,
+  "navigation": {
+    "path": "schema_wiki/README.md",
+    "sha256": "2f129c430499051b16e0863ef68157def4d09baaf8cc185021d9e4b382aa18ad"
+  },
+  "currents": [
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/.extraction/current.json",
+      "sha256": "cb604f30fb127fdd2eec7a8b0a0832d166d975894913e938c2d78deb1392f989"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/.extraction/current.json",
+      "sha256": "4709d59b1c6aa3d5c380627d979fb303142bf3b5f2ea9b258efb168c2dac6cbc"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/.extraction/current.json",
+      "sha256": "d0c3997975b12a5231b802b13cb6edf0bae37b6095ea4cdfd65bd5ddda695532"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/.extraction/current.json",
+      "sha256": "b9994be429e155490bcafe93b803dbb13bab1275a9b4c06b9c1a5cfe4b6680b5"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/.extraction/current.json",
+      "sha256": "15220b247634c0ecba4537dce55f72a9eae7d9b277f9d2d8b278570e9ba188b7"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/.extraction/current.json",
+      "sha256": "50b224a26e3d1fb2f5a576872206eab09fe19ecaa27456a87b5a3f8163f4f90d"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/.extraction/current.json",
+      "sha256": "cdf5d514f0ecd085c97af4525c90715ca00dc00b88e26ac25e2b5293b61d5378"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/.extraction/current.json",
+      "sha256": "fb9358ad12eed58795b30046e248b6709842765553662be649074d2c0726a07c"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/.extraction/current.json",
+      "sha256": "302115522438f2d3d39dfa7d3f1fb675797c327e918567fa9767bca63cfbec9c"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/.extraction/current.json",
+      "sha256": "89cf98e197d7ced1099352a771bccb97cea9a7f6b50a8478c594fd6b36445fd1"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/.extraction/current.json",
+      "sha256": "e918650c688ff28ca3585ae32a2e11694aeccfda7821fb3b342fa9956e6a3c08"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/.extraction/current.json",
+      "sha256": "20820a50680dd0a735c95293c5912402cfdfb3431047ada83e3d15b5655091cd"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/.extraction/current.json",
+      "sha256": "c7d3800f395b717f605a80dd8caf6a4d48ae88a62e0564d9a3e11c84340e0615"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/.extraction/current.json",
+      "sha256": "9a6d8d641f3309db1c0606ca35baaff886d64cff49f94c1efefdcc30b5623335"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/.extraction/current.json",
+      "sha256": "03bbc90ec4bcdd52bf665455edba6a442794b4f022b030309a4a657e78688d18"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/.extraction/current.json",
+      "sha256": "dd33ef69a1b5eb3ee6701d5358df19a03d48ae502caef286e0c3e1a24988e4c9"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/.extraction/current.json",
+      "sha256": "b164904589bae4918993632187292e63545b98241b86c2866d0a282e1c674dc1"
+    },
+    {
+      "path": "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/.extraction/current.json",
+      "sha256": "2376b298f94c038d88b78eaa1ebebd59eb8633f1dbcb22ff4a7aed9f6962fb7b"
+    }
+  ],
+  "independent_review": "not performed by this author; see each current",
+  "referenced_records": {
+    "method": "Recursive path/sha256 verification under baseline and acceptance for all 18 current files; no historical approval was reused.",
+    "unique_referenced_records": 25,
+    "files": {
+      "schema_discussion/dispatch_format_20261203/manual_migration/baseline.json": "e270f2fdff4b142fb2ec481df4fa1000880abe7167c47a2e40de73446bdd2c0e",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/kda_raw_prefill_state_bf16.md": "448e4ff5799486271945d828c3e71627069899516ba624c549e3a612c2ea777e",
+      "schema_discussion/dispatch_format_20261203/manual_migration/A_R3_fact_crosswalk.json": "e2512ba5308d432946b30c8053917cdb7e3a5db2e002f3e745c02ab2a34fa3de",
+      "schema_discussion/dispatch_format_20261203/manual_migration/A_R3_checks.json": "d65b77545c73148611148ccc325bc7ecb2a78a179f9f1554052c0c7a8be6b62f",
+      "schema_discussion/dispatch_format_20261203/manual_migration/A_R3_measurements.json": "5f199f7ab00c1135a378740c2ef7079a4bfacdc4e04402998581940036d9e687",
+      "schema_discussion/dispatch_format_20261203/manual_migration/A_R3_unit_tests.json": "80745aea8952efd65e32618a430a92620ae9ca8055cdd58f00617b83f38cfe22",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/gdn_prefill_bf16_state_bf16.md": "6cd86dcccd34cdbf527bcc383343903436a08aeac81bbaa8311fe8a83fcc9aa4",
+      "schema_discussion/dispatch_format_20261203/manual_migration/B_R3_checks.json": "c4ef30ca91d27a31a8995c95f0000b6e92e628eb84728e010e8ff07496547c1b",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/gdn_conv_mtp_bf16_state_bf16.md": "0c42d18a4e1050ab883584392a2835e84d343b574fc14a610c2e85c46e58ac90",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/A_R3_compression.md": "7ce0b73d6e21ed18be957f625301623334e3cd65b15ab9131a2b6a45afeecf0d",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/paged_indexed_latent_fp8.md": "df36d0be4d3ebb815b00df1cbda129fd7876b1453058d39788a89c2bc6c35c9d",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/paged_latent_mxfp8_nvfp4.md": "dfb01df7ace60dee8db8542898b260cadf8a2f239342d75430b71abbe5890d63",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/dual_cache_latent_bf16.md": "d2193c1f6d15c2e72dcd9e2626e1802e08c169ecb67f4d4e02ea35467edb4db2",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/mla_expanded_fp8.md": "06112e6421ccb951564a99ff78db686ef3bb1e554e7ecf1ccacc90c5a8eaed5e",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/mla_absorbed_fp8.md": "0d4a3f1fdd88f50034a2df05c154b725f9daab395aa257e3c4027207c293222d",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/mla_nvfp4.md": "daba59a50f2bae0bef420b33bb7611e3a94597914c7a9821386d941620bdc47e",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/fmha_fp8_per_token_head.md": "2cf5b000e80a2271408aab7268cb683858d3f71d948b51e1a5267cd4d81c9ee7",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/fmha_bf16.md": "822ca0d2e6dfdd5deeae6b9918121c9409ec94555bc9fef642418caa7dbcc722",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/fmha_mxfp8_qkv.md": "99d8d71273a11ad581593cfe9c455b98a1932774a02702c94ba28a5de23e03db",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/bf16_fused_moe.md": "10461dde31f737993770a8565b484d38f2f3ddd036107e8869d6ace57b768f47",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/nvfp4_fused_moe.md": "49839a0a7a0f357ed3a60b1ef060cac91ea446d5a001ec72eb9ebea1fbe354f2",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/fp8_scaled_fused_moe.md": "ed5fe9d39447492e7e9399c52c9117f1860b8248a5d301368274c4f8700b9f5d",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/fp8_mxfp4_grouped_gemm_masked.md": "f5720ed6b41c12956a5d9a8057cd4d89d99dd808d52f42d9d026c555ccccca8a",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/fp8_scaled_grouped_gemm.md": "b70b99ba6d31df13fff8374073ae4d6872257d07bba6f7c1a5577aac38d0950e",
+      "schema_discussion/dispatch_format_20261203/manual_migration/facts/bf16_nvfp4_gemm.md": "4fab0df3d815c1aea427dd47c10ba847b88a1148701aeea0c2f23f80e4d36a74"
+    },
+    "navigation_links_valid_except_record_being_assembled": true
+  }
+}

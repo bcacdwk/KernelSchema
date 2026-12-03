@@ -1,3 +1,5 @@
+> 历史排版 demo：下列规范、命令结果和数字均指当时版本，保留原 `dispatch.md`；现行目录规则见 [common](../../../../schema_docs/0.common.md#选择条件与索引)，用例见 [Template YAML 示例](../../../../schema_template/examples/README.md)。
+
 [root.yaml](root.yaml) 是三步、两次 launch 的固定结构满额展示，使用明确的 placeholder，不是语义正确性样例；全文没有绝对最长
 
 规模：354 个物理行（原 380 行），28,939 个 Unicode 字符（含换行），28,953 个 UTF-8 字节；最长物理行 407 字符，字段最多 10 个逻辑行

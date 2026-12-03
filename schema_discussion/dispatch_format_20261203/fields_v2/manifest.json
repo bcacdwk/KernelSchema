@@ -1,0 +1,1950 @@
+{
+  "format": "dispatch_fields_v2.A_handoff.v1",
+  "status": "author_self_check",
+  "independent_review": "pending",
+  "preimage": {
+    "directory": "/tmp/dispatch-fields-v2-pre-dujnt9hy",
+    "file_count": 376,
+    "identity_sha256": "398dd64832a3b9f03fb7280d045365d3de029cd8fa075bc02fe9e13c7800a77d",
+    "git_head_reference_only": "ef24b7f7b793cc5954e1bc14d65620f6ee82119d",
+    "scope": "Captured worktree bytes including uncommitted files; git HEAD is not the preimage. B files are historical identities only.",
+    "files": {
+      "DESIGN_SCHEMA.md": {
+        "sha256": "febf1834d4b623ab3e9d843fa2ef6cd479adb1b990aa316d3fee6f54bcab8ddc",
+        "git_tracked": true
+      },
+      "EXTRACT_SCHEMA.md": {
+        "sha256": "642d375540fa8ccce2eb6c7230553f84af9c393ef802a69de6482d87f602b1f5",
+        "git_tracked": true
+      },
+      "IMPLEMENT_SCHEMA.md": {
+        "sha256": "89bd1004ff751e468ac382630ab7f436113a273f25d8759e222b68beeca736b3",
+        "git_tracked": true
+      },
+      "OPTIMIZE_SCHEMA.md": {
+        "sha256": "9227ff4502ed6f23f7751940c55a7a4fe5d504dc1abf4b6209ad3e88e57a0083",
+        "git_tracked": true
+      },
+      "README.md": {
+        "sha256": "fe992574f8c062442a41328cb9ea49f686190778d256c9bfbe57a7a5ea0e604b",
+        "git_tracked": true
+      },
+      "schema_design/README.md": {
+        "sha256": "8fe40e3975ca7dae8ab2313b8edc0adecdc88eba13b97e723e3db398787101f7",
+        "git_tracked": true
+      },
+      "schema_design/design_schema.py": {
+        "sha256": "82d750cfa26b97509397a3c15fca79c55f05973901351228df6948a0087a1d12",
+        "git_tracked": true
+      },
+      "schema_design/prompt/design.md": {
+        "sha256": "d6925e69bc4e299bf03933b763e68c26851d0167ab9991b766c55b8be7646b12",
+        "git_tracked": true
+      },
+      "schema_design/tools/runner.py": {
+        "sha256": "9f70144633fc4421c11edcb5eae1511b271f793bbc7cb4f2e1897cd34df2b480",
+        "git_tracked": true
+      },
+      "schema_design/tools/tests/test_delivery.py": {
+        "sha256": "c9d65661eec0e547d1972cd1dffc593a7b06ac22fdd9acd3530feab89c142093",
+        "git_tracked": true
+      },
+      "schema_design/tools/tests/test_design.py": {
+        "sha256": "f95280067775eb8083ad327e2f148f9f44c92a41b03c6525bf785d8dd5166f1b",
+        "git_tracked": true
+      },
+      "schema_design/tools/tests/test_doc_reads.py": {
+        "sha256": "7c3977e3fe7936e2355a99ad96ffc8f4889116af938b07b5df96de0493a451ef",
+        "git_tracked": true
+      },
+      "schema_design/tools/tests/test_materials.py": {
+        "sha256": "598f9dc3a301055f2a23c4126f2d04526fdbbe9e8bbefe1039f9be454b6aa969",
+        "git_tracked": true
+      },
+      "schema_docs/0.common.md": {
+        "sha256": "be610d846bcdd7ad06e145b76139ded5d55682e19dcd2292fd4c08b3630c4f23",
+        "git_tracked": true
+      },
+      "schema_docs/1.contract.algorithm_requirement.md": {
+        "sha256": "0f4a46cb087ae1f7abff1e9c78660e4a8dfe080cd9a2fd68b0367c7a9d55fe97",
+        "git_tracked": true
+      },
+      "schema_docs/2.contract.hardware_specification.md": {
+        "sha256": "ba58edadeeaa4efa5a1085bc84becb238a8ce2d290a66abb80ce6b3c26b14a50",
+        "git_tracked": true
+      },
+      "schema_docs/3.design.math_reshape.md": {
+        "sha256": "a581258ec24779ebf7e08037c6c0f52b4956970029d1bb8357013c986fad1079",
+        "git_tracked": true
+      },
+      "schema_docs/4.design.work_schedule.md": {
+        "sha256": "96fb95e2e14d9ac2d22a36e9ccacf10da502da8f4526849e8fa56d24eb9a7430",
+        "git_tracked": true
+      },
+      "schema_docs/5.design.tile_pipeline.md": {
+        "sha256": "4a1af17dd6787a5f3b76e287aa7f9c734314a3e530d52f95b2880fcb44a06759",
+        "git_tracked": true
+      },
+      "schema_docs/6.realization.md": {
+        "sha256": "899621bb24e7e2d721afe715f306ee01808625df721c2481e9aa2f92adefc458",
+        "git_tracked": true
+      },
+      "schema_extract/README.md": {
+        "sha256": "c3a38352e0750e8e00eb2720d9ded526ebd739b893aad849b7817692aa8ab77e",
+        "git_tracked": true
+      },
+      "schema_extract/REVIEW.md": {
+        "sha256": "c30acbcb7241930d0f04b9856e180bbad589c6a25efdb0b6c1d40fd0f84e4c4f",
+        "git_tracked": true
+      },
+      "schema_extract/extract_yaml.py": {
+        "sha256": "3cc90c81098154a217071d31b5447bb81bd914bc581e0167e700133d246dad61",
+        "git_tracked": true
+      },
+      "schema_extract/issues/README.md": {
+        "sha256": "acd85c7b03e4cc719eaac76c6e636e0d0d70a194a0c37c92bbffc8539ffc18e6",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/README.md": {
+        "sha256": "50db7c6a109d3b1b86a90145b7a57156c241b4a2ac89facfbb46d9979626a7cd",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_tools/core-dump-in-snapshot.json": {
+        "sha256": "0cbea8639ab47fa0993de447860c9d735d4e449010e0dfce8dc7cd22da7202ad",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_tools/failed-node-recovery.json": {
+        "sha256": "85db66ba355960ac7ceef81ae3457295ea41d4725f08759de38eb513efeb1d81",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_tools/maintenance-empty-poll-control-lock.json": {
+        "sha256": "7ade6468b16db29e43fc3da0aaba66644d1b0e8d6132d670efd37e69d2c841b3",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_tools/monitor-beijing-time-display.json": {
+        "sha256": "a65212b0ebf39293a9d339e85feba589d3f640f72a36267939a8e1ecdf454e93",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_tools/monitor-registration-lock-retry.json": {
+        "sha256": "47673c4a7aaa9e5a3a59bc83737ae85188fa16fc1d1ffcf3290ea4ca397f7613",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_tools/monitor-wait-stale-observation.json": {
+        "sha256": "28dda22dc9e9e917a7b58ec2964fda45518091dcd0f942fdd8a5c332e91914c4",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_tools/p4-index-layout-hard-stop.json": {
+        "sha256": "acf0b4b724d3fb7699ae4c0b4f81f55bbd1ee06ed7cf12287a444040a42cb746",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_tools/p5-handoff-attempt-locator.json": {
+        "sha256": "ca3078fd3b93c824fb36e7a9e0325a25542196d6134c6a1aee6892ce91baf3f0",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_tools/p6-retained-scope-inventory.json": {
+        "sha256": "73461b82207a17c9213bce05fb3d9617600573423709462f2d2d55643d46fa55",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_tools/receipt-evidence-repair.json": {
+        "sha256": "de50c6d016d172c1cb1b057dd9c866f716e0d961ddeb811fb78e44799631fc16",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_tools/reminder-ack-delay.json": {
+        "sha256": "68c93f5d9264521e2986dfe36bde65a81cdc5dea00e0ff0e719489190120bac1",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_workflow/artifact-only-issue-evidence.json": {
+        "sha256": "6ddc2e23f1ec8debed3aec729efa0d2d66636846bda64303092b8dd094257308",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_workflow/budget-and-usage-accounting.json": {
+        "sha256": "262dcf665222e71d9d0763a50d6df53d816a05cc73e97b2b86efc388ce416987",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_workflow/conditional-flow-topology.json": {
+        "sha256": "cb5c353becdebaf4e7e940f9214472e88853aea47bac41aa9b2c9f4d40652eb1",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_workflow/contract-comparator-evidence.json": {
+        "sha256": "2e3ecdae8a6d1505cd2495de3efbb3ecca1dedd6746be062278b44a848cc5619",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_workflow/design-region-derivation.json": {
+        "sha256": "8be4bf6c6e04a477a8e0e1715ce1e08aa7dc8f96f81ce6d020fa1a2efb2e6510",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_workflow/location-storage-level-registration.json": {
+        "sha256": "b785b64e7c7b77df25c61ce954f617f3cc957bef4ba203195e66541f73c7b670",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_workflow/maintenance-version-bump-outside-field-cap.json": {
+        "sha256": "aabf96c15d05049fb52c574046ded391a9ebd4641a03b6c522fb4f5081823800",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_workflow/p1-external-comparator-gate.json": {
+        "sha256": "07e805dc56f1e2e242a1a7e381a9e61c25d65a06b2d753789c046d6e2084f6c4",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_workflow/p6-tree-artifact-evidence.json": {
+        "sha256": "1bbe6e4ecbb5f3250b49d5783417458c0fde382a28c7948f1f9df542b2ea2964",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_workflow/progress-preserving-continuation.json": {
+        "sha256": "61946299c3544a0f9db0f6d47858bf726813babab5eb4b2cfa6b08e3e54d8384",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_workflow/proposal-summary-ownership.json": {
+        "sha256": "a9c01d33036dac0edfaeb44e046e00964f0d6c009202c665e28a3a0766a4118d",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_workflow/published-dispatch-draft-status.json": {
+        "sha256": "bbc30cef9fb4f4fee29652073f160b1db51747bc40bb6b2ad749bc4c03fb7728",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_workflow/reviewer-document-integrity.json": {
+        "sha256": "ec11522838d4ca824a3112e59c3705a7211351fd1b2b35c28f8b0a8b30919000",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/extract_workflow/source-defect-abstraction-boundary.json": {
+        "sha256": "bf740bb1f5ad4a06cedd8d039e2aef950c82482a184699670d08b3a971f64a40",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/kernel_wiki/gdn-slot-padding-coverage.json": {
+        "sha256": "58b3bbef4558cf1027face8924baf9227e94fb036134fd2dec8655e927a365d8",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/kernel_wiki/masked-gemm-tail-write-coverage.json": {
+        "sha256": "2a90a5456c46bf1de9de382ecbc4493be7ebd7293fe6f8a2c742c8896ee29ea2",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/kernel_wiki/mla-catalog-dynamic-domain.json": {
+        "sha256": "580197e5d20852e962f356d4d80d360df4cf5421127dbe76b456092c87c35151",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/kernel_wiki/mla-fp8-source-comment-drift.json": {
+        "sha256": "ad86b9cdeaea0683b6412a356480cc27a07f9aacb9bf1dab85f5bbbbfd1fc4dc",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/kernel_wiki/scaled-gemm-output-abi.json": {
+        "sha256": "06b7d331e9860fa42a0e36dfff9607364b0394b46e9b7a1de4584aa197524919",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/kernel_wiki/sparse-tc-control-layout-overlap.json": {
+        "sha256": "082a4a80b8aa3f4fbceb626c27e81f08ecc39ca9ae0bfadc09ab7954d999420f",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/schema_docs/capture-invocation-boundary.json": {
+        "sha256": "a687115f3917ea55d5ad7cdd24a486429d6ef88f3a11a004fcbd60ddd8bf5c58",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/schema_docs/inplace-output-input-registration.json": {
+        "sha256": "24488a50db330e4f3bc2f1b9c65346a959f7a15bd60bc5f4d747382cf999e6f1",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/schema_docs/non-tensor-parameter-registration.json": {
+        "sha256": "1f6c8a1d41b5756a6aa799ffed989179bdaf925d78c721efda6eb06c17b743aa",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/schema_docs/optional-tensor-contract.json": {
+        "sha256": "fa6243635b9eefdf221e3bd13dd19a78b7bab55654d1755e90f369f6c0124ba3",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/schema_docs/tuple-abi-input-typing.json": {
+        "sha256": "9d954c564752c0675be9b928f5a7026faf97ec6ae70abe035355563cfad5dffd",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/schema_template/inplace-output-input-name-diagnostic.json": {
+        "sha256": "1bc18055e94320ade7d7270f1a3763cc3220d29390435e7afb1713a71019d836",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/schema_template/normalizer-diff-not-visible.json": {
+        "sha256": "073a6078ee0c43533247eb4e1f6f57cae02c5b1df6480564f579302fd93d72b9",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/schema_template/pipeline-graph-skip-hardware.json": {
+        "sha256": "cdc43016e08bdbfa7a6443c813410ea19f1ca7c919ac328435959aa012782bf4",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/schema_template/symbolic-member-bounds.json": {
+        "sha256": "35626594fb075a1e07130bfa1730c1f5b69ab778d1cecdab057db3ae8771375a",
+        "git_tracked": true
+      },
+      "schema_extract/issues/archive/schema_template/zero-work-partition.json": {
+        "sha256": "ff86132cc990aaf92720a3a593136e0186c049eec61a5357e3b6a7207388b229",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/common.md": {
+        "sha256": "b439148cc76887b4fcad86a93f8154993493d26ea18fa6a3acdd3d6b5f71a6bf",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/operations/adjudicate.md": {
+        "sha256": "782b4ee9ede413270f7531bf54180187ee3e3e3fd37458aad0fdb2706c09afc3",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/operations/check.md": {
+        "sha256": "85fa5fb1487dec8b43690ebc741c116e1be648e39ec33982b962cba55a64d170",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/operations/maintenance.md": {
+        "sha256": "da6b99503a0546b5adbf2b70c322f2b41b813c80ccc8c006a18289bdf4f20cff",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/operations/monitor_handoff.md": {
+        "sha256": "55fbbbd36ac7cdc6deb716dd9214646cd2c2dbeaea8d2e15b402ccb7c184c7db",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/operations/normal_reviewer.md": {
+        "sha256": "19ccf9d03a5829edac329feea3a357070af418458a26277d14d466d8d02538f5",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/operations/normal_worker.md": {
+        "sha256": "1efbce8ee6104bc756c1bf06348e04c034d6194d2545e94390702a42376c9774",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/operations/receipt_repair.md": {
+        "sha256": "72beb3898a4dd1d726839bd278b6fa5014bf29000d8e7f2d39afd552dceba712",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/operations/recovery.md": {
+        "sha256": "217b59fb0a4b00868bf2baf2fd0b5f51bcf2f82d553063c39cda01313380f00a",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/operations/reopen.md": {
+        "sha256": "e2da48b65c93f0097a2b19646936b3f9f092faf14565d996fdf64615fcce76ec",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/operations/response.md": {
+        "sha256": "0a67280330225ad96b96ef5c925b87fb32deb1ecdc48f04b9fcf71da8ad8d728",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/operations/retry.md": {
+        "sha256": "483722162c9d1ed0cf800059a8ae5a8807673a8c1db400c6a4eaf285b406e952",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/operations/review_eval.md": {
+        "sha256": "9943b96232982fd78c1ccf4db87671c24db9c59d68d4a15502d0a92bebc7e3b9",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/operations/signoff.md": {
+        "sha256": "76ea2c7b6a13a8da098d214c9d79be2945da2207a245798408b324bae4a46627",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/operations/wakeup.md": {
+        "sha256": "bcf5952788cd208e01dc64fc6813c02cc717d56bbc1998c5160cfab46a1d0c58",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/phases/01_contract.md": {
+        "sha256": "8b6674390a718d65d151164e09aff6d06476e845af8d90a2231b0c0ae4c04651",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/phases/02_dispatch_draft.md": {
+        "sha256": "8880742413c9f2a45109444cee69674ebaeb7d7ac43c721655faa993ebce1de1",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/phases/03_root.md": {
+        "sha256": "c661ac7562ae21561b814da945b043afcc9877ea196fb39de9c1a2ee2d27321b",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/phases/04_dispatch_plan.md": {
+        "sha256": "db3fb21e69459e20132133b99f5cb8f8a2b2b1b3eebe7e8e0c89001fbb820705",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/phases/05_branch.md": {
+        "sha256": "839cfa4790b58be57f7955b6a1d5de4245a01611f46c9d0ae7e3beaea4920a0f",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/phases/06_final.md": {
+        "sha256": "6561e07fce9d1f03b73a4001b5b866f479a8cba625bce3581a07d691ad25ca2a",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/roles/reviewer.md": {
+        "sha256": "3a5dfaa292d3d722d4e0406f4bb5d6c1794f35f36b0ac5a692bc93d574411758",
+        "git_tracked": true
+      },
+      "schema_extract/prompt/roles/worker.md": {
+        "sha256": "092b3c441da2a46aa9114644a8177f2852315dbffe52c6c549b1eb473735562e",
+        "git_tracked": true
+      },
+      "schema_extract/tools/README.md": {
+        "sha256": "8ab96e0b4947a808257c2ee8990f4987f1ce04455eefe335dbeb3fdb507f6554",
+        "git_tracked": true
+      },
+      "schema_extract/tools/__init__.py": {
+        "sha256": "3a72098f2a19a15ae5b8213d1301ee634eb330d48fa99a556bc7cac70a63c38c",
+        "git_tracked": true
+      },
+      "schema_extract/tools/agent.py": {
+        "sha256": "d24cd4844d3bf12a900cc0065a48654da88202d0d573b13c89872d333856ab52",
+        "git_tracked": true
+      },
+      "schema_extract/tools/artifacts.py": {
+        "sha256": "03bd31e589f6a978edc804dc4a130fdb970e81d178051f60a79aba827b377e7c",
+        "git_tracked": true
+      },
+      "schema_extract/tools/audit.py": {
+        "sha256": "7a1e5e2ff42283df60ddf5c0fee85a8a7a9a8678d1260e7ffa0a26f2ec68cfb6",
+        "git_tracked": true
+      },
+      "schema_extract/tools/backends.py": {
+        "sha256": "5d6d671474a6e8f44df681bacac61cf75266e377948cecb05fd43886b5ae5ae9",
+        "git_tracked": true
+      },
+      "schema_extract/tools/cli.py": {
+        "sha256": "01adaa6d12d3c67fec6c159d35227354247893481cc73e126fe9329dd6ddd1d3",
+        "git_tracked": true
+      },
+      "schema_extract/tools/common.py": {
+        "sha256": "931de57ca43903f29f00a1c07c15c7fafe0e57e1753a86c696410595a0dc5611",
+        "git_tracked": true
+      },
+      "schema_extract/tools/comparators.py": {
+        "sha256": "bd9902e4f234325b1016f783068e54beae04476eabced461a118de0a2e264946",
+        "git_tracked": true
+      },
+      "schema_extract/tools/executor_repairs.py": {
+        "sha256": "6c24fc10d79c61202d85759e95d6b769420588520924b30c2823deb0e9e41cf3",
+        "git_tracked": true
+      },
+      "schema_extract/tools/inputs.py": {
+        "sha256": "172c15eda21b9bc4d8982c8f4adc26a7ac4a840c26548da1f1488e018ad5715e",
+        "git_tracked": true
+      },
+      "schema_extract/tools/maintenance.py": {
+        "sha256": "d9d57d715be6d800cad50fb58e2e2059ff24724630994260e798e4799b090396",
+        "git_tracked": true
+      },
+      "schema_extract/tools/monitor.py": {
+        "sha256": "c5af4fc9cacdb62aafed4ade739cc1b41668a93df7cbdf9f1a91ec177b80e420",
+        "git_tracked": true
+      },
+      "schema_extract/tools/observation.py": {
+        "sha256": "9e73f68a810abc665ec6929f38dd84f738a416956da1446e962f9e8ab62628f3",
+        "git_tracked": true
+      },
+      "schema_extract/tools/processes.py": {
+        "sha256": "5909c86bc03e6b5fb03d47bfdbe5aa3183c88777e32b05f539cb498919273ab4",
+        "git_tracked": true
+      },
+      "schema_extract/tools/prompts.py": {
+        "sha256": "d8f50a3155c8ef15318381defbe5ccb035a1448454116377ef96279eac400747",
+        "git_tracked": true
+      },
+      "schema_extract/tools/publication.py": {
+        "sha256": "0554be4e3d3522197e4a7cc84b25022c33cf6bb488efa2cd14d775986ac71780",
+        "git_tracked": true
+      },
+      "schema_extract/tools/reading.py": {
+        "sha256": "45c6e294317f29cf574d0f34a2a91101dde9d0dc6fd4ad2e41a823e76017d906",
+        "git_tracked": true
+      },
+      "schema_extract/tools/receipts.py": {
+        "sha256": "ada69eb4b9e67bb74ff589626bbd86593c46550a9943c10add10fa68b500133d",
+        "git_tracked": true
+      },
+      "schema_extract/tools/recovery.py": {
+        "sha256": "60dd5fa92eede90ded66e67274bec7dce347d6a4366126f208e4d877466716f6",
+        "git_tracked": true
+      },
+      "schema_extract/tools/review_eval.py": {
+        "sha256": "620f48d683463ece2998b525f45674f1af20a56a00bc4d2bd2eb9a481a7c0f06",
+        "git_tracked": true
+      },
+      "schema_extract/tools/runner.py": {
+        "sha256": "cca69a1b62f8a6896731c679904af1d959a514a8fce016480b57f366982e2108",
+        "git_tracked": true
+      },
+      "schema_extract/tools/runtime.py": {
+        "sha256": "c59127b1474f5aa11f7599e9aa6dd7c211ea4a30daff1d9327910d6b42136e0e",
+        "git_tracked": true
+      },
+      "schema_extract/tools/snapshots.py": {
+        "sha256": "f64bfaf7ea36a6780648f0e2c4b2237ec9355cd31f49d53120d76c3f7cf207a7",
+        "git_tracked": true
+      },
+      "schema_extract/tools/stages.py": {
+        "sha256": "901b1014734e06affb5cda81eee46edb1d7fbd5f8d11c1dfe0aeb2977dc6a918",
+        "git_tracked": true
+      },
+      "schema_extract/tools/standalone.py": {
+        "sha256": "e5f8cc6099fd2df139e48e95e43920151260bb41a45362466250712515889d2c",
+        "git_tracked": true
+      },
+      "schema_extract/tools/store.py": {
+        "sha256": "608afeaa33acba75983b703ee5f9c8208aec6cbb1fa480596143c223a53f69f7",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/fixtures/review_eval/base.yaml": {
+        "sha256": "f7a4efd54661ab076a9318f4385fb8057e140c70125e1e18160806e413a0276b",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/fixtures/review_eval/reference.py": {
+        "sha256": "61531c818615eb1347badc29f2b31e56131f56fb29fa10c202b7435af8462f11",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/fixtures/review_eval/source.md": {
+        "sha256": "09ace34709770148f3ca88a413a17308787dc2444ed360ca27b97dfe128f9fd5",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/fixtures/review_eval/suite.json": {
+        "sha256": "12cf1c5ec8928477237c690aedd4e26989942870300d3741ed1cd8f06738cff3",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_artifact_transactions.py": {
+        "sha256": "f629a1b0e7a621328675cfa328d3dd20980da913e1bcfe26087551e9702df55d",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_backends_runtime.py": {
+        "sha256": "cb3453a35915eca96aeb2db7f0e5f5b65f9f9d5018698fe2a59dba5b4ff12c9b",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_call_limits.py": {
+        "sha256": "79e38551565c1eda4b36f4ff2c49b8e029d8eeedd37f713e6b309262d7fd8eca",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_cli_recovery.py": {
+        "sha256": "7a60eaa7d3745eaae9f8bc34fbb5a8fd50447b377b8981602acc8bef27c4f192",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_current_delivery.py": {
+        "sha256": "0cfbc3e51804c947f2beb4475851f08097a2891b7e352ba168af7530da6f13c6",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_current_recovery.py": {
+        "sha256": "64dd97be7236fe227ced01898b9c92f0ee58580e94105e45254d9d596e0591b3",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_current_returns.py": {
+        "sha256": "827cf64fa1de47576bd5019b715caf7ddcf7de4fcd335300a6d2455c7225e9a9",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_dispatch_offline.py": {
+        "sha256": "8a246c7017a0008045164a51b8d4654ac9c9e4ee702d94af44de311c7f9bafaf",
+        "git_tracked": false
+      },
+      "schema_extract/tools/tests/test_executor_repairs.py": {
+        "sha256": "0da3c41f64394dad384de740ab1674c47e19776d54510c78075be22e04fbccdb",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_executor_snapshots.py": {
+        "sha256": "a070b142c8ff9e616a2b8ca1f3256bfb20dd44f118b973bc56c334c1a49ee696",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_inputs.py": {
+        "sha256": "5bfc8c673c14ee498d1fc0b7e7d73ea0723fd1dd69950b20ab1babec0191ccf5",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_issue_evidence.py": {
+        "sha256": "11138e32a7ef655caa6caeb59bc5bc45de2bb2e0a2e65f2c16398e4644447cb1",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_maintenance_polling.py": {
+        "sha256": "ababe8851f5af4b5f8bb85b0163480b7ef4ea139c4082ffb3376169981e361e4",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_maintenance_receipts.py": {
+        "sha256": "f3064b193c2979b78725d12a0adbb1d7c174b0456c8c45d989974c15789696f4",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_monitor_evidence.py": {
+        "sha256": "98bd29bfe664aeaec04f3e5502e8abc47c53a50e86d25c5bf43f071cf1ec9afe",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_prompt_materials.py": {
+        "sha256": "b7240044a2dd70c25773d6c857d94c6234a0e74b326df437aedf812fb9523c04",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_proposals.py": {
+        "sha256": "02a2c29babed48eecc8afd974ceb2fcfbcf3b047b66ae389f745a5ec79f5364d",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_receipt_repair_policy.py": {
+        "sha256": "3239298c8dd371e43dfcd6f9b359cdd427a86ace5d19e6952a10087c7ac58fee",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_review_eval.py": {
+        "sha256": "6e84925ce9be54107c387a2dc526272714b7196483f7274a766c2f1fc5766ca8",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_review_protocol.py": {
+        "sha256": "71313023df7d1768f33173cb43e0d3a5977003ec7c810ea91e343b933cc99dc2",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_scoped_recovery.py": {
+        "sha256": "af6ee78f53465695ec144975577c8a7c6e03b374fd935b970dbd3a31ad3e94a6",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_source_gaps.py": {
+        "sha256": "db48cd1ff3dc246e17730f0fdd1591230a745fe16a8da6107f713e13f898901f",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_stage_flow.py": {
+        "sha256": "bd85f9bc96c363de457f4d3707e8dbaa1d1e23de2e7dea1f3ffc1c79b1b0f2c9",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_standalone.py": {
+        "sha256": "3d26220d0a19f1b6790d8a3917581c1e0fda957d7cb27afacf8783cffdb30088",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_usage_observation.py": {
+        "sha256": "3d3c7c324e748603f83361604950ccad31fd21cfd6589324ec6f8725fec4a551",
+        "git_tracked": true
+      },
+      "schema_extract/tools/tests/test_wakeup_retry.py": {
+        "sha256": "f6d8dc113258b3ed068b431bfc8008e4db8e6cb637dccff986189d7c5549b7d7",
+        "git_tracked": true
+      },
+      "schema_extract/tools/wakeup.py": {
+        "sha256": "f77c2caeef4ecaf3dcbe72fbab9982eb12bbf3f379aab94e663497c4a14c203c",
+        "git_tracked": true
+      },
+      "schema_implement/README.md": {
+        "sha256": "f88a3a6bad1c00911a0fa0438b59864933b96a1831b443f6f323c61cc902efde",
+        "git_tracked": true
+      },
+      "schema_implement/implement_kernel.py": {
+        "sha256": "083a5a83302401dd409709f92e34f7ae38ef54cd2b59c389d31f6f9912a35af3",
+        "git_tracked": true
+      },
+      "schema_implement/prompt/implement.md": {
+        "sha256": "a940776e7946119b0200a0f08c345e8a43fe126003822c2a3ffe82d17675ba36",
+        "git_tracked": true
+      },
+      "schema_implement/tools/__init__.py": {
+        "sha256": "158400e642bfaf101c00ca5772ff79658c09c33512553517ede23656ddc1aab8",
+        "git_tracked": true
+      },
+      "schema_implement/tools/agate.py": {
+        "sha256": "1667c376184e8fa3e07bfd9ce1bc545f1e4956ffef927c466e62b7dfe6f1b4d8",
+        "git_tracked": true
+      },
+      "schema_implement/tools/coder.py": {
+        "sha256": "da71ebc3d042f5caabff0df38653c641cb3a94d64f1a0a657efc028d2d1658c0",
+        "git_tracked": true
+      },
+      "schema_implement/tools/tests/test_implement.py": {
+        "sha256": "9634dee3381d8f40ae6b1c51960383f207fcc165e583db6db67fa0f879eed4c7",
+        "git_tracked": true
+      },
+      "schema_optimize/README.md": {
+        "sha256": "e50c6525c2e97a243d2a0504cd4d88465bdbb08ec591ae2330757b7fb58c7872",
+        "git_tracked": true
+      },
+      "schema_optimize/optimize_schema.py": {
+        "sha256": "7794b86b4e8f78495d3bb38d716ecb52c3b191c6decbf188b56d14b92825f77c",
+        "git_tracked": true
+      },
+      "schema_optimize/prompt/optimize.md": {
+        "sha256": "44865d874f87751a0ee8c8e402be0a5b084ff314f28b4ca3bd18ff6d83657d10",
+        "git_tracked": true
+      },
+      "schema_optimize/tools/runner.py": {
+        "sha256": "0531e226340c699c594dc584e8aa391ad33f0c682bad6ded4db52f7eb320ce73",
+        "git_tracked": true
+      },
+      "schema_optimize/tools/tests/test_optimize.py": {
+        "sha256": "152b5239e9f867195eaee1597c5b2a95e97b1331ffb687595c5298baad09c679",
+        "git_tracked": true
+      },
+      "schema_template/README.md": {
+        "sha256": "6c651cd4efa99a26b75874094caf8b91eb70e8d0f44bd5b4d22e75556a2bc586",
+        "git_tracked": true
+      },
+      "schema_template/check_yaml.py": {
+        "sha256": "ef4c426039cd4acfce0f81f5431bf54027f668d79723c1fbaa7c47cc4c5f866a",
+        "git_tracked": true
+      },
+      "schema_template/examples/README.md": {
+        "sha256": "575baf7bb502c417a91557e9a74b2028569c6ff2ca27bd857701ac4b69e9f85f",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_decode/README.md": {
+        "sha256": "92804459d3ebe4b92b81925dd8f3cfdcc74bc7fc4d6df9b00773930074e9742d",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_decode/dispatch.yaml": {
+        "sha256": "25002be50ce2d18c4301c2c97038878bfc1d9add757ed6d992201867ae794684",
+        "git_tracked": false
+      },
+      "schema_template/examples/fa4_decode/q1_global.png": {
+        "sha256": "c2c872cb6b3fe3fdfc3c5df18c6bf4976c43334099b670c800d4799cf684438f",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_decode/q1_global.yaml": {
+        "sha256": "b05dab5a28b140eebcbddf1aefa2b035e783c1cc0858452d6e643f96f94551c0",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_decode/q4_cluster.png": {
+        "sha256": "1155375aa84a2e696de67a3310c56a82906c292034daef88223ea53fded9a987",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_decode/q4_cluster.yaml": {
+        "sha256": "fd197284453f0e0037f31eef71e998f5a383692135519b2c595dcead92be6b19",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_decode/q4_direct.png": {
+        "sha256": "3fb6edc34def7f6b2c194944152b9f4ba3a567681d12972e14f8f9b878712551",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_decode/q4_direct.yaml": {
+        "sha256": "912f5bd29d36b49b29274cf1397bc782434391be75a7d1a3f037a1a0426c6ec0",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_decode/root.png": {
+        "sha256": "09ce78e33dcdf265e0a78b43b217207093bc03ce108b43ec6b2372c19258e88a",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_decode/root.yaml": {
+        "sha256": "36e632b74625e7b52b7d027f38efb6a0f29aac555d30d4006ce09bdefae3a864",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_prefill/README.md": {
+        "sha256": "0ddd09f2cbafebe5bc88fea1773e30f499fb1c19fdfd8c8f563cbc0f55464eb1",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_prefill/dispatch.yaml": {
+        "sha256": "695f7c33480a99e55476d25963feb519778a919e77497e1fdf75902358a1eb12",
+        "git_tracked": false
+      },
+      "schema_template/examples/fa4_prefill/packed_persistent.png": {
+        "sha256": "af1fa458fe3f6cc64769a9eafe489b3c55d547e978deadcdc701e99ed333889f",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_prefill/packed_persistent.yaml": {
+        "sha256": "1fcbd23a14075e62c01b878f6bdef99adec2927eae0b3f161770d788c95467ce",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_prefill/root.png": {
+        "sha256": "f669f18d4403a52b6982558ea930a3074cd8363371dae41d53cefc9194d2494f",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_prefill/root.yaml": {
+        "sha256": "ad2c293aef34086043fa7db3e3b8fc37b8e0844fffdaa5f0477b1bd1f8979659",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_prefill/split_kv.png": {
+        "sha256": "bc98becb1981636fdf0f9cb95958ff09e5a81f5cd5bd9e0502b85e300a970952",
+        "git_tracked": true
+      },
+      "schema_template/examples/fa4_prefill/split_kv.yaml": {
+        "sha256": "0d95d58eceee01a648183d7962379056350fce147ece23a499a3191f7a81e6db",
+        "git_tracked": true
+      },
+      "schema_template/examples/gdn_prefill/README.md": {
+        "sha256": "1ed7f069495504c3ccd70e18901720b53f928eb1a202e311be3d914a66df3397",
+        "git_tracked": true
+      },
+      "schema_template/examples/gdn_prefill/dispatch.yaml": {
+        "sha256": "fe14e2c7ebb8716fab58dab2a192f508d96d6fcb73fbb36e47a1f6516822dae8",
+        "git_tracked": false
+      },
+      "schema_template/examples/gdn_prefill/root.png": {
+        "sha256": "cece8ff78510a9895237096d8c5542aa073c895adcc0b3819900cef6e973f507",
+        "git_tracked": true
+      },
+      "schema_template/examples/gdn_prefill/root.yaml": {
+        "sha256": "b0be5aa87d32f263ae1c27021cddba0ad76ccf5036d4c70de0bac1239aef9acf",
+        "git_tracked": true
+      },
+      "schema_template/examples/qsa_prefill/README.md": {
+        "sha256": "4b602421a32aafd46cf67d4e76b6547cc9b6fd6d4926c2f7ca4b1a8903f07e96",
+        "git_tracked": true
+      },
+      "schema_template/examples/qsa_prefill/dispatch.yaml": {
+        "sha256": "5e66850e2661421a434a7e93d446c6e8ffd1d83a43dda007e48426b04a731ffd",
+        "git_tracked": false
+      },
+      "schema_template/examples/qsa_prefill/root.png": {
+        "sha256": "85a099b5eda6885e7afcb15a4bc57097fe9780d51ee8184117481861bf9fa575",
+        "git_tracked": true
+      },
+      "schema_template/examples/qsa_prefill/root.yaml": {
+        "sha256": "e69aa01b0cf670e6cdf444f583188ae3004874a93c3ce14eaae994bea1a7afa7",
+        "git_tracked": true
+      },
+      "schema_template/starter.yaml": {
+        "sha256": "ea7042e3310c1a519a987e57474cf19588c810bcbb11c853775592e97002ecc3",
+        "git_tracked": true
+      },
+      "schema_template/tools/README.md": {
+        "sha256": "9fbc2d6624ed798c5e3d0d7cee71f7599b88a38df562f08743095b3d9f9dd4f1",
+        "git_tracked": true
+      },
+      "schema_template/tools/__init__.py": {
+        "sha256": "a8d58e6e53698ad6f4024fefedace4467580e831261817348b707a9630b091fe",
+        "git_tracked": true
+      },
+      "schema_template/tools/design_resolution.py": {
+        "sha256": "31ed883470e0fe4242fde905da5f0445b6ed7bc72e6b0675541feb62d905f2e1",
+        "git_tracked": true
+      },
+      "schema_template/tools/diagnostics.py": {
+        "sha256": "5422298c6a1bd822e2e5d804a2b043cbca7dc7f670a5c72fb9edfc6c96ebc76c",
+        "git_tracked": true
+      },
+      "schema_template/tools/errors.py": {
+        "sha256": "4006412e9fb784171cc9f3f30a12ff4435f1998eddeb979ee2440458816755f4",
+        "git_tracked": true
+      },
+      "schema_template/tools/normalization.py": {
+        "sha256": "5c003524fe2b208d7b0f13199c825a68db5cff4364d7e134a3c34edd35325912",
+        "git_tracked": true
+      },
+      "schema_template/tools/pipeline/__init__.py": {
+        "sha256": "1939856f73649fff04367ec2b4a9ad366c30c3d107d1e36819309b3bff147332",
+        "git_tracked": true
+      },
+      "schema_template/tools/pipeline/actions.py": {
+        "sha256": "890cf613ef98a4ff9b9dbe84a254a04cf937e13193c3bd2be389d82d063df3f6",
+        "git_tracked": true
+      },
+      "schema_template/tools/pipeline/coordinates.py": {
+        "sha256": "cd0ff71c60854feef1b557e482126e952d22376b46d2636b7489e5586c9c2260",
+        "git_tracked": true
+      },
+      "schema_template/tools/pipeline/expressions.py": {
+        "sha256": "63fba4f4d8a200beda87ecb95fd35f6e7d69748f28328fde48ef1d596b71883b",
+        "git_tracked": true
+      },
+      "schema_template/tools/pipeline/graph.py": {
+        "sha256": "b6fa6f87a46420bc4f1945dad61773487720629dfccf07cba80eeb457e0f39fc",
+        "git_tracked": true
+      },
+      "schema_template/tools/pipeline/model.py": {
+        "sha256": "447b8b32935caaba1d7e04d4c512922c13bfc72879dcfa50f624e00b45107861",
+        "git_tracked": true
+      },
+      "schema_template/tools/pipeline/output.py": {
+        "sha256": "e27865652bbbd1d22ce42603937046f6e3484cdf3f04df727044f41b8b552335",
+        "git_tracked": true
+      },
+      "schema_template/tools/pipeline/render.py": {
+        "sha256": "8d73b16518e707d3f396c54c1a994ce6f4ccfcb15231e6b16ea79c42adfedc23",
+        "git_tracked": true
+      },
+      "schema_template/tools/pipeline/windows.py": {
+        "sha256": "41b6a363ec101dabe0591f1d2e939ad75afe35d45508efbed0954792cfae287e",
+        "git_tracked": true
+      },
+      "schema_template/tools/pipeline_syntax.py": {
+        "sha256": "df1cdaca58161545070df06cfb04ed5f0a30db60ecfb08cbdabe42c554a9bcf8",
+        "git_tracked": true
+      },
+      "schema_template/tools/rules/__init__.py": {
+        "sha256": "1eac3ea660436e87d52b7dac639384f195f1d087f92770abd64f199120b81efd",
+        "git_tracked": true
+      },
+      "schema_template/tools/rules/common.py": {
+        "sha256": "b542304b1573f9bf3aa7e6093ab035deb9d23a51c87ded95399c81230f38fc09",
+        "git_tracked": true
+      },
+      "schema_template/tools/rules/declarations.py": {
+        "sha256": "cc7fec457e606e3ea40f5ef4c3be15af9ec1911eee5d9bf7b52e3311c07712ca",
+        "git_tracked": true
+      },
+      "schema_template/tools/rules/dispatch.py": {
+        "sha256": "f6a160e49367e7cc48430186c0678b4cce8d6d0dadf061c42ab5924d9faf78df",
+        "git_tracked": true
+      },
+      "schema_template/tools/rules/hardware.py": {
+        "sha256": "9504d187d02d0c7cd8f1fa9f13b108e78873d6cbf415486a2d77a98b4cfb61f1",
+        "git_tracked": true
+      },
+      "schema_template/tools/rules/pipeline.py": {
+        "sha256": "3cc2467827ebd9fe88bd19071fcacc13223fe7321de19d61d279928c73c25cfb",
+        "git_tracked": true
+      },
+      "schema_template/tools/rules/schedule.py": {
+        "sha256": "5ecedd50971dfb947bc351e49981487afe9d60cf058f718aee993b4749395364",
+        "git_tracked": true
+      },
+      "schema_template/tools/rules/structure.py": {
+        "sha256": "e7ae22b7e5fef2aee8fad7468f5b8c7ffadc5ed5ac7b810d53c467a3900b14e0",
+        "git_tracked": true
+      },
+      "schema_template/tools/rules/symbols.py": {
+        "sha256": "35fc96bd26630771decdb6c2a70a805d844c857f1084b190dc894d8491da0acc",
+        "git_tracked": true
+      },
+      "schema_template/tools/rules/values.py": {
+        "sha256": "3ea4488b9dce6f3f1895e093f4d034859ef765cdaef340b86a591adc683b032c",
+        "git_tracked": true
+      },
+      "schema_template/tools/schema.py": {
+        "sha256": "91ee89ccc5a83bc0705a2e29635cbd90ef29f1a31ebee2bc87a173c00eb36122",
+        "git_tracked": true
+      },
+      "schema_template/tools/task_index.py": {
+        "sha256": "4d5843f9dd3b277d955cbcf2f45c84eb3604907bd064d0246a364f4504403b10",
+        "git_tracked": false
+      },
+      "schema_template/tools/tests/__init__.py": {
+        "sha256": "b5242f5f21bf80db0c274b353b68e4e8a76349fb25ead095f3cb1d945928c44f",
+        "git_tracked": true
+      },
+      "schema_template/tools/tests/fixtures/dispatch_yaml/dispatch.yaml": {
+        "sha256": "bb90a5f97deeb98e39c00c715a4dedd82df7bc30c836592e6bc23c97e0fff2ce",
+        "git_tracked": false
+      },
+      "schema_template/tools/tests/fixtures/dispatch_yaml/future.yaml": {
+        "sha256": "f2931e34b229610703d052c4660055e771a1c671856b74c62d74fde9684acdd7",
+        "git_tracked": false
+      },
+      "schema_template/tools/tests/fixtures/legacy/index.md": {
+        "sha256": "e4a2c616bf1615dc73d7cc68e02b2ee52db1de3fbd9319a1584a6814cdcf0394",
+        "git_tracked": false
+      },
+      "schema_template/tools/tests/fixtures/minimal/dispatch.yaml": {
+        "sha256": "1e9ab215de0814c67205d7eb95f9aac86ed719855b9778922c9a860ab7afea26",
+        "git_tracked": false
+      },
+      "schema_template/tools/tests/fixtures/minimal/root.yaml": {
+        "sha256": "f7a4efd54661ab076a9318f4385fb8057e140c70125e1e18160806e413a0276b",
+        "git_tracked": true
+      },
+      "schema_template/tools/tests/fixtures/nullable_io.yaml": {
+        "sha256": "63b7345c5f6480eb69aedaa51afe055871fcecb83bc844ac7b6ba80fed77f9a3",
+        "git_tracked": true
+      },
+      "schema_template/tools/tests/support.py": {
+        "sha256": "5098ca5d7149f1b1fd9490cb2d4a396d9b64bbf3605480e8e4126a5d2b49c75e",
+        "git_tracked": true
+      },
+      "schema_template/tools/tests/test_cli.py": {
+        "sha256": "009897010b7ee321dc4d6e33446a6f94dd493be7dd4b56de027555615565a2a0",
+        "git_tracked": true
+      },
+      "schema_template/tools/tests/test_design_resolution.py": {
+        "sha256": "213ecd6fc6433626eddfb4e0efef41a5d32ffaf102fb5ae858921df8829b9fa4",
+        "git_tracked": true
+      },
+      "schema_template/tools/tests/test_dispatch.py": {
+        "sha256": "8f4b8b408b2c99ddc5eff5d904091a3fff6f278d328c7ce1252af5607dd6d679",
+        "git_tracked": true
+      },
+      "schema_template/tools/tests/test_dispatch_yaml.py": {
+        "sha256": "d83c46557d0d79d9376f94007ba38d08561f0f3067e5379ceb90e88970c7f51b",
+        "git_tracked": false
+      },
+      "schema_template/tools/tests/test_normalization.py": {
+        "sha256": "727ec1feabd32d9713ed57392937cbb6c809949464554fa31ecf57de05cca541",
+        "git_tracked": true
+      },
+      "schema_template/tools/tests/test_pipeline_graph.py": {
+        "sha256": "9cd12ff74c9a7621509747280bdb0cdfc39ea17e973730f1d9c9200af75a9db4",
+        "git_tracked": true
+      },
+      "schema_template/tools/tests/test_pipeline_output.py": {
+        "sha256": "31536b5b33575ce80695aafa363f59613642eb571a92cf3e7e81b9e92e78d807",
+        "git_tracked": true
+      },
+      "schema_template/tools/tests/test_schema.py": {
+        "sha256": "0ac7770db27e1b3f79d6733c9a9ee8cc08b6de094541e12f7b75bef027131523",
+        "git_tracked": true
+      },
+      "schema_template/tools/tests/test_yaml.py": {
+        "sha256": "4a58502805f0e38c8f1e82407f449daa62778c9bcbbc68b5e85c7729fba50f22",
+        "git_tracked": true
+      },
+      "schema_template/tools/text_policy.py": {
+        "sha256": "7b50e219f58eeda3438ca8f4e11019081e1b3d5134c0598939038a220d011978",
+        "git_tracked": true
+      },
+      "schema_template/tools/yaml_format.py": {
+        "sha256": "a2797cbcca8443121a2e53ba7a1791c929041d05df1cbc0aa5a87fac76140ced",
+        "git_tracked": true
+      },
+      "schema_template/tools/yaml_source.py": {
+        "sha256": "34ee26d031cfea07b9e08597b24aea619732c121271983d23da9683ee0248bfc",
+        "git_tracked": true
+      },
+      "schema_wiki/README.md": {
+        "sha256": "356be984dd9b8a00d6be4e1766188275d3b8586cc5373e39fe997f6c8da0dfbf",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/.extraction/current.json": {
+        "sha256": "2eeb2325c53d06613b8dc22b30f8b128d3fe83b4fb8b57d9779de76937b302fe",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/.extraction/receipt.json": {
+        "sha256": "fc595abc33142e284bcb2e42a62ba1b6acaba89391ef0de1bede851ab4b974b7",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/dispatch.yaml": {
+        "sha256": "28732490c87696108e9c04a9feb73e4746858c8a66147d882920234f30e87797",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/mma_sync_decode.yaml": {
+        "sha256": "4fd24de856cb33c55c202a9a902ecdbea3782cd1b355dd5e7562399d95d57a92",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/root.yaml": {
+        "sha256": "c63010107d232d34941847bcfa688b72b13fd0dffa9d76054c7a819d35335fcb",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/split_kv_prefill.yaml": {
+        "sha256": "27a2c92e80e1157b9370379e81197e75eb93943105761f92c6747bfd2f0e9ac0",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/tc_prefill_cpasync.yaml": {
+        "sha256": "a6f8845cce453807604dede7d8fb026cbebe8488f5600e0532ffd828fbb784f8",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16_fp8/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp16/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/.extraction/current.json": {
+        "sha256": "26d30278d10d3d8a4e3a8f0fbc077d55e93ad31eaccb602f60e6aa65ed1e7829",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/.extraction/receipt.json": {
+        "sha256": "342c6b5b8730e96b19e25bc2ceaca892f1bd5ae0d28f7a7d166c42b067405b24",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/decode_split_kv.yaml": {
+        "sha256": "31da05187d03b25090aabcfbf4c6392891d14b5259614ded03cd21ccd4a3e0ca",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/dispatch.yaml": {
+        "sha256": "223d49d443d495413f376eaf97113825ae435712ded92d147e2859aa04778fca",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/root.yaml": {
+        "sha256": "e2b166ca6a0c0e8b709dfddec5e203e7188e1ebb739a68f2c2cbfe0b99b37f02",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/tcgen05_prefill.yaml": {
+        "sha256": "9b9c47586c421654b2c77df432884ff1fd6d85f7561184d2ef83d89660f6122c",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/.extraction/current.json": {
+        "sha256": "717f0c4a6bbf944c03fbb9df71ca769144b9f1f0d8bb386791bdff6dbc63c694",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/dispatch.yaml": {
+        "sha256": "9fcbde77adaddb3ae961846b1951b9529e7d74f7413e9caf3da74b423fa4d95f",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/mma_sync.yaml": {
+        "sha256": "2742ee74e32b82bfcd57a352861ba7bde903099e1ac802078a17c6af32a31f67",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/root.yaml": {
+        "sha256": "2bb5d7a322ff0307c21b8b18ab613b95bca9ab778174af827b94298f1d0fd97f",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/split_kv.yaml": {
+        "sha256": "7bf62d3c55a31abecda6cfed470d8ae7831f4eb2350cdf4ab21876d320a9c7b6",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_nvfp4_kv/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_nvfp4_qkpv/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_gemm/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/.extraction/current.json": {
+        "sha256": "a5e33ef6c937175196c5e2b23d9f379d5dfd19c3aafbfd731ac01cb111326260",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/.extraction/receipt.json": {
+        "sha256": "eeeab6b8020fc94ca567cd8d0e2fc78889a39e07687e570c1fc69cc509f94fd1",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/dispatch.yaml": {
+        "sha256": "7bf42e1bc0d4bb889fe3a25d7d7cda6daff2ef8b19d809269443253bec74574a",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/pair_stream_k.yaml": {
+        "sha256": "7b9f6be605f7afb091a6e254219a32863b43538dc80ba75e13530b6e4b725ef8",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/pair_two_pass.yaml": {
+        "sha256": "1f9743e159e594c825a8ef8ab97bddc1c7cb715ff7dbdc5815b0486d4054294a",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/root.yaml": {
+        "sha256": "34b026f90a32e90c183cda8d61093533883f3a32ec567de3f6dc6eb1296a8134",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/simt_warp_row.yaml": {
+        "sha256": "49a3f867e2153bf07a6564aab9341704a27a5a84c2d4f537e4494c6e021105c6",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/split_k_reduce.yaml": {
+        "sha256": "dd12cf8ecbbcdc93324a5988537adf83154bc6350013ebe38498ec260255e21e",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/umma_single_cta.yaml": {
+        "sha256": "2fd3e48520d7eb8d55baa3755cc3d65e74e7acbb81aebb4b8b92c84d55d57acc",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/weight_band_mma.yaml": {
+        "sha256": "c1b52ad3ec198e915cca81ab2a856998ef9ce15f3e8bb28430422b09622fcb16",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/fp8_mxfp4_gemm/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/fp8_scaled_gemm/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/mxfp4_gemm/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/mxfp8_gemm/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/bf16_grouped_gemm/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_mxfp4_grouped_gemm/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/.extraction/current.json": {
+        "sha256": "d373cdcc6ce919e4daca0135b843c70cd76bd62fa93a2589fc7fab492ccb686b",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/dispatch.yaml": {
+        "sha256": "dc473957e66abdd15c576ef8470639c662bd20aec9a689edd1babdd1203a68e5",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/root.yaml": {
+        "sha256": "9495bd44575f86e131767d887e21a6558f0655d3fcdd83bf6933bd3499c057af",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/wide.yaml": {
+        "sha256": "119ffee47ee4131296ffaaa3881367881eaaef7e8e9bd26171e66e8ee3ceffb9",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/mxfp4_grouped_gemm/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/mxfp8_grouped_gemm/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/bf16_grouped_gemm_masked/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/.extraction/current.json": {
+        "sha256": "4ea7927d6a3eeb5e73e8cb52740c45eb90998343586abc0bde33d53ef719bf9e",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/.extraction/receipt.json": {
+        "sha256": "71825df99ae7e3665c1a59a0a0b2e6be75e7f8fd311a5c3d539e31f01eafa3a3",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/dispatch.yaml": {
+        "sha256": "1c5a77b34514dddf1648a9fd16824dbdcb65b2343d720e28d74f07d1fe3467d3",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/root.yaml": {
+        "sha256": "2be08ef6d7f6655ddd741e6dc300d3cf927982fa4cea02d30de750f67213b63a",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/mxfp4_grouped_gemm_masked/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/mxfp8_grouped_gemm_masked/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/.extraction/current.json": {
+        "sha256": "553e6b1e1320af3bdd4c30c5727478082dadd4168ecd69e69fd32ca8b52bc8ae",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/.extraction/receipt.json": {
+        "sha256": "95bb527d16905e2c7ceead69f028618156314b2b4bcc296412d3fd71f644ce95",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/dispatch.yaml": {
+        "sha256": "30153c55f85fa0a11237bd038afb0bcf263506cb866e40f3bde0e74a0afa7e36",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/fused_single_launch.yaml": {
+        "sha256": "dcef7516a876e29a107f0fb58366a5eacfdde1775770f47ed3badd7244e37bae",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/root.yaml": {
+        "sha256": "62f319ee5571975b232f988fdae362f84c3d029c3ca83773536fc33c9b6f0650",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/warp_row_reduction.yaml": {
+        "sha256": "8a217763f0c56d91e65cb5a1ead0e0d465b864528e12d6d4c91e897fb546903e",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_fp32/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_decode_core_bf16_state_fp32/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_postconv_mtp_bf16_state_bf16/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_postconv_mtp_bf16_state_fp32/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/.extraction/current.json": {
+        "sha256": "cf57ac03a3fa818da64b5f747050aa5cb9b141aede6b7acfb3ee737b5cee1257",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/dispatch.yaml": {
+        "sha256": "cd5b42d6edfc65ae183132653105871d22fd55aa1a13973d4ec35432a42b0f1e",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/root.yaml": {
+        "sha256": "b4b4b49e345709ecb2585c86b0e3ff3b1546cc231f56598f1410b9d77da9a341",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/segmented.yaml": {
+        "sha256": "d5325311d8c429d937791efe0d67df166bfab1c7f09e40b83af43dbc3981a897",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_fp32/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/.extraction/current.json": {
+        "sha256": "ee837fd3c8ec7f96722b5a58388296cf232649f8fb4232df6024ea8c613e71d9",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/.extraction/receipt.json": {
+        "sha256": "6e636f826024cc997142902645b0a3f1b01b67f2119258b60d87cc1d38adc60a",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/dispatch.yaml": {
+        "sha256": "2475da7e160c24df88e1d1f9019dc19aaf4de4615c6ba80ee1a7b3ce4cbf1404",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/prepare_chain.yaml": {
+        "sha256": "156f2731be17e81bb6315151a094aaf9d1157adc5121a6a908a480987521e4e3",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/root.yaml": {
+        "sha256": "8efa1af013709557d7ce672c3fb60ae69c3d8c5f8fbe4a258c1056062731a437",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/.extraction/current.json": {
+        "sha256": "7034bfae3fc165bc920c9015081773bea7dbd14f35748ae2239898539cdbd3f4",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/.extraction/receipt.json": {
+        "sha256": "1efde491d77f4636cb2309cd01f73b106f051037d340c3656fd05ee25dc24e15",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/dispatch.yaml": {
+        "sha256": "06b8ce0ba97d55e60cf9a7b9fdbc8c36fc8655e7a72b08dbea43e3d99436b3aa",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/root.yaml": {
+        "sha256": "5b42921213641538bc214e2079f71d0dbbaf9ace1fa02452b02a0da64ee3d4c5",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/simt.yaml": {
+        "sha256": "011d1270402977806b7c1cffc812316d1006c7ba3adf51602c119cdaa4b8f763",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/split_kv.yaml": {
+        "sha256": "8d407903b5f658db03ffa2e189e7bd3d574274f35347db9a2fdc2a0958ad03bf",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_bf16/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/.extraction/current.json": {
+        "sha256": "44e855a4db2ee9d3292596e2db03c9121167465b76324819a47251fd031b1c0d",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/dispatch.yaml": {
+        "sha256": "e8da3aba1e68e97beed252b822734d46e5aa64cc66424dd3214e39291a08fe80",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/root.yaml": {
+        "sha256": "e6d18394dc90718caaf3d2e8904f0ba662e3197b51361fe4cd2c524555276b56",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/.extraction/current.json": {
+        "sha256": "ee8fac15aa954efa0c371cdee21f448b5d45294194fa3b0e4bc21d5f7cd6901c",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/.extraction/receipt.json": {
+        "sha256": "52f0fe6f855f2636a520f063ba3757ea93a961042993c4257948043dc7e0983c",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/dispatch.yaml": {
+        "sha256": "02733cc079604e3530a896bc23a869e465439efa9becaa7f5d4af5a75ea8e7e1",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/root.yaml": {
+        "sha256": "3b6bb4de5d888044fe8af133bab04020d7baca47bc0dd294a23979428466b1d4",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/.extraction/current.json": {
+        "sha256": "accfc17a76ecfdfeb0000dfc89b35d770fa730d75a4514396357c8339e781d4b",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/.extraction/receipt.json": {
+        "sha256": "ce3a9f8af12f27e9572c47c05bbece0c35a7c7e1092751f1b5526a840c7a1d8f",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/dispatch.yaml": {
+        "sha256": "976e4af900b6f13aaea8112209ecfbba222647c6dac24ce5df2900a354b31f78",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/root.yaml": {
+        "sha256": "2e5fa46fdf6e2f67734e734486b8f05c1698a7f3ecea7c7afea0082f30d9a109",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_mxfp4_fused_moe/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/.extraction/current.json": {
+        "sha256": "ed365ac31c0fba4d8f90714fd14fc23a28298bf332ea1d5badb4c6ee9b92d7c9",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/.extraction/receipt.json": {
+        "sha256": "8c76cd394ee35511111a5dcb397b84098bd6f3c56ed9a379f271ab641a6fb2c4",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/dispatch.yaml": {
+        "sha256": "470f075a4aab428ebbfdb3116058a7d749ff7054e13f82808843e11f352a9b13",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/mma_sync_fused.yaml": {
+        "sha256": "4951d82669dd818523030bd7c54d1c0d6eb5345abfbe443e290a698e2b29ba9b",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/root.yaml": {
+        "sha256": "5ae127205caa0335b7abaa10839563bcae43332afc54c3d8975c52a1811f8568",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/split_k_decode.yaml": {
+        "sha256": "406178ca799c4cf385b950cc2ceb9c96e483c4009a5ed87f4047ca2384471872",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/mxfp8_fused_moe/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/.extraction/current.json": {
+        "sha256": "f65d15b040d7663696ff621b344b248acac9db720d73c9eafe8120b0ca692f0e",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/dispatch.yaml": {
+        "sha256": "1ab2fdba9cc07696dc5e54f17339aeb2b2634dcde677e522b9f5dacaccb94d9a",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/mega.yaml": {
+        "sha256": "7767af2f91d3834a8fd517cf073520fa268ae21d3fbbd34f18b3ac7938e21b35",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/root.yaml": {
+        "sha256": "1527831435f256d911b0bfe1a3c8c24c14c2511b3f49e9febf1950192012279f",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/split_k.yaml": {
+        "sha256": "43670ce7016c3f1689a701099d95d3694361ab79300caf9d064b4c5bdfa090b8",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/.extraction/current.json": {
+        "sha256": "2b42fd0042750a3cb9e1ae73ac39ee25fcba20212e31571fc3c9d5c261a5a255",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/dispatch.yaml": {
+        "sha256": "2e7927876d1d825f7c8f23117382c5a5a911fa59775544992e533e2b1198adfb",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/root.yaml": {
+        "sha256": "c301f7616727ca3a2b3805ac0ab8d34fd058ce3ac811600e34b23bd216ce73ee",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/split_kv.yaml": {
+        "sha256": "9ff1c0419ab45678562d62d512f024bc5e2dab7cea5b320f9d6c8b82d9a70832",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/tcgen05.yaml": {
+        "sha256": "3d5e1a063a1d18a2642ef0d225b05d16580db62cbb83f2ea167003c707d45651",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/tcgen05_packed.yaml": {
+        "sha256": "947718310f08b0ac31a2e51f057580f933f9808fcf3543330d8a8b5dbc202f14",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_fp8/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/.extraction/current.json": {
+        "sha256": "ba34fa1d15539be963a45cc8a71f922de2b6d624dff916f2aa77702405ce75a2",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/.extraction/receipt.json": {
+        "sha256": "31485cee588c927bf328de375236443c1db95193870245ccef7d5a797f5f9f9d",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/cluster_m128.yaml": {
+        "sha256": "db16916842c815dcc4f6324e2053be0d0e3afb0a83f6fa03a962e698bf4a8e99",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/dispatch.yaml": {
+        "sha256": "9a190551f5895d55a3f08f15968b3fc89e203a27ebe035e6ed494921c3d77b19",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/root.yaml": {
+        "sha256": "168efc83ce76255836ae8ac2afbe33637a2fa306042cff5ca20515131275af28",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/split8_merge.yaml": {
+        "sha256": "b4103129d2886004de7bfffb3f0e8a05df0cbad5eaf0f166f336ce4e2a5e5a9d",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/.extraction/current.json": {
+        "sha256": "ec1ae19cbe32e6e0d03fa78f242195141bf9be5216b6c5255b3f436c12d60767",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/.extraction/receipt.json": {
+        "sha256": "05302d92d7b8fc65f6e52e99459ef41687d60714c0a38b53b4eabc5b965a2874",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/dispatch.yaml": {
+        "sha256": "e829d04e562b559027139b86d4898871c80e79999e9535f326a85a770cc6c5fe",
+        "git_tracked": false
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/root.yaml": {
+        "sha256": "64e326c5c0dd212ac27b7b78d6403e989e06bec1febca7ed7168bc3ea0305346",
+        "git_tracked": true
+      },
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/tcgen05_tmem.yaml": {
+        "sha256": "4817d5204e34150258ac2d21733cbe8b40b624a674212ee8ffcaaec62a7aa3e4",
+        "git_tracked": true
+      },
+      "schema_workflow/README.md": {
+        "sha256": "f14aede0218568a7eca20cad3aa6c81a95e8360f22e446e831961ff3f1a3d6ec",
+        "git_tracked": true
+      },
+      "schema_workflow/examples/vector_add/README.md": {
+        "sha256": "931b27ef9775cb4eb2a736163aa7786c7fbcfba92c50488a01b202ecfdb69b45",
+        "git_tracked": true
+      },
+      "schema_workflow/examples/vector_add/environment.json": {
+        "sha256": "00222f8edfcb31e6e2538b3b1a8721bf9b4fe05d46f1d4bbf369a46350df9ba5",
+        "git_tracked": true
+      },
+      "schema_workflow/examples/vector_add/eval/eval.json": {
+        "sha256": "d5297d4d0c6b04cfb53f727a3b7fc0ee1b81eda8ff834734c5b0ae135cf8de3c",
+        "git_tracked": true
+      },
+      "schema_workflow/examples/vector_add/eval/input.py": {
+        "sha256": "63bd535e9564a44400a9c61c3d659bb0f417158eab36b8825f39d5bdf498dbd6",
+        "git_tracked": true
+      },
+      "schema_workflow/examples/vector_add/eval/metadata.json": {
+        "sha256": "b32f85d41674c2dc616b35dca87b4a338647e34469f0cd17e29eeddad6666d5c",
+        "git_tracked": true
+      },
+      "schema_workflow/examples/vector_add/eval/reference.py": {
+        "sha256": "5beffdd3df180af046901e8aaf9087c834a08e4b3702c4513f4a2f554ad7aaed",
+        "git_tracked": true
+      },
+      "schema_workflow/examples/vector_add/eval/shapes.json": {
+        "sha256": "019f32ee10ff2cb73fe6b52272792b295f45ee5752e8fbaeb7dedddb7e580c87",
+        "git_tracked": true
+      },
+      "schema_workflow/examples/vector_add/schema/dispatch.yaml": {
+        "sha256": "84d048bedb2e9bc1fa84a9f1638eed4afd0af01c78bb92c872751609a99f7b3a",
+        "git_tracked": false
+      },
+      "schema_workflow/examples/vector_add/schema/root.yaml": {
+        "sha256": "76d7275a27d14534b6560901e1cbeefb2c1c95ad33dabd61aa00a7d27accfa34",
+        "git_tracked": true
+      },
+      "schema_workflow/examples/vector_add/schema/tiled.yaml": {
+        "sha256": "ba6ffc06301e9d238d93262179ddeafd2a7d896d95b64796233f67a2bb49dec1",
+        "git_tracked": true
+      },
+      "schema_workflow/examples/vector_add/task.md": {
+        "sha256": "7f85be458cf85dd91d3658347e9df87556e12ca058a717e5e03b27c8190e6d8f",
+        "git_tracked": true
+      },
+      "schema_workflow/examples/vector_add/triton_3_7_1_language.json": {
+        "sha256": "c6c0db0d563f16ce70b7a90976706eaafe70ced5c3c63467cffa09d5223c2b7b",
+        "git_tracked": true
+      },
+      "schema_workflow/tools/tests/test_dispatch_offline.py": {
+        "sha256": "070a1f46f74fbb98682ee54e9c54ac3a224eda671bbafeba167aecf9233bf170",
+        "git_tracked": false
+      },
+      "schema_workflow/tools/tests/test_workflow.py": {
+        "sha256": "d3c6872fbb5213ca25bf1264d4670fdc65920852abbfd1b94bed21aa02b68fe1",
+        "git_tracked": true
+      },
+      "schema_workflow/workflow.py": {
+        "sha256": "b7aedaf6b682797b0a8ab80446ed1c634d543e88d5e4b2ea6728b9bed458186f",
+        "git_tracked": true
+      }
+    }
+  },
+  "new_files": {
+    "DESIGN_SCHEMA.md": "d21100e1a5a967f4713a2ef8b3af477c868b4b597b329365f72ecdbd1ddb78ef",
+    "EXTRACT_SCHEMA.md": "ff83f8f8263ff4c3cd404efbf5b835fbb6b4f4193ce413356747fa6378b939f7",
+    "IMPLEMENT_SCHEMA.md": "964b24dd43afefcaf25e9a1cf4f2625558915b594749c9a623c72eeac193cfcf",
+    "OPTIMIZE_SCHEMA.md": "1404ca04898e77a132103a915e61f275fb696e24bf82c0b4ba19782ac4c8266d",
+    "README.md": "993e1f1c860224b8192a20d82fdd3c4e72e747f40153779bf31523ddcc42889e",
+    "schema_design/README.md": "eed5911b41fc91bc3cd94e0bf06ae1d76380b3e68bb98083fa641c66fe6ee10d",
+    "schema_design/prompt/design.md": "be1b50989a8cacbc0d09df3add267c369b3d4cd42607ae998bbd3fb005095a9e",
+    "schema_design/tools/runner.py": "299743e67042e39f5c781508489626589a464de2ef47bcab4a8221ff6ffc76cd",
+    "schema_design/tools/tests/test_design.py": "34a5fdfa4455e7c873ef07736b37eee63762fb4106ecedd2bf4353c3fbb51770",
+    "schema_discussion/dispatch_format_20261203/README.md": "81618aa0f91bcae99891fb773042d8c7b2144f46099bf896a6c87c19a4db7823",
+    "schema_discussion/dispatch_format_20261203/fields_v2/README.md": "57abc14caa491b4d9d8b225c4346953676c0ca7b7894e0fde33e7cd251cd0215",
+    "schema_discussion/dispatch_format_20261203/fields_v2/checks.json": "0bb7efd40ac884d0dd3dd9732b68287b96faac1373289e158b1e5e2c1c5b3d6e",
+    "schema_discussion/dispatch_format_20261203/fields_v2/preimage.patch": "db617479155c4ea99afe87ec5f743fd38e0e2539ddcd76c76803485743906ed7",
+    "schema_discussion/dispatch_format_20261203/fields_v2/verify.py": "376f72982d23df6475f01a72445f7dab71e519ea614c6a2e6f1722b9ca9a68fa",
+    "schema_docs/0.common.md": "328d73f2ae34a5e0acabacd7d59099919c176954c4aaa568f917411f6f7b1a5b",
+    "schema_docs/1.contract.algorithm_requirement.md": "0f4a46cb087ae1f7abff1e9c78660e4a8dfe080cd9a2fd68b0367c7a9d55fe97",
+    "schema_docs/2.contract.hardware_specification.md": "ba58edadeeaa4efa5a1085bc84becb238a8ce2d290a66abb80ce6b3c26b14a50",
+    "schema_docs/3.design.math_reshape.md": "a581258ec24779ebf7e08037c6c0f52b4956970029d1bb8357013c986fad1079",
+    "schema_docs/4.design.work_schedule.md": "96fb95e2e14d9ac2d22a36e9ccacf10da502da8f4526849e8fa56d24eb9a7430",
+    "schema_docs/5.design.tile_pipeline.md": "4a1af17dd6787a5f3b76e287aa7f9c734314a3e530d52f95b2880fcb44a06759",
+    "schema_docs/6.realization.md": "899621bb24e7e2d721afe715f306ee01808625df721c2481e9aa2f92adefc458",
+    "schema_extract/README.md": "0ddf66a2542754b2563b0035184c575e98c9aeec9814fe7a3d27460d125a4c9d",
+    "schema_extract/prompt/common.md": "223cad297ed8da40537961b7522d28d3b4c506ce04e0b7ea215c35dacaf33883",
+    "schema_extract/prompt/phases/02_dispatch_draft.md": "915953bc3609a05683d049f87aec56b0153cd3520c9dd021bc9ec269f9e0b8c3",
+    "schema_extract/prompt/phases/04_dispatch_plan.md": "823c2a338cd2aedaadff70f9a7e0e5d4838b00df5b030c8b378e21f88ee605e7",
+    "schema_extract/prompt/phases/06_final.md": "08a980e745cf7a790521880384ae074e5e601e8e3131047f02281187fc0b7b52",
+    "schema_extract/tools/README.md": "14ebdbebc89c8304d87a782c8e1b13404d5678372337c6150773bbcac865ed2f",
+    "schema_extract/tools/artifacts.py": "f8bf37cfc0f7beb8390f5d2d7872eb8f6b376fffb33608c39bf0a7e9a7022e75",
+    "schema_extract/tools/executor_repairs.py": "170731268ad3912e4e9320c82fa031eb2a394ef86215bb3ed4b31346279d7c6c",
+    "schema_extract/tools/receipts.py": "21b67924366c70ac1fdbad4303a5701064daa70f2f11f0d25376dbb4f47faee0",
+    "schema_extract/tools/review_eval.py": "4529ed07b7cda4d1dc79e4eab31c48bc092a7fae6b6080f887ef8cf36c7650ac",
+    "schema_extract/tools/runtime.py": "1c77cba2c88039db1864982f4e3805539f71b694d21188c2eb1e760c6bd4243c",
+    "schema_extract/tools/standalone.py": "6316382101f8fefe3ba66ce5894ba7ffe391aae1fb2dcd86b16b22cda222fdda",
+    "schema_extract/tools/store.py": "06c53aeb7269c67275c78356d85c0def9ff84a9a29e333948cc8df3439372b3c",
+    "schema_extract/tools/tests/fixtures/dispatch_legacy_v1/dispatch.yaml": "2486a23c4599d4457444f6bbf9be232f45fe94535f81155a56390a71302287e9",
+    "schema_extract/tools/tests/test_artifact_transactions.py": "beaf6eaea1b1981bd8135eaca35bd1d5ccca412740d8fcca07e10147e64f055f",
+    "schema_extract/tools/tests/test_dispatch_offline.py": "a619b3034d344a6f7e7c81c3d8a2f9cb3caac6e3eec1ab6b3b0ebec42e5eb7ce",
+    "schema_extract/tools/tests/test_issue_evidence.py": "a113da8df17626bd29c1f4f3f93f3654876a63d4ded6ceea4a4ad55b80bb36cd",
+    "schema_extract/tools/tests/test_proposals.py": "c3e282db61a2e0075978c63459e4dcd38e5929225daa390a5021bc556286a403",
+    "schema_extract/tools/tests/test_stage_flow.py": "c91676f58950c265d6cec4a9211f8f5b67925548a91a81c232e133987cdaf6dc",
+    "schema_extract/tools/tests/test_standalone.py": "53d5debcfb8971f287d2cdab972b4eff4ed0a0c367814867b7e72c5754c64988",
+    "schema_implement/README.md": "1806c39ca56d7e9ab8af3d2895714f1664c247eb194909cde7ec526e203ed7e9",
+    "schema_implement/prompt/implement.md": "4fb98b9516a7086365890b2a057611a197c4bab75d267abbdf29298883c31634",
+    "schema_implement/tools/coder.py": "7890a83da5961ad3aeab806890eafb751d5621e0315fea5bc4b6875befb99825",
+    "schema_optimize/README.md": "373be8b35d76b719f40d55562bc666785c62a5c653ef060c48105063f29369e6",
+    "schema_optimize/prompt/optimize.md": "56a8cd14a30e46e990c67df3394543f5082bdb9eaab5b7b6f5c910c3b06c66e7",
+    "schema_optimize/tools/runner.py": "f9964bf7e9b450eff5f5326fd28a6f7d7af400667359ee76b83f25cdffd3e68d",
+    "schema_optimize/tools/tests/test_optimize.py": "1406925cccac47659dcc86f53f10879fd82c678eead6eb7f9ae5e747e96e5d16",
+    "schema_template/README.md": "40e57bd73659bca651d2ae1bf4e7cb657260cb3b0fb5253dd80432a63a30b7ca",
+    "schema_template/check_yaml.py": "5e17b872e69088d7f37a0f45444059c8cb8e46d775d4f1b4ba2056573f360b3b",
+    "schema_template/examples/README.md": "575baf7bb502c417a91557e9a74b2028569c6ff2ca27bd857701ac4b69e9f85f",
+    "schema_template/examples/fa4_decode/README.md": "92804459d3ebe4b92b81925dd8f3cfdcc74bc7fc4d6df9b00773930074e9742d",
+    "schema_template/examples/fa4_decode/dispatch.yaml": "26ae7e9ef8ea8e1f4715baff558f12fcae4c032456acd3f85cfd6a42c8609bf6",
+    "schema_template/examples/fa4_decode/q1_global.png": "c2c872cb6b3fe3fdfc3c5df18c6bf4976c43334099b670c800d4799cf684438f",
+    "schema_template/examples/fa4_decode/q1_global.yaml": "b05dab5a28b140eebcbddf1aefa2b035e783c1cc0858452d6e643f96f94551c0",
+    "schema_template/examples/fa4_decode/q4_cluster.png": "1155375aa84a2e696de67a3310c56a82906c292034daef88223ea53fded9a987",
+    "schema_template/examples/fa4_decode/q4_cluster.yaml": "fd197284453f0e0037f31eef71e998f5a383692135519b2c595dcead92be6b19",
+    "schema_template/examples/fa4_decode/q4_direct.png": "3fb6edc34def7f6b2c194944152b9f4ba3a567681d12972e14f8f9b878712551",
+    "schema_template/examples/fa4_decode/q4_direct.yaml": "912f5bd29d36b49b29274cf1397bc782434391be75a7d1a3f037a1a0426c6ec0",
+    "schema_template/examples/fa4_decode/root.png": "09ce78e33dcdf265e0a78b43b217207093bc03ce108b43ec6b2372c19258e88a",
+    "schema_template/examples/fa4_decode/root.yaml": "36e632b74625e7b52b7d027f38efb6a0f29aac555d30d4006ce09bdefae3a864",
+    "schema_template/examples/fa4_prefill/README.md": "0ddd09f2cbafebe5bc88fea1773e30f499fb1c19fdfd8c8f563cbc0f55464eb1",
+    "schema_template/examples/fa4_prefill/dispatch.yaml": "8267e49e5d0bba83eaee656d29ebb91b80e2b40e8402231d2ba30226588e4590",
+    "schema_template/examples/fa4_prefill/packed_persistent.png": "af1fa458fe3f6cc64769a9eafe489b3c55d547e978deadcdc701e99ed333889f",
+    "schema_template/examples/fa4_prefill/packed_persistent.yaml": "1fcbd23a14075e62c01b878f6bdef99adec2927eae0b3f161770d788c95467ce",
+    "schema_template/examples/fa4_prefill/root.png": "f669f18d4403a52b6982558ea930a3074cd8363371dae41d53cefc9194d2494f",
+    "schema_template/examples/fa4_prefill/root.yaml": "ad2c293aef34086043fa7db3e3b8fc37b8e0844fffdaa5f0477b1bd1f8979659",
+    "schema_template/examples/fa4_prefill/split_kv.png": "bc98becb1981636fdf0f9cb95958ff09e5a81f5cd5bd9e0502b85e300a970952",
+    "schema_template/examples/fa4_prefill/split_kv.yaml": "0d95d58eceee01a648183d7962379056350fce147ece23a499a3191f7a81e6db",
+    "schema_template/examples/gdn_prefill/README.md": "1ed7f069495504c3ccd70e18901720b53f928eb1a202e311be3d914a66df3397",
+    "schema_template/examples/gdn_prefill/dispatch.yaml": "24b587ea4de4c52d02ae7c832098dd36a419d5383f9f8e1bac1f028e17f7a0e3",
+    "schema_template/examples/gdn_prefill/root.png": "cece8ff78510a9895237096d8c5542aa073c895adcc0b3819900cef6e973f507",
+    "schema_template/examples/gdn_prefill/root.yaml": "b0be5aa87d32f263ae1c27021cddba0ad76ccf5036d4c70de0bac1239aef9acf",
+    "schema_template/examples/qsa_prefill/README.md": "4b602421a32aafd46cf67d4e76b6547cc9b6fd6d4926c2f7ca4b1a8903f07e96",
+    "schema_template/examples/qsa_prefill/dispatch.yaml": "3f59b6c2fb4d3bbaec0da6d1350f0c7a32870fe39f193f5414992e73486091ce",
+    "schema_template/examples/qsa_prefill/root.png": "85a099b5eda6885e7afcb15a4bc57097fe9780d51ee8184117481861bf9fa575",
+    "schema_template/examples/qsa_prefill/root.yaml": "e69aa01b0cf670e6cdf444f583188ae3004874a93c3ce14eaae994bea1a7afa7",
+    "schema_template/starter.yaml": "ea7042e3310c1a519a987e57474cf19588c810bcbb11c853775592e97002ecc3",
+    "schema_template/tools/README.md": "dd35642b3d38678db4ece050a1420bd63438ecc0bad5ebc58de2722598195f05",
+    "schema_template/tools/__init__.py": "a8d58e6e53698ad6f4024fefedace4467580e831261817348b707a9630b091fe",
+    "schema_template/tools/design_resolution.py": "31ed883470e0fe4242fde905da5f0445b6ed7bc72e6b0675541feb62d905f2e1",
+    "schema_template/tools/diagnostics.py": "5422298c6a1bd822e2e5d804a2b043cbca7dc7f670a5c72fb9edfc6c96ebc76c",
+    "schema_template/tools/errors.py": "4006412e9fb784171cc9f3f30a12ff4435f1998eddeb979ee2440458816755f4",
+    "schema_template/tools/normalization.py": "5c003524fe2b208d7b0f13199c825a68db5cff4364d7e134a3c34edd35325912",
+    "schema_template/tools/pipeline/__init__.py": "1939856f73649fff04367ec2b4a9ad366c30c3d107d1e36819309b3bff147332",
+    "schema_template/tools/pipeline/actions.py": "890cf613ef98a4ff9b9dbe84a254a04cf937e13193c3bd2be389d82d063df3f6",
+    "schema_template/tools/pipeline/coordinates.py": "cd0ff71c60854feef1b557e482126e952d22376b46d2636b7489e5586c9c2260",
+    "schema_template/tools/pipeline/expressions.py": "63fba4f4d8a200beda87ecb95fd35f6e7d69748f28328fde48ef1d596b71883b",
+    "schema_template/tools/pipeline/graph.py": "b6fa6f87a46420bc4f1945dad61773487720629dfccf07cba80eeb457e0f39fc",
+    "schema_template/tools/pipeline/model.py": "447b8b32935caaba1d7e04d4c512922c13bfc72879dcfa50f624e00b45107861",
+    "schema_template/tools/pipeline/output.py": "e27865652bbbd1d22ce42603937046f6e3484cdf3f04df727044f41b8b552335",
+    "schema_template/tools/pipeline/render.py": "8d73b16518e707d3f396c54c1a994ce6f4ccfcb15231e6b16ea79c42adfedc23",
+    "schema_template/tools/pipeline/windows.py": "41b6a363ec101dabe0591f1d2e939ad75afe35d45508efbed0954792cfae287e",
+    "schema_template/tools/pipeline_syntax.py": "df1cdaca58161545070df06cfb04ed5f0a30db60ecfb08cbdabe42c554a9bcf8",
+    "schema_template/tools/rules/__init__.py": "1eac3ea660436e87d52b7dac639384f195f1d087f92770abd64f199120b81efd",
+    "schema_template/tools/rules/common.py": "b542304b1573f9bf3aa7e6093ab035deb9d23a51c87ded95399c81230f38fc09",
+    "schema_template/tools/rules/declarations.py": "cc7fec457e606e3ea40f5ef4c3be15af9ec1911eee5d9bf7b52e3311c07712ca",
+    "schema_template/tools/rules/dispatch.py": "f6a160e49367e7cc48430186c0678b4cce8d6d0dadf061c42ab5924d9faf78df",
+    "schema_template/tools/rules/hardware.py": "9504d187d02d0c7cd8f1fa9f13b108e78873d6cbf415486a2d77a98b4cfb61f1",
+    "schema_template/tools/rules/pipeline.py": "3cc2467827ebd9fe88bd19071fcacc13223fe7321de19d61d279928c73c25cfb",
+    "schema_template/tools/rules/schedule.py": "5ecedd50971dfb947bc351e49981487afe9d60cf058f718aee993b4749395364",
+    "schema_template/tools/rules/structure.py": "e7ae22b7e5fef2aee8fad7468f5b8c7ffadc5ed5ac7b810d53c467a3900b14e0",
+    "schema_template/tools/rules/symbols.py": "35fc96bd26630771decdb6c2a70a805d844c857f1084b190dc894d8491da0acc",
+    "schema_template/tools/rules/values.py": "3ea4488b9dce6f3f1895e093f4d034859ef765cdaef340b86a591adc683b032c",
+    "schema_template/tools/schema.py": "40026e74c5a813c615fbdf4574319cf939bb38a20964c6ff1136f3b8b96f5439",
+    "schema_template/tools/task_index.py": "a0eb0624b2d39652c5924fcaf0373137db7883cee6bf8aceb6f84ade9cd7b53a",
+    "schema_template/tools/tests/__init__.py": "b5242f5f21bf80db0c274b353b68e4e8a76349fb25ead095f3cb1d945928c44f",
+    "schema_template/tools/tests/fixtures/dispatch_yaml/dispatch.yaml": "cb3bd882b48064bc7510c9b8d1a31387d69f5e84c5c5807a2f2680a9e279d28d",
+    "schema_template/tools/tests/fixtures/dispatch_yaml/future.yaml": "46a9bbccea9759072faf994f08d9a7429448d090d21dc88e232ab9fffa740f06",
+    "schema_template/tools/tests/fixtures/legacy/index.md": "e4a2c616bf1615dc73d7cc68e02b2ee52db1de3fbd9319a1584a6814cdcf0394",
+    "schema_template/tools/tests/fixtures/minimal/dispatch.yaml": "f6e152263951c6c04765cb61d84acd5e11cb43fe7a9ecf74c07914c40eb22018",
+    "schema_template/tools/tests/fixtures/minimal/root.yaml": "f7a4efd54661ab076a9318f4385fb8057e140c70125e1e18160806e413a0276b",
+    "schema_template/tools/tests/fixtures/nullable_io.yaml": "63b7345c5f6480eb69aedaa51afe055871fcecb83bc844ac7b6ba80fed77f9a3",
+    "schema_template/tools/tests/support.py": "38368c147bbb26cf3619873208cd52fbf964830128eec2fb32dd411e083c3c72",
+    "schema_template/tools/tests/test_cli.py": "91f7d507bbca38e9afaab84592dd1e990b4011968ac2d4fef6e1f62eac0ce179",
+    "schema_template/tools/tests/test_design_resolution.py": "213ecd6fc6433626eddfb4e0efef41a5d32ffaf102fb5ae858921df8829b9fa4",
+    "schema_template/tools/tests/test_dispatch.py": "8f4b8b408b2c99ddc5eff5d904091a3fff6f278d328c7ce1252af5607dd6d679",
+    "schema_template/tools/tests/test_dispatch_yaml.py": "37d61f3317ba9c1773580bd67dfab0f047245279589aa138c4495cd424df165e",
+    "schema_template/tools/tests/test_normalization.py": "727ec1feabd32d9713ed57392937cbb6c809949464554fa31ecf57de05cca541",
+    "schema_template/tools/tests/test_pipeline_graph.py": "9cd12ff74c9a7621509747280bdb0cdfc39ea17e973730f1d9c9200af75a9db4",
+    "schema_template/tools/tests/test_pipeline_output.py": "31536b5b33575ce80695aafa363f59613642eb571a92cf3e7e81b9e92e78d807",
+    "schema_template/tools/tests/test_schema.py": "0ac7770db27e1b3f79d6733c9a9ee8cc08b6de094541e12f7b75bef027131523",
+    "schema_template/tools/tests/test_yaml.py": "4a58502805f0e38c8f1e82407f449daa62778c9bcbbc68b5e85c7729fba50f22",
+    "schema_template/tools/text_policy.py": "7b50e219f58eeda3438ca8f4e11019081e1b3d5134c0598939038a220d011978",
+    "schema_template/tools/yaml_format.py": "a2797cbcca8443121a2e53ba7a1791c929041d05df1cbc0aa5a87fac76140ced",
+    "schema_template/tools/yaml_source.py": "34ee26d031cfea07b9e08597b24aea619732c121271983d23da9683ee0248bfc",
+    "schema_wiki/README.md": "d26093cff56392b9d4ded638fbd781afcb86dfb8c5470c128ba7e6f90bf0147b",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/.extraction/current.json": "ac892768c21d4e88dc5872a1d5cad5902cec3f8f3f0591266528e555c1b6acca",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/.extraction/receipt.json": "fc595abc33142e284bcb2e42a62ba1b6acaba89391ef0de1bede851ab4b974b7",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/dispatch.yaml": "5bfb841c64041b42abedbd54cb2bb7fbdb1ecd73998467d775dd97bb849e3d63",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/mma_sync_decode.yaml": "4fd24de856cb33c55c202a9a902ecdbea3782cd1b355dd5e7562399d95d57a92",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/root.yaml": "c63010107d232d34941847bcfa688b72b13fd0dffa9d76054c7a819d35335fcb",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/split_kv_prefill.yaml": "27a2c92e80e1157b9370379e81197e75eb93943105761f92c6747bfd2f0e9ac0",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/tc_prefill_cpasync.yaml": "a6f8845cce453807604dede7d8fb026cbebe8488f5600e0532ffd828fbb784f8",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16_fp8/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp16/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/.extraction/current.json": "b702ee3cf8a7a2fa51ef4d610e1fe9acad9748e43368020229db1e7d63c0667f",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/.extraction/receipt.json": "342c6b5b8730e96b19e25bc2ceaca892f1bd5ae0d28f7a7d166c42b067405b24",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/decode_split_kv.yaml": "31da05187d03b25090aabcfbf4c6392891d14b5259614ded03cd21ccd4a3e0ca",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/dispatch.yaml": "6ae64e16dd474d269a3558a74f50aa65d17f321fbded3d994adeef7025479412",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/root.yaml": "e2b166ca6a0c0e8b709dfddec5e203e7188e1ebb739a68f2c2cbfe0b99b37f02",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/tcgen05_prefill.yaml": "9b9c47586c421654b2c77df432884ff1fd6d85f7561184d2ef83d89660f6122c",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/.extraction/current.json": "5385f46f4bfb2a97d9d353a0e2896fcf29cdbeeb96523334c7afd1c4272fadc5",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/dispatch.yaml": "a27beb0ed99337766299363e4a49a2e3949aec73cc8ade53809c2bf88a90b4ab",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/mma_sync.yaml": "2742ee74e32b82bfcd57a352861ba7bde903099e1ac802078a17c6af32a31f67",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/root.yaml": "2bb5d7a322ff0307c21b8b18ab613b95bca9ab778174af827b94298f1d0fd97f",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/split_kv.yaml": "7bf62d3c55a31abecda6cfed470d8ae7831f4eb2350cdf4ab21876d320a9c7b6",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_nvfp4_kv/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_nvfp4_qkpv/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_gemm/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/.extraction/current.json": "366a274590882f864d7d05824ebfa168c4ea6348797dc4430db78a75fbd889ee",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/.extraction/receipt.json": "eeeab6b8020fc94ca567cd8d0e2fc78889a39e07687e570c1fc69cc509f94fd1",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/dispatch.yaml": "34bad812b581fb8cb194f1475caa4d69f90249d705e96e06836709570a2a316f",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/pair_stream_k.yaml": "7b9f6be605f7afb091a6e254219a32863b43538dc80ba75e13530b6e4b725ef8",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/pair_two_pass.yaml": "1f9743e159e594c825a8ef8ab97bddc1c7cb715ff7dbdc5815b0486d4054294a",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/root.yaml": "34b026f90a32e90c183cda8d61093533883f3a32ec567de3f6dc6eb1296a8134",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/simt_warp_row.yaml": "49a3f867e2153bf07a6564aab9341704a27a5a84c2d4f537e4494c6e021105c6",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/split_k_reduce.yaml": "dd12cf8ecbbcdc93324a5988537adf83154bc6350013ebe38498ec260255e21e",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/umma_single_cta.yaml": "2fd3e48520d7eb8d55baa3755cc3d65e74e7acbb81aebb4b8b92c84d55d57acc",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/weight_band_mma.yaml": "c1b52ad3ec198e915cca81ab2a856998ef9ce15f3e8bb28430422b09622fcb16",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/fp8_mxfp4_gemm/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/fp8_scaled_gemm/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/mxfp4_gemm/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/mxfp8_gemm/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/bf16_grouped_gemm/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_mxfp4_grouped_gemm/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/.extraction/current.json": "d5804dfcb00b7bada7870bf9d0f5f8ca12a307c55faf56bf1b595b5c23d1e88d",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/dispatch.yaml": "a97b99055ae0ed6f62b3328d613337a06e867962b01a74a576d22198e2c95b60",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/root.yaml": "9495bd44575f86e131767d887e21a6558f0655d3fcdd83bf6933bd3499c057af",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/wide.yaml": "119ffee47ee4131296ffaaa3881367881eaaef7e8e9bd26171e66e8ee3ceffb9",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/mxfp4_grouped_gemm/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/mxfp8_grouped_gemm/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/bf16_grouped_gemm_masked/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/.extraction/current.json": "67735196d3f002ab442180c2d8d0ebd261f4d3c415811ecc819de35dd3a42ea1",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/.extraction/receipt.json": "71825df99ae7e3665c1a59a0a0b2e6be75e7f8fd311a5c3d539e31f01eafa3a3",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/dispatch.yaml": "11f91a6113b9e22670db06f8cf9ec795c43937501fda9248b8e2ddde68097661",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/root.yaml": "2be08ef6d7f6655ddd741e6dc300d3cf927982fa4cea02d30de750f67213b63a",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/mxfp4_grouped_gemm_masked/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/mxfp8_grouped_gemm_masked/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/.extraction/current.json": "6008d9854ebd708c5f619098e71a53cea96985841685d88b4afbe070e87d6eba",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/.extraction/receipt.json": "95bb527d16905e2c7ceead69f028618156314b2b4bcc296412d3fd71f644ce95",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/dispatch.yaml": "94155e33e274d8348d2119364d11f3c62969db6b8192072eaef764e610885603",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/fused_single_launch.yaml": "dcef7516a876e29a107f0fb58366a5eacfdde1775770f47ed3badd7244e37bae",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/root.yaml": "62f319ee5571975b232f988fdae362f84c3d029c3ca83773536fc33c9b6f0650",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/warp_row_reduction.yaml": "8a217763f0c56d91e65cb5a1ead0e0d465b864528e12d6d4c91e897fb546903e",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_fp32/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_decode_core_bf16_state_fp32/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_postconv_mtp_bf16_state_bf16/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_postconv_mtp_bf16_state_fp32/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/.extraction/current.json": "f3a8d4fd12f193dd86356312436d6b35bed8265aa303986596f791722d64ed7d",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/dispatch.yaml": "3c6481fc88114125711b2146184dade8811e37934f6bd4dfca01cc21457cb850",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/root.yaml": "b4b4b49e345709ecb2585c86b0e3ff3b1546cc231f56598f1410b9d77da9a341",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/segmented.yaml": "d5325311d8c429d937791efe0d67df166bfab1c7f09e40b83af43dbc3981a897",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_fp32/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/.extraction/current.json": "fed59e51939ec12e76b073bcab437bfd85ce1761e1a2c4a47db54129f394fdfd",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/.extraction/receipt.json": "6e636f826024cc997142902645b0a3f1b01b67f2119258b60d87cc1d38adc60a",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/dispatch.yaml": "4bc06e305802e63cb9f2713cbeed03b722db0f85674505ead71c0e8c5c2f9f0a",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/prepare_chain.yaml": "156f2731be17e81bb6315151a094aaf9d1157adc5121a6a908a480987521e4e3",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/root.yaml": "8efa1af013709557d7ce672c3fb60ae69c3d8c5f8fbe4a258c1056062731a437",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/.extraction/current.json": "32145144cd788c8173dfdc29813ac8243b6cd4cba31265a1a98ea608887df447",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/.extraction/receipt.json": "1efde491d77f4636cb2309cd01f73b106f051037d340c3656fd05ee25dc24e15",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/dispatch.yaml": "cde4f53e0e57fe2812702772cfc2968738be08cdb28cc8345d94f770ebe69646",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/root.yaml": "5b42921213641538bc214e2079f71d0dbbaf9ace1fa02452b02a0da64ee3d4c5",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/simt.yaml": "011d1270402977806b7c1cffc812316d1006c7ba3adf51602c119cdaa4b8f763",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/split_kv.yaml": "8d407903b5f658db03ffa2e189e7bd3d574274f35347db9a2fdc2a0958ad03bf",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_bf16/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/.extraction/current.json": "4a33609a60430d1196f15c0b72e1f19cfd5c05209e72962c33657a7916cf5021",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/dispatch.yaml": "7f001c464ed1d128a4ee4553bc538485e7e2996684b7f82286422261489ad4d8",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/root.yaml": "e6d18394dc90718caaf3d2e8904f0ba662e3197b51361fe4cd2c524555276b56",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/.extraction/current.json": "3813f1119f53b5cc513451c0d5d3116a8976e53081cae1496a1e5980ee3e2e53",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/.extraction/receipt.json": "52f0fe6f855f2636a520f063ba3757ea93a961042993c4257948043dc7e0983c",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/dispatch.yaml": "10dc23d402382c6d32c4c169a9da54b5015628248c2557d030b65c49809f732f",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/root.yaml": "3b6bb4de5d888044fe8af133bab04020d7baca47bc0dd294a23979428466b1d4",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/.extraction/current.json": "f44f9bc19ff00f77fbcdf8c2b24789245e48799b3710b2123e0be4d04cd5c246",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/.extraction/receipt.json": "ce3a9f8af12f27e9572c47c05bbece0c35a7c7e1092751f1b5526a840c7a1d8f",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/dispatch.yaml": "f37885e48edfbd4c2b3b0de986147a2debe29a3b9f3f328c0945c3121cc78d65",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/root.yaml": "2e5fa46fdf6e2f67734e734486b8f05c1698a7f3ecea7c7afea0082f30d9a109",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_mxfp4_fused_moe/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/.extraction/current.json": "10f6f7c41656d20825a988028da35657aa106e20bf3ba4d86a36d6cb18e04a49",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/.extraction/receipt.json": "8c76cd394ee35511111a5dcb397b84098bd6f3c56ed9a379f271ab641a6fb2c4",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/dispatch.yaml": "b36375426fccf66349b9a58883103bd286c61d3f07f4532ee0b8733fe71376eb",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/mma_sync_fused.yaml": "4951d82669dd818523030bd7c54d1c0d6eb5345abfbe443e290a698e2b29ba9b",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/root.yaml": "5ae127205caa0335b7abaa10839563bcae43332afc54c3d8975c52a1811f8568",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/split_k_decode.yaml": "406178ca799c4cf385b950cc2ceb9c96e483c4009a5ed87f4047ca2384471872",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/mxfp8_fused_moe/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/.extraction/current.json": "da5ca3b1b8255f53bbe8ce9f2ce216663ffea28f5146bb13056311b9b980c02a",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/dispatch.yaml": "6c4ca71d81db51b89cc4c88cb0c8ec18b8dcacf1fc1f3117135f70334814706a",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/mega.yaml": "7767af2f91d3834a8fd517cf073520fa268ae21d3fbbd34f18b3ac7938e21b35",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/root.yaml": "1527831435f256d911b0bfe1a3c8c24c14c2511b3f49e9febf1950192012279f",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/split_k.yaml": "43670ce7016c3f1689a701099d95d3694361ab79300caf9d064b4c5bdfa090b8",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/.extraction/current.json": "57bdb3bbeb946911315eaaa281ac1be07533705f230931ed36c1d875744aec54",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/dispatch.yaml": "6b9c0555ae5e7abe0d0ef37ae49a4e4ec934e6e8fa1e76b0f22c737bfd845566",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/root.yaml": "c301f7616727ca3a2b3805ac0ab8d34fd058ce3ac811600e34b23bd216ce73ee",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/split_kv.yaml": "9ff1c0419ab45678562d62d512f024bc5e2dab7cea5b320f9d6c8b82d9a70832",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/tcgen05.yaml": "3d5e1a063a1d18a2642ef0d225b05d16580db62cbb83f2ea167003c707d45651",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/tcgen05_packed.yaml": "947718310f08b0ac31a2e51f057580f933f9808fcf3543330d8a8b5dbc202f14",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_fp8/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/.extraction/current.json": "9643e74404f8f1270029955cc35f8a694a9ef01e4514f506dd481d19d6f5c2e5",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/.extraction/receipt.json": "31485cee588c927bf328de375236443c1db95193870245ccef7d5a797f5f9f9d",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/cluster_m128.yaml": "db16916842c815dcc4f6324e2053be0d0e3afb0a83f6fa03a962e698bf4a8e99",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/dispatch.yaml": "dfe3806eeca1eed0ffd1ab74524c0c45c644a3443786c9bc6816913adc47bb03",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/root.yaml": "168efc83ce76255836ae8ac2afbe33637a2fa306042cff5ca20515131275af28",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/split8_merge.yaml": "b4103129d2886004de7bfffb3f0e8a05df0cbad5eaf0f166f336ce4e2a5e5a9d",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/.extraction/current.json": "afdeaf83d44ceb4179b76b13488074f82765358c970d262a606388f94797179c",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/.extraction/receipt.json": "05302d92d7b8fc65f6e52e99459ef41687d60714c0a38b53b4eabc5b965a2874",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/dispatch.yaml": "bebb07da371b82e190d1a5de41f5323089e4636cc479ec50aa5114e60c75333f",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/root.yaml": "64e326c5c0dd212ac27b7b78d6403e989e06bec1febca7ed7168bc3ea0305346",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/tcgen05_tmem.yaml": "4817d5204e34150258ac2d21733cbe8b40b624a674212ee8ffcaaec62a7aa3e4",
+    "schema_workflow/README.md": "021ae50228897e14575ddd611289e571d1e645336557d0c4ba02dde71d54d969",
+    "schema_workflow/examples/vector_add/README.md": "f60c44d10ab91f6ede172b3380eaac3004447ed50e53d54a7ba8bc774c9459a8",
+    "schema_workflow/examples/vector_add/schema/dispatch.yaml": "315119fbcd29c7f154b7a6fe9486c19784199c7de3044a249a8c5c008b801cff",
+    "schema_workflow/examples/vector_add/schema/root.yaml": "76d7275a27d14534b6560901e1cbeefb2c1c95ad33dabd61aa00a7d27accfa34",
+    "schema_workflow/examples/vector_add/schema/tiled.yaml": "ba6ffc06301e9d238d93262179ddeafd2a7d896d95b64796233f67a2bb49dec1",
+    "schema_workflow/examples/vector_add/task.md": "7f85be458cf85dd91d3658347e9df87556e12ca058a717e5e03b27c8190e6d8f",
+    "schema_workflow/tools/tests/fixtures/dispatch_legacy_v1/dispatch.yaml": "2486a23c4599d4457444f6bbf9be232f45fe94535f81155a56390a71302287e9",
+    "schema_workflow/tools/tests/test_dispatch_offline.py": "5097fcedcd6e65ceb5eb9e4fe9353d87c8b139624796088387afa1caf6621c7c",
+    "schema_workflow/tools/tests/test_workflow.py": "70167841110d7e210e99f794a9903837a8881c29b4237a1d1407e5446bd0eee8"
+  },
+  "A_modified_preimage_files": [
+    "schema_docs/0.common.md",
+    "schema_template/README.md",
+    "schema_template/check_yaml.py",
+    "schema_template/examples/fa4_decode/dispatch.yaml",
+    "schema_template/examples/fa4_prefill/dispatch.yaml",
+    "schema_template/examples/gdn_prefill/dispatch.yaml",
+    "schema_template/examples/qsa_prefill/dispatch.yaml",
+    "schema_template/tools/README.md",
+    "schema_template/tools/schema.py",
+    "schema_template/tools/task_index.py",
+    "schema_template/tools/tests/fixtures/dispatch_yaml/dispatch.yaml",
+    "schema_template/tools/tests/fixtures/dispatch_yaml/future.yaml",
+    "schema_template/tools/tests/fixtures/minimal/dispatch.yaml",
+    "schema_template/tools/tests/support.py",
+    "schema_template/tools/tests/test_cli.py",
+    "schema_template/tools/tests/test_dispatch_yaml.py",
+    "schema_wiki/README.md",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/dispatch.yaml",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/.extraction/current.json",
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/dispatch.yaml"
+  ],
+  "historical_records_only": {
+    "schema_discussion/dispatch_format_20261203/manual_migration/acceptance/final_manifest.json": "a31625761a29940b83a79578fde45639589d22eb0aa6a10376e9727db55e5a88",
+    "schema_discussion/dispatch_format_20261203/manual_migration/acceptance/review_a.md": "0ea5747e3566fabdcb53cf860610b842442c27f2c9e733ab88f79145298e2609",
+    "schema_discussion/dispatch_format_20261203/manual_migration/acceptance/review_b.md": "a46a52bc86696ee6c446c0449704b835a451384a62874cb8d70034b3e2efcf9f"
+  },
+  "binding_order": [
+    "checks bind product artifacts and checker/rules, not current",
+    "current bind checks and new artifacts, not manifest",
+    "manifest binds current, checks, inverse and verifier; no self hash"
+  ],
+  "B_author_handoff": {
+    "status": "author_self_check; independent review pending",
+    "record": {
+      "path": "/tmp/dispatch-fields-v2-B-audit.json",
+      "sha256": "f6bc9913947dfebb33eb255a6d579eaad37e1e36889bd103f7b7f52da708dc13"
+    },
+    "changed_paths": [
+      "DESIGN_SCHEMA.md",
+      "EXTRACT_SCHEMA.md",
+      "IMPLEMENT_SCHEMA.md",
+      "OPTIMIZE_SCHEMA.md",
+      "README.md",
+      "schema_design/README.md",
+      "schema_design/prompt/design.md",
+      "schema_design/tools/runner.py",
+      "schema_design/tools/tests/test_design.py",
+      "schema_extract/README.md",
+      "schema_extract/prompt/common.md",
+      "schema_extract/prompt/phases/02_dispatch_draft.md",
+      "schema_extract/prompt/phases/04_dispatch_plan.md",
+      "schema_extract/prompt/phases/06_final.md",
+      "schema_extract/tools/README.md",
+      "schema_extract/tools/artifacts.py",
+      "schema_extract/tools/executor_repairs.py",
+      "schema_extract/tools/receipts.py",
+      "schema_extract/tools/review_eval.py",
+      "schema_extract/tools/runtime.py",
+      "schema_extract/tools/standalone.py",
+      "schema_extract/tools/store.py",
+      "schema_extract/tools/tests/fixtures/dispatch_legacy_v1/dispatch.yaml",
+      "schema_extract/tools/tests/test_artifact_transactions.py",
+      "schema_extract/tools/tests/test_dispatch_offline.py",
+      "schema_extract/tools/tests/test_issue_evidence.py",
+      "schema_extract/tools/tests/test_proposals.py",
+      "schema_extract/tools/tests/test_stage_flow.py",
+      "schema_extract/tools/tests/test_standalone.py",
+      "schema_implement/README.md",
+      "schema_implement/prompt/implement.md",
+      "schema_implement/tools/coder.py",
+      "schema_optimize/README.md",
+      "schema_optimize/prompt/optimize.md",
+      "schema_optimize/tools/runner.py",
+      "schema_optimize/tools/tests/test_optimize.py",
+      "schema_workflow/README.md",
+      "schema_workflow/examples/vector_add/README.md",
+      "schema_workflow/examples/vector_add/schema/dispatch.yaml",
+      "schema_workflow/tools/tests/fixtures/dispatch_legacy_v1/dispatch.yaml",
+      "schema_workflow/tools/tests/test_dispatch_offline.py",
+      "schema_workflow/tools/tests/test_workflow.py"
+    ],
+    "created_paths": [
+      "schema_extract/tools/tests/fixtures/dispatch_legacy_v1/dispatch.yaml",
+      "schema_workflow/tools/tests/fixtures/dispatch_legacy_v1/dispatch.yaml"
+    ],
+    "prior_offline_run": {
+      "offline_command": "python -B -m unittest -v schema_extract.tools.tests.test_dispatch_offline schema_workflow.tools.tests.test_dispatch_offline",
+      "passed": 34,
+      "log": "/tmp/dispatch-fields-v2-B-offline.log",
+      "log_sha256": "9141aff1d4f403aba98dbad76516340f5b63842f7a92e27bf7e98a7be2f6d53c",
+      "AST_python_files": 74,
+      "first_offline_attempt": "8 failures from /tmp/.git causing blocked Git subprocess attempts, plus 1 dynamic Template exception-type assertion mismatch; guards prevented process execution. Fixed temp fixture location to /var/tmp with no-Git-ancestor assertion and correct exception class; subsequent suites passed. No source values or repository checker bypassed."
+    },
+    "final_scope_correction": {
+      "result": "passed",
+      "request": "Restore vector_add scope exactly to this round fixed preimage; requirements remain in Task; other decoded values unchanged.",
+      "modified_paths": [
+        "schema_workflow/README.md",
+        "schema_workflow/examples/vector_add/README.md",
+        "schema_workflow/examples/vector_add/schema/dispatch.yaml"
+      ],
+      "actual_checks": [
+        "Guarded read-only Template v2 validate_task_snapshot",
+        "Exact parsed equality after only field rename and two selected_for removals",
+        "Scope raw line and decoded value equal fixed preimage",
+        "task.md/root.yaml/tiled.yaml byte comparison to fixed preimage",
+        "check_snapshot_unchanged after validation",
+        "git diff --check for the three corrected product paths"
+      ],
+      "unchanged_sha256": {
+        "schema_workflow/examples/vector_add/task.md": "7f85be458cf85dd91d3658347e9df87556e12ca058a717e5e03b27c8190e6d8f",
+        "schema_workflow/examples/vector_add/schema/root.yaml": "76d7275a27d14534b6560901e1cbeefb2c1c95ad33dabd61aa00a7d27accfa34",
+        "schema_workflow/examples/vector_add/schema/tiled.yaml": "ba6ffc06301e9d238d93262179ddeafd2a7d896d95b64796233f67a2bb49dec1"
+      },
+      "prior_suite": "34-case offline result and log above belong to the earlier run; not rerun for this YAML/README-only correction. No test source asserted the removed scope append; no test files changed.",
+      "business_execution": "none",
+      "log": "/tmp/dispatch-fields-v2-B-scope-correction.json"
+    },
+    "vector_add": {
+      "before_sha256": "84d048bedb2e9bc1fa84a9f1638eed4afd0af01c78bb92c872751609a99f7b3a",
+      "after_sha256": "315119fbcd29c7f154b7a6fe9486c19784199c7de3044a249a8c5c008b801cff",
+      "validation": "read-only Template validate_task_snapshot strict v2 passed with subprocess/network/exec guards; exact decoded equality to fixed preimage after only designs->plans and deletion of exactly two Task selected_for entries; scope raw line and decoded value unchanged; task.md/root.yaml/tiled.yaml byte-identical; snapshot unchanged after validation",
+      "selected_for": "verified implementation routing only; hand-authored example makes no implementation or measurement claim",
+      "task_requirements": "Original interval and overlap requirements remain only in task.md; both READMEs link to Task without newly duplicating ranges."
+    },
+    "not_run": [
+      "Extract CLI/main/runner",
+      "P1-P6 business workflows (real or fake)",
+      "review-eval",
+      "model calls",
+      "GPU",
+      "full Extract discover",
+      "standalone export business entry",
+      "Design/Optimize/Implement/Workflow business workflows",
+      "non-whitelisted tests updated for current v2 fixtures"
+    ],
+    "A_verification": "Final listed file hashes and shared API hashes only; no B tests or business entry executed by A"
+  }
+}

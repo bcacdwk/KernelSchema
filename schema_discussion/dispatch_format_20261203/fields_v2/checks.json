@@ -1,0 +1,1040 @@
+{
+  "format": "dispatch_fields_v2.author_checks.v1",
+  "status": "author_self_check",
+  "independent_review": "pending",
+  "template_unit_tests": {
+    "command": "python3 -B -m unittest discover -s schema_template/tools/tests -t schema_template",
+    "passed": 171,
+    "log_sha256": "ef2e65c02f01d76053b26a0577fadabc96e1435b0075b452da42815246555374",
+    "summary": [
+      ".............................................................................................................................",
+      "----------------------------------------------------------------------",
+      "Ran 171 tests in 43.747s",
+      "",
+      "OK"
+    ],
+    "initial_failure": "PNG test metadata kind was accidentally changed; restored kind; final full suite passed"
+  },
+  "tasks": {
+    "schema_template/examples/fa4_decode": {
+      "artifacts": {
+        "q1_global.yaml": "b05dab5a28b140eebcbddf1aefa2b035e783c1cc0858452d6e643f96f94551c0",
+        "q4_cluster.yaml": "fd197284453f0e0037f31eef71e998f5a383692135519b2c595dcead92be6b19",
+        "q4_direct.yaml": "912f5bd29d36b49b29274cf1397bc782434391be75a7d1a3f037a1a0426c6ec0",
+        "root.yaml": "36e632b74625e7b52b7d027f38efb6a0f29aac555d30d4006ce09bdefae3a864",
+        "dispatch.yaml": "26ae7e9ef8ea8e1f4715baff558f12fcae4c032456acd3f85cfd6a42c8609bf6"
+      },
+      "previous_index_sha256": "25002be50ce2d18c4301c2c97038878bfc1d9add757ed6d992201867ae794684",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 14,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_template/examples/fa4_decode/root.yaml",
+          "--read-only"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "e272a28d5d4b5c6d7776f6d345b0f23ff52e2a3f67b9a94f8db673b1ada6ad26",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preview_changes": 0
+      },
+      "skip_hardware": false,
+      "measures": {
+        "total_characters": 2351,
+        "max_entry_characters": 426,
+        "max_entry_lines": 13
+      }
+    },
+    "schema_template/examples/fa4_prefill": {
+      "artifacts": {
+        "packed_persistent.yaml": "1fcbd23a14075e62c01b878f6bdef99adec2927eae0b3f161770d788c95467ce",
+        "root.yaml": "ad2c293aef34086043fa7db3e3b8fc37b8e0844fffdaa5f0477b1bd1f8979659",
+        "split_kv.yaml": "0d95d58eceee01a648183d7962379056350fce147ece23a499a3191f7a81e6db",
+        "dispatch.yaml": "8267e49e5d0bba83eaee656d29ebb91b80e2b40e8402231d2ba30226588e4590"
+      },
+      "previous_index_sha256": "695f7c33480a99e55476d25963feb519778a919e77497e1fdf75902358a1eb12",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 21,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_template/examples/fa4_prefill/root.yaml",
+          "--read-only"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "baf768f4a980bdd7ed51b07e8f20b0c490faf455c7bd7583e7784102b271e9f0",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preview_changes": 0
+      },
+      "skip_hardware": false,
+      "measures": {
+        "total_characters": 2865,
+        "max_entry_characters": 391,
+        "max_entry_lines": 14
+      }
+    },
+    "schema_template/examples/gdn_prefill": {
+      "artifacts": {
+        "root.yaml": "b0be5aa87d32f263ae1c27021cddba0ad76ccf5036d4c70de0bac1239aef9acf",
+        "dispatch.yaml": "24b587ea4de4c52d02ae7c832098dd36a419d5383f9f8e1bac1f028e17f7a0e3"
+      },
+      "previous_index_sha256": "fe14e2c7ebb8716fab58dab2a192f508d96d6fcb73fbb36e47a1f6516822dae8",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 3,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_template/examples/gdn_prefill/root.yaml",
+          "--read-only"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "970ec490eab1b9d40302b5c3e5f5e0062c4a948fa6f436ed03a5bd7e21f2f70b",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preview_changes": 0
+      },
+      "skip_hardware": false,
+      "measures": {
+        "total_characters": 1144,
+        "max_entry_characters": 426,
+        "max_entry_lines": 8
+      }
+    },
+    "schema_template/examples/qsa_prefill": {
+      "artifacts": {
+        "root.yaml": "e69aa01b0cf670e6cdf444f583188ae3004874a93c3ce14eaae994bea1a7afa7",
+        "dispatch.yaml": "3f59b6c2fb4d3bbaec0da6d1350f0c7a32870fe39f193f5414992e73486091ce"
+      },
+      "previous_index_sha256": "5e66850e2661421a434a7e93d446c6e8ffd1d83a43dda007e48426b04a731ffd",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 2,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_template/examples/qsa_prefill/root.yaml",
+          "--read-only"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "a418b4ca86ed1c316a43f8919dee779d7b084ee97d96f24914be8a6b2c49fb08",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preview_changes": 0
+      },
+      "skip_hardware": false,
+      "measures": {
+        "total_characters": 587,
+        "max_entry_characters": 227,
+        "max_entry_lines": 8
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16": {
+      "artifacts": {
+        "mma_sync_decode.yaml": "4fd24de856cb33c55c202a9a902ecdbea3782cd1b355dd5e7562399d95d57a92",
+        "root.yaml": "c63010107d232d34941847bcfa688b72b13fd0dffa9d76054c7a819d35335fcb",
+        "split_kv_prefill.yaml": "27a2c92e80e1157b9370379e81197e75eb93943105761f92c6747bfd2f0e9ac0",
+        "tc_prefill_cpasync.yaml": "a6f8845cce453807604dede7d8fb026cbebe8488f5600e0532ffd828fbb784f8",
+        "dispatch.yaml": "5bfb841c64041b42abedbd54cb2bb7fbdb1ecd73998467d775dd97bb849e3d63"
+      },
+      "previous_index_sha256": "28732490c87696108e9c04a9feb73e4746858c8a66147d882920234f30e87797",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 20,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "08ac069389386b972716b5d2acc07e53ed018343d8a163d7bb428907b489e475",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 3941,
+        "max_entry_characters": 482,
+        "max_entry_lines": 11
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head": {
+      "artifacts": {
+        "decode_split_kv.yaml": "31da05187d03b25090aabcfbf4c6392891d14b5259614ded03cd21ccd4a3e0ca",
+        "root.yaml": "e2b166ca6a0c0e8b709dfddec5e203e7188e1ebb739a68f2c2cbfe0b99b37f02",
+        "tcgen05_prefill.yaml": "9b9c47586c421654b2c77df432884ff1fd6d85f7561184d2ef83d89660f6122c",
+        "dispatch.yaml": "6ae64e16dd474d269a3558a74f50aa65d17f321fbded3d994adeef7025479412"
+      },
+      "previous_index_sha256": "223d49d443d495413f376eaf97113825ae435712ded92d147e2859aa04778fca",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 16,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "0458ed63efecba126e8ca0ac758d3782e559f8a59d309328ea8461dd613bb558",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 3643,
+        "max_entry_characters": 377,
+        "max_entry_lines": 9
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv": {
+      "artifacts": {
+        "mma_sync.yaml": "2742ee74e32b82bfcd57a352861ba7bde903099e1ac802078a17c6af32a31f67",
+        "root.yaml": "2bb5d7a322ff0307c21b8b18ab613b95bca9ab778174af827b94298f1d0fd97f",
+        "split_kv.yaml": "7bf62d3c55a31abecda6cfed470d8ae7831f4eb2350cdf4ab21876d320a9c7b6",
+        "dispatch.yaml": "a27beb0ed99337766299363e4a49a2e3949aec73cc8ade53809c2bf88a90b4ab"
+      },
+      "previous_index_sha256": "9fcbde77adaddb3ae961846b1951b9529e7d74f7413e9caf3da74b423fa4d95f",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 24,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "e4333fa53e27903c10cbf49efaaa421ccd8ea35e41e43256d4e65588c5829ab6",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 4588,
+        "max_entry_characters": 422,
+        "max_entry_lines": 11
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm": {
+      "artifacts": {
+        "pair_stream_k.yaml": "7b9f6be605f7afb091a6e254219a32863b43538dc80ba75e13530b6e4b725ef8",
+        "pair_two_pass.yaml": "1f9743e159e594c825a8ef8ab97bddc1c7cb715ff7dbdc5815b0486d4054294a",
+        "root.yaml": "34b026f90a32e90c183cda8d61093533883f3a32ec567de3f6dc6eb1296a8134",
+        "simt_warp_row.yaml": "49a3f867e2153bf07a6564aab9341704a27a5a84c2d4f537e4494c6e021105c6",
+        "split_k_reduce.yaml": "dd12cf8ecbbcdc93324a5988537adf83154bc6350013ebe38498ec260255e21e",
+        "umma_single_cta.yaml": "2fd3e48520d7eb8d55baa3755cc3d65e74e7acbb81aebb4b8b92c84d55d57acc",
+        "weight_band_mma.yaml": "c1b52ad3ec198e915cca81ab2a856998ef9ce15f3e8bb28430422b09622fcb16",
+        "dispatch.yaml": "34bad812b581fb8cb194f1475caa4d69f90249d705e96e06836709570a2a316f"
+      },
+      "previous_index_sha256": "7bf42e1bc0d4bb889fe3a25d7d7cda6daff2ef8b19d809269443253bec74574a",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 36,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "8c11abbe56ec3ca96f2dbd1d5e87c30e8c8bfd5619e075041ace6e75432d2d81",
+        "stderr_sha256": "1c2726e4a8633ae51016c2d1d370322171104de02c9b19790a2449fb2e461dbb",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 6322,
+        "max_entry_characters": 481,
+        "max_entry_lines": 14
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm": {
+      "artifacts": {
+        "root.yaml": "9495bd44575f86e131767d887e21a6558f0655d3fcdd83bf6933bd3499c057af",
+        "wide.yaml": "119ffee47ee4131296ffaaa3881367881eaaef7e8e9bd26171e66e8ee3ceffb9",
+        "dispatch.yaml": "a97b99055ae0ed6f62b3328d613337a06e867962b01a74a576d22198e2c95b60"
+      },
+      "previous_index_sha256": "dc473957e66abdd15c576ef8470639c662bd20aec9a689edd1babdd1203a68e5",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 7,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "ebab12f6263b4e6a2ec58a1af2280c31dbc0e923e969c64c274450761aa8e894",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 1733,
+        "max_entry_characters": 273,
+        "max_entry_lines": 9
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked": {
+      "artifacts": {
+        "root.yaml": "2be08ef6d7f6655ddd741e6dc300d3cf927982fa4cea02d30de750f67213b63a",
+        "dispatch.yaml": "11f91a6113b9e22670db06f8cf9ec795c43937501fda9248b8e2ddde68097661"
+      },
+      "previous_index_sha256": "1c5a77b34514dddf1648a9fd16824dbdcb65b2343d720e28d74f07d1fe3467d3",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 15,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "d01f61313f58dff055cc9d776cecf701461858bb6d57bd4bb69033b7343da962",
+        "stderr_sha256": "1c2726e4a8633ae51016c2d1d370322171104de02c9b19790a2449fb2e461dbb",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 3884,
+        "max_entry_characters": 289,
+        "max_entry_lines": 7
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16": {
+      "artifacts": {
+        "fused_single_launch.yaml": "dcef7516a876e29a107f0fb58366a5eacfdde1775770f47ed3badd7244e37bae",
+        "root.yaml": "62f319ee5571975b232f988fdae362f84c3d029c3ca83773536fc33c9b6f0650",
+        "warp_row_reduction.yaml": "8a217763f0c56d91e65cb5a1ead0e0d465b864528e12d6d4c91e897fb546903e",
+        "dispatch.yaml": "94155e33e274d8348d2119364d11f3c62969db6b8192072eaef764e610885603"
+      },
+      "previous_index_sha256": "30153c55f85fa0a11237bd038afb0bcf263506cb866e40f3bde0e74a0afa7e36",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 12,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "a44000dd47878d3062fe6a2e7312ec15529d33afa6d02cf3226c8e01f360c297",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 2625,
+        "max_entry_characters": 366,
+        "max_entry_lines": 11
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16": {
+      "artifacts": {
+        "root.yaml": "b4b4b49e345709ecb2585c86b0e3ff3b1546cc231f56598f1410b9d77da9a341",
+        "segmented.yaml": "d5325311d8c429d937791efe0d67df166bfab1c7f09e40b83af43dbc3981a897",
+        "dispatch.yaml": "3c6481fc88114125711b2146184dade8811e37934f6bd4dfca01cc21457cb850"
+      },
+      "previous_index_sha256": "cd5b42d6edfc65ae183132653105871d22fd55aa1a13973d4ec35432a42b0f1e",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 22,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "e8f245a4425b05498ff799d69e8aa96f8be9afcefb701eeb3c7530c9f53fc5bb",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 3684,
+        "max_entry_characters": 331,
+        "max_entry_lines": 10
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16": {
+      "artifacts": {
+        "prepare_chain.yaml": "156f2731be17e81bb6315151a094aaf9d1157adc5121a6a908a480987521e4e3",
+        "root.yaml": "8efa1af013709557d7ce672c3fb60ae69c3d8c5f8fbe4a258c1056062731a437",
+        "dispatch.yaml": "4bc06e305802e63cb9f2713cbeed03b722db0f85674505ead71c0e8c5c2f9f0a"
+      },
+      "previous_index_sha256": "2475da7e160c24df88e1d1f9019dc19aaf4de4615c6ba80ee1a7b3ce4cbf1404",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 4,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "807a82f4a976675058bdfe2608435873413a733588234664207cdbb56602f18d",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 1633,
+        "max_entry_characters": 401,
+        "max_entry_lines": 8
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8": {
+      "artifacts": {
+        "root.yaml": "5b42921213641538bc214e2079f71d0dbbaf9ace1fa02452b02a0da64ee3d4c5",
+        "simt.yaml": "011d1270402977806b7c1cffc812316d1006c7ba3adf51602c119cdaa4b8f763",
+        "split_kv.yaml": "8d407903b5f658db03ffa2e189e7bd3d574274f35347db9a2fdc2a0958ad03bf",
+        "dispatch.yaml": "cde4f53e0e57fe2812702772cfc2968738be08cdb28cc8345d94f770ebe69646"
+      },
+      "previous_index_sha256": "06b8ce0ba97d55e60cf9a7b9fdbc8c36fc8655e7a72b08dbea43e3d99436b3aa",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 11,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "981d9794fcba59387eefb5b6f1713f30b5fb92ae30c7bb99e5d3fe7c7d991ae0",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 2211,
+        "max_entry_characters": 387,
+        "max_entry_lines": 10
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8": {
+      "artifacts": {
+        "root.yaml": "e6d18394dc90718caaf3d2e8904f0ba662e3197b51361fe4cd2c524555276b56",
+        "dispatch.yaml": "7f001c464ed1d128a4ee4553bc538485e7e2996684b7f82286422261489ad4d8"
+      },
+      "previous_index_sha256": "e8da3aba1e68e97beed252b822734d46e5aa64cc66424dd3214e39291a08fe80",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 6,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "edfc3fc081e4f8ae8bbf22d712d889b1c85082771a1132c1a921d5dbd043b6d6",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 1451,
+        "max_entry_characters": 270,
+        "max_entry_lines": 8
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4": {
+      "artifacts": {
+        "root.yaml": "3b6bb4de5d888044fe8af133bab04020d7baca47bc0dd294a23979428466b1d4",
+        "dispatch.yaml": "10dc23d402382c6d32c4c169a9da54b5015628248c2557d030b65c49809f732f"
+      },
+      "previous_index_sha256": "02733cc079604e3530a896bc23a869e465439efa9becaa7f5d4af5a75ea8e7e1",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 5,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "e330e863db3f22f363bc4e1bd56e68a9d9023941152118ff6077dad16bc6639f",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 1262,
+        "max_entry_characters": 456,
+        "max_entry_lines": 9
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe": {
+      "artifacts": {
+        "root.yaml": "2e5fa46fdf6e2f67734e734486b8f05c1698a7f3ecea7c7afea0082f30d9a109",
+        "dispatch.yaml": "f37885e48edfbd4c2b3b0de986147a2debe29a3b9f3f328c0945c3121cc78d65"
+      },
+      "previous_index_sha256": "976e4af900b6f13aaea8112209ecfbba222647c6dac24ce5df2900a354b31f78",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 7,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "3ef038cd8c578b5b31a430a1a686abab6977c224f6deee0b118423e41d39d420",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 1519,
+        "max_entry_characters": 382,
+        "max_entry_lines": 9
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe": {
+      "artifacts": {
+        "mma_sync_fused.yaml": "4951d82669dd818523030bd7c54d1c0d6eb5345abfbe443e290a698e2b29ba9b",
+        "root.yaml": "5ae127205caa0335b7abaa10839563bcae43332afc54c3d8975c52a1811f8568",
+        "split_k_decode.yaml": "406178ca799c4cf385b950cc2ceb9c96e483c4009a5ed87f4047ca2384471872",
+        "dispatch.yaml": "b36375426fccf66349b9a58883103bd286c61d3f07f4532ee0b8733fe71376eb"
+      },
+      "previous_index_sha256": "470f075a4aab428ebbfdb3116058a7d749ff7054e13f82808843e11f352a9b13",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 22,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "f04515fdef5f03c007fb26c4c0387258610a3a6fa2b29f454554f020694e6591",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 3707,
+        "max_entry_characters": 358,
+        "max_entry_lines": 11
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe": {
+      "artifacts": {
+        "mega.yaml": "7767af2f91d3834a8fd517cf073520fa268ae21d3fbbd34f18b3ac7938e21b35",
+        "root.yaml": "1527831435f256d911b0bfe1a3c8c24c14c2511b3f49e9febf1950192012279f",
+        "split_k.yaml": "43670ce7016c3f1689a701099d95d3694361ab79300caf9d064b4c5bdfa090b8",
+        "dispatch.yaml": "6c4ca71d81db51b89cc4c88cb0c8ec18b8dcacf1fc1f3117135f70334814706a"
+      },
+      "previous_index_sha256": "1ab2fdba9cc07696dc5e54f17339aeb2b2634dcde677e522b9f5dacaccb94d9a",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 18,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "ad6ccd24d26fcf4d9058da2f7f28a2d959200b6fbf327d7954506ed947087d10",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 2998,
+        "max_entry_characters": 382,
+        "max_entry_lines": 11
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16": {
+      "artifacts": {
+        "root.yaml": "c301f7616727ca3a2b3805ac0ab8d34fd058ce3ac811600e34b23bd216ce73ee",
+        "split_kv.yaml": "9ff1c0419ab45678562d62d512f024bc5e2dab7cea5b320f9d6c8b82d9a70832",
+        "tcgen05.yaml": "3d5e1a063a1d18a2642ef0d225b05d16580db62cbb83f2ea167003c707d45651",
+        "tcgen05_packed.yaml": "947718310f08b0ac31a2e51f057580f933f9808fcf3543330d8a8b5dbc202f14",
+        "dispatch.yaml": "6b9c0555ae5e7abe0d0ef37ae49a4e4ec934e6e8fa1e76b0f22c737bfd845566"
+      },
+      "previous_index_sha256": "2e7927876d1d825f7c8f23117382c5a5a911fa59775544992e533e2b1198adfb",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 17,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "557c3d52b00d6dfc2f7f17745cc40f14ac029706b4f34faed7d89ac0996a5bc2",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 3076,
+        "max_entry_characters": 353,
+        "max_entry_lines": 13
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8": {
+      "artifacts": {
+        "cluster_m128.yaml": "db16916842c815dcc4f6324e2053be0d0e3afb0a83f6fa03a962e698bf4a8e99",
+        "root.yaml": "168efc83ce76255836ae8ac2afbe33637a2fa306042cff5ca20515131275af28",
+        "split8_merge.yaml": "b4103129d2886004de7bfffb3f0e8a05df0cbad5eaf0f166f336ce4e2a5e5a9d",
+        "dispatch.yaml": "dfe3806eeca1eed0ffd1ab74524c0c45c644a3443786c9bc6816913adc47bb03"
+      },
+      "previous_index_sha256": "9a190551f5895d55a3f08f15968b3fc89e203a27ebe035e6ed494921c3d77b19",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 2,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "d3ff5de28b11b9f3a8e5c2c36af34e9bcdbcf593b79ffec5deaf74cbe308b785",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 890,
+        "max_entry_characters": 374,
+        "max_entry_lines": 9
+      }
+    },
+    "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4": {
+      "artifacts": {
+        "root.yaml": "64e326c5c0dd212ac27b7b78d6403e989e06bec1febca7ed7168bc3ea0305346",
+        "tcgen05_tmem.yaml": "4817d5204e34150258ac2d21733cbe8b40b624a674212ee8ffcaaec62a7aa3e4",
+        "dispatch.yaml": "bebb07da371b82e190d1a5de41f5323089e4636cc479ec50aa5114e60c75333f"
+      },
+      "previous_index_sha256": "e829d04e562b559027139b86d4898871c80e79999e9535f326a85a770cc6c5fe",
+      "dispatch_schema_version": "v2",
+      "raw_v2_passed": true,
+      "legacy_v1_read_only_passed": true,
+      "legacy_default_rejected": true,
+      "decoded_values_equal_after_fixed_key_mapping": true,
+      "objects_equal": true,
+      "checked_objects": 15,
+      "unresolved": [],
+      "budgets_equal": true,
+      "canonical_and_idempotent": true,
+      "snapshot_unchanged": true,
+      "cli": {
+        "argv": [
+          "python3",
+          "-B",
+          "schema_template/check_yaml.py",
+          "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/root.yaml",
+          "--read-only",
+          "--skip-hardware"
+        ],
+        "exit_code": 0,
+        "stdout_sha256": "3e0e7a7e5930ebe7453d420487f6c315986467e139dfc36bde74fb373ce0047d",
+        "stderr_sha256": "c9b29d986e7360874f7a118d3febe7fcc373bb301cf3bb2d83b4a97d40a9494f",
+        "preview_changes": 0
+      },
+      "skip_hardware": true,
+      "measures": {
+        "total_characters": 3568,
+        "max_entry_characters": 398,
+        "max_entry_lines": 9
+      }
+    }
+  },
+  "unchanged": {
+    "schema_template/plans": {
+      "schema_template/examples/fa4_decode/q4_cluster.yaml": "fd197284453f0e0037f31eef71e998f5a383692135519b2c595dcead92be6b19",
+      "schema_template/examples/fa4_decode/q4_direct.yaml": "912f5bd29d36b49b29274cf1397bc782434391be75a7d1a3f037a1a0426c6ec0",
+      "schema_template/examples/fa4_decode/root.yaml": "36e632b74625e7b52b7d027f38efb6a0f29aac555d30d4006ce09bdefae3a864",
+      "schema_template/examples/fa4_decode/q1_global.yaml": "b05dab5a28b140eebcbddf1aefa2b035e783c1cc0858452d6e643f96f94551c0",
+      "schema_template/examples/gdn_prefill/root.yaml": "b0be5aa87d32f263ae1c27021cddba0ad76ccf5036d4c70de0bac1239aef9acf",
+      "schema_template/examples/qsa_prefill/root.yaml": "e69aa01b0cf670e6cdf444f583188ae3004874a93c3ce14eaae994bea1a7afa7",
+      "schema_template/examples/fa4_prefill/split_kv.yaml": "0d95d58eceee01a648183d7962379056350fce147ece23a499a3191f7a81e6db",
+      "schema_template/examples/fa4_prefill/root.yaml": "ad2c293aef34086043fa7db3e3b8fc37b8e0844fffdaa5f0477b1bd1f8979659",
+      "schema_template/examples/fa4_prefill/packed_persistent.yaml": "1fcbd23a14075e62c01b878f6bdef99adec2927eae0b3f161770d788c95467ce"
+    },
+    "schema_template/png": {
+      "schema_template/examples/fa4_decode/root.png": "09ce78e33dcdf265e0a78b43b217207093bc03ce108b43ec6b2372c19258e88a",
+      "schema_template/examples/fa4_decode/q4_direct.png": "3fb6edc34def7f6b2c194944152b9f4ba3a567681d12972e14f8f9b878712551",
+      "schema_template/examples/fa4_decode/q4_cluster.png": "1155375aa84a2e696de67a3310c56a82906c292034daef88223ea53fded9a987",
+      "schema_template/examples/fa4_decode/q1_global.png": "c2c872cb6b3fe3fdfc3c5df18c6bf4976c43334099b670c800d4799cf684438f",
+      "schema_template/examples/gdn_prefill/root.png": "cece8ff78510a9895237096d8c5542aa073c895adcc0b3819900cef6e973f507",
+      "schema_template/examples/qsa_prefill/root.png": "85a099b5eda6885e7afcb15a4bc57097fe9780d51ee8184117481861bf9fa575",
+      "schema_template/examples/fa4_prefill/root.png": "f669f18d4403a52b6982558ea930a3074cd8363371dae41d53cefc9194d2494f",
+      "schema_template/examples/fa4_prefill/packed_persistent.png": "af1fa458fe3f6cc64769a9eafe489b3c55d547e978deadcdc701e99ed333889f",
+      "schema_template/examples/fa4_prefill/split_kv.png": "bc98becb1981636fdf0f9cb95958ff09e5a81f5cd5bd9e0502b85e300a970952"
+    },
+    "schema_template/receipt": {},
+    "schema_wiki/plans": {
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/root.yaml": "3b6bb4de5d888044fe8af133bab04020d7baca47bc0dd294a23979428466b1d4",
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/split_kv.yaml": "8d407903b5f658db03ffa2e189e7bd3d574274f35347db9a2fdc2a0958ad03bf",
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/root.yaml": "5b42921213641538bc214e2079f71d0dbbaf9ace1fa02452b02a0da64ee3d4c5",
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/simt.yaml": "011d1270402977806b7c1cffc812316d1006c7ba3adf51602c119cdaa4b8f763",
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/root.yaml": "e6d18394dc90718caaf3d2e8904f0ba662e3197b51361fe4cd2c524555276b56",
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/root.yaml": "2be08ef6d7f6655ddd741e6dc300d3cf927982fa4cea02d30de750f67213b63a",
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/root.yaml": "9495bd44575f86e131767d887e21a6558f0655d3fcdd83bf6933bd3499c057af",
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/wide.yaml": "119ffee47ee4131296ffaaa3881367881eaaef7e8e9bd26171e66e8ee3ceffb9",
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/pair_two_pass.yaml": "1f9743e159e594c825a8ef8ab97bddc1c7cb715ff7dbdc5815b0486d4054294a",
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/root.yaml": "34b026f90a32e90c183cda8d61093533883f3a32ec567de3f6dc6eb1296a8134",
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/simt_warp_row.yaml": "49a3f867e2153bf07a6564aab9341704a27a5a84c2d4f537e4494c6e021105c6",
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/pair_stream_k.yaml": "7b9f6be605f7afb091a6e254219a32863b43538dc80ba75e13530b6e4b725ef8",
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/weight_band_mma.yaml": "c1b52ad3ec198e915cca81ab2a856998ef9ce15f3e8bb28430422b09622fcb16",
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/split_k_reduce.yaml": "dd12cf8ecbbcdc93324a5988537adf83154bc6350013ebe38498ec260255e21e",
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/umma_single_cta.yaml": "2fd3e48520d7eb8d55baa3755cc3d65e74e7acbb81aebb4b8b92c84d55d57acc",
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/root.yaml": "64e326c5c0dd212ac27b7b78d6403e989e06bec1febca7ed7168bc3ea0305346",
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/tcgen05_tmem.yaml": "4817d5204e34150258ac2d21733cbe8b40b624a674212ee8ffcaaec62a7aa3e4",
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/split_kv.yaml": "9ff1c0419ab45678562d62d512f024bc5e2dab7cea5b320f9d6c8b82d9a70832",
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/root.yaml": "c301f7616727ca3a2b3805ac0ab8d34fd058ce3ac811600e34b23bd216ce73ee",
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/tcgen05.yaml": "3d5e1a063a1d18a2642ef0d225b05d16580db62cbb83f2ea167003c707d45651",
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/tcgen05_packed.yaml": "947718310f08b0ac31a2e51f057580f933f9808fcf3543330d8a8b5dbc202f14",
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/root.yaml": "168efc83ce76255836ae8ac2afbe33637a2fa306042cff5ca20515131275af28",
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/split8_merge.yaml": "b4103129d2886004de7bfffb3f0e8a05df0cbad5eaf0f166f336ce4e2a5e5a9d",
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/cluster_m128.yaml": "db16916842c815dcc4f6324e2053be0d0e3afb0a83f6fa03a962e698bf4a8e99",
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/root.yaml": "b4b4b49e345709ecb2585c86b0e3ff3b1546cc231f56598f1410b9d77da9a341",
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/segmented.yaml": "d5325311d8c429d937791efe0d67df166bfab1c7f09e40b83af43dbc3981a897",
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/prepare_chain.yaml": "156f2731be17e81bb6315151a094aaf9d1157adc5121a6a908a480987521e4e3",
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/root.yaml": "8efa1af013709557d7ce672c3fb60ae69c3d8c5f8fbe4a258c1056062731a437",
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/fused_single_launch.yaml": "dcef7516a876e29a107f0fb58366a5eacfdde1775770f47ed3badd7244e37bae",
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/root.yaml": "62f319ee5571975b232f988fdae362f84c3d029c3ca83773536fc33c9b6f0650",
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/warp_row_reduction.yaml": "8a217763f0c56d91e65cb5a1ead0e0d465b864528e12d6d4c91e897fb546903e",
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/root.yaml": "2e5fa46fdf6e2f67734e734486b8f05c1698a7f3ecea7c7afea0082f30d9a109",
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/split_k_decode.yaml": "406178ca799c4cf385b950cc2ceb9c96e483c4009a5ed87f4047ca2384471872",
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/root.yaml": "5ae127205caa0335b7abaa10839563bcae43332afc54c3d8975c52a1811f8568",
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/mma_sync_fused.yaml": "4951d82669dd818523030bd7c54d1c0d6eb5345abfbe443e290a698e2b29ba9b",
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/split_k.yaml": "43670ce7016c3f1689a701099d95d3694361ab79300caf9d064b4c5bdfa090b8",
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/root.yaml": "1527831435f256d911b0bfe1a3c8c24c14c2511b3f49e9febf1950192012279f",
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/mega.yaml": "7767af2f91d3834a8fd517cf073520fa268ae21d3fbbd34f18b3ac7938e21b35",
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/split_kv.yaml": "7bf62d3c55a31abecda6cfed470d8ae7831f4eb2350cdf4ab21876d320a9c7b6",
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/root.yaml": "2bb5d7a322ff0307c21b8b18ab613b95bca9ab778174af827b94298f1d0fd97f",
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/mma_sync.yaml": "2742ee74e32b82bfcd57a352861ba7bde903099e1ac802078a17c6af32a31f67",
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/decode_split_kv.yaml": "31da05187d03b25090aabcfbf4c6392891d14b5259614ded03cd21ccd4a3e0ca",
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/root.yaml": "e2b166ca6a0c0e8b709dfddec5e203e7188e1ebb739a68f2c2cbfe0b99b37f02",
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/tcgen05_prefill.yaml": "9b9c47586c421654b2c77df432884ff1fd6d85f7561184d2ef83d89660f6122c",
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/mma_sync_decode.yaml": "4fd24de856cb33c55c202a9a902ecdbea3782cd1b355dd5e7562399d95d57a92",
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/root.yaml": "c63010107d232d34941847bcfa688b72b13fd0dffa9d76054c7a819d35335fcb",
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/tc_prefill_cpasync.yaml": "a6f8845cce453807604dede7d8fb026cbebe8488f5600e0532ffd828fbb784f8",
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/split_kv_prefill.yaml": "27a2c92e80e1157b9370379e81197e75eb93943105761f92c6747bfd2f0e9ac0"
+    },
+    "schema_wiki/png": {},
+    "schema_wiki/receipt": {
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/.extraction/receipt.json": "1efde491d77f4636cb2309cd01f73b106f051037d340c3656fd05ee25dc24e15",
+      "schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/.extraction/receipt.json": "52f0fe6f855f2636a520f063ba3757ea93a961042993c4257948043dc7e0983c",
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/.extraction/receipt.json": "71825df99ae7e3665c1a59a0a0b2e6be75e7f8fd311a5c3d539e31f01eafa3a3",
+      "schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/.extraction/receipt.json": "eeeab6b8020fc94ca567cd8d0e2fc78889a39e07687e570c1fc69cc509f94fd1",
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/.extraction/receipt.json": "31485cee588c927bf328de375236443c1db95193870245ccef7d5a797f5f9f9d",
+      "schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/.extraction/receipt.json": "05302d92d7b8fc65f6e52e99459ef41687d60714c0a38b53b4eabc5b965a2874",
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/.extraction/receipt.json": "95bb527d16905e2c7ceead69f028618156314b2b4bcc296412d3fd71f644ce95",
+      "schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/.extraction/receipt.json": "6e636f826024cc997142902645b0a3f1b01b67f2119258b60d87cc1d38adc60a",
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/.extraction/receipt.json": "8c76cd394ee35511111a5dcb397b84098bd6f3c56ed9a379f271ab641a6fb2c4",
+      "schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/.extraction/receipt.json": "ce3a9f8af12f27e9572c47c05bbece0c35a7c7e1092751f1b5526a840c7a1d8f",
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/.extraction/receipt.json": "fc595abc33142e284bcb2e42a62ba1b6acaba89391ef0de1bede851ab4b974b7",
+      "schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/.extraction/receipt.json": "342c6b5b8730e96b19e25bc2ceaca892f1bd5ae0d28f7a7d166c42b067405b24"
+    }
+  },
+  "tool_and_rule_files": {
+    "schema_docs/0.common.md": "328d73f2ae34a5e0acabacd7d59099919c176954c4aaa568f917411f6f7b1a5b",
+    "schema_docs/1.contract.algorithm_requirement.md": "0f4a46cb087ae1f7abff1e9c78660e4a8dfe080cd9a2fd68b0367c7a9d55fe97",
+    "schema_docs/2.contract.hardware_specification.md": "ba58edadeeaa4efa5a1085bc84becb238a8ce2d290a66abb80ce6b3c26b14a50",
+    "schema_docs/3.design.math_reshape.md": "a581258ec24779ebf7e08037c6c0f52b4956970029d1bb8357013c986fad1079",
+    "schema_docs/4.design.work_schedule.md": "96fb95e2e14d9ac2d22a36e9ccacf10da502da8f4526849e8fa56d24eb9a7430",
+    "schema_docs/5.design.tile_pipeline.md": "4a1af17dd6787a5f3b76e287aa7f9c734314a3e530d52f95b2880fcb44a06759",
+    "schema_docs/6.realization.md": "899621bb24e7e2d721afe715f306ee01808625df721c2481e9aa2f92adefc458",
+    "schema_template/check_yaml.py": "5e17b872e69088d7f37a0f45444059c8cb8e46d775d4f1b4ba2056573f360b3b",
+    "schema_template/tools/__init__.py": "a8d58e6e53698ad6f4024fefedace4467580e831261817348b707a9630b091fe",
+    "schema_template/tools/design_resolution.py": "31ed883470e0fe4242fde905da5f0445b6ed7bc72e6b0675541feb62d905f2e1",
+    "schema_template/tools/diagnostics.py": "5422298c6a1bd822e2e5d804a2b043cbca7dc7f670a5c72fb9edfc6c96ebc76c",
+    "schema_template/tools/errors.py": "4006412e9fb784171cc9f3f30a12ff4435f1998eddeb979ee2440458816755f4",
+    "schema_template/tools/normalization.py": "5c003524fe2b208d7b0f13199c825a68db5cff4364d7e134a3c34edd35325912",
+    "schema_template/tools/pipeline/__init__.py": "1939856f73649fff04367ec2b4a9ad366c30c3d107d1e36819309b3bff147332",
+    "schema_template/tools/pipeline/actions.py": "890cf613ef98a4ff9b9dbe84a254a04cf937e13193c3bd2be389d82d063df3f6",
+    "schema_template/tools/pipeline/coordinates.py": "cd0ff71c60854feef1b557e482126e952d22376b46d2636b7489e5586c9c2260",
+    "schema_template/tools/pipeline/expressions.py": "63fba4f4d8a200beda87ecb95fd35f6e7d69748f28328fde48ef1d596b71883b",
+    "schema_template/tools/pipeline/graph.py": "b6fa6f87a46420bc4f1945dad61773487720629dfccf07cba80eeb457e0f39fc",
+    "schema_template/tools/pipeline/model.py": "447b8b32935caaba1d7e04d4c512922c13bfc72879dcfa50f624e00b45107861",
+    "schema_template/tools/pipeline/output.py": "e27865652bbbd1d22ce42603937046f6e3484cdf3f04df727044f41b8b552335",
+    "schema_template/tools/pipeline/render.py": "8d73b16518e707d3f396c54c1a994ce6f4ccfcb15231e6b16ea79c42adfedc23",
+    "schema_template/tools/pipeline/windows.py": "41b6a363ec101dabe0591f1d2e939ad75afe35d45508efbed0954792cfae287e",
+    "schema_template/tools/pipeline_syntax.py": "df1cdaca58161545070df06cfb04ed5f0a30db60ecfb08cbdabe42c554a9bcf8",
+    "schema_template/tools/rules/__init__.py": "1eac3ea660436e87d52b7dac639384f195f1d087f92770abd64f199120b81efd",
+    "schema_template/tools/rules/common.py": "b542304b1573f9bf3aa7e6093ab035deb9d23a51c87ded95399c81230f38fc09",
+    "schema_template/tools/rules/declarations.py": "cc7fec457e606e3ea40f5ef4c3be15af9ec1911eee5d9bf7b52e3311c07712ca",
+    "schema_template/tools/rules/dispatch.py": "f6a160e49367e7cc48430186c0678b4cce8d6d0dadf061c42ab5924d9faf78df",
+    "schema_template/tools/rules/hardware.py": "9504d187d02d0c7cd8f1fa9f13b108e78873d6cbf415486a2d77a98b4cfb61f1",
+    "schema_template/tools/rules/pipeline.py": "3cc2467827ebd9fe88bd19071fcacc13223fe7321de19d61d279928c73c25cfb",
+    "schema_template/tools/rules/schedule.py": "5ecedd50971dfb947bc351e49981487afe9d60cf058f718aee993b4749395364",
+    "schema_template/tools/rules/structure.py": "e7ae22b7e5fef2aee8fad7468f5b8c7ffadc5ed5ac7b810d53c467a3900b14e0",
+    "schema_template/tools/rules/symbols.py": "35fc96bd26630771decdb6c2a70a805d844c857f1084b190dc894d8491da0acc",
+    "schema_template/tools/rules/values.py": "3ea4488b9dce6f3f1895e093f4d034859ef765cdaef340b86a591adc683b032c",
+    "schema_template/tools/schema.py": "40026e74c5a813c615fbdf4574319cf939bb38a20964c6ff1136f3b8b96f5439",
+    "schema_template/tools/task_index.py": "a0eb0624b2d39652c5924fcaf0373137db7883cee6bf8aceb6f84ade9cd7b53a",
+    "schema_template/tools/tests/__init__.py": "b5242f5f21bf80db0c274b353b68e4e8a76349fb25ead095f3cb1d945928c44f",
+    "schema_template/tools/tests/fixtures/dispatch_yaml/dispatch.yaml": "cb3bd882b48064bc7510c9b8d1a31387d69f5e84c5c5807a2f2680a9e279d28d",
+    "schema_template/tools/tests/fixtures/dispatch_yaml/future.yaml": "46a9bbccea9759072faf994f08d9a7429448d090d21dc88e232ab9fffa740f06",
+    "schema_template/tools/tests/fixtures/legacy/index.md": "e4a2c616bf1615dc73d7cc68e02b2ee52db1de3fbd9319a1584a6814cdcf0394",
+    "schema_template/tools/tests/fixtures/minimal/dispatch.yaml": "f6e152263951c6c04765cb61d84acd5e11cb43fe7a9ecf74c07914c40eb22018",
+    "schema_template/tools/tests/fixtures/minimal/root.yaml": "f7a4efd54661ab076a9318f4385fb8057e140c70125e1e18160806e413a0276b",
+    "schema_template/tools/tests/fixtures/nullable_io.yaml": "63b7345c5f6480eb69aedaa51afe055871fcecb83bc844ac7b6ba80fed77f9a3",
+    "schema_template/tools/tests/support.py": "38368c147bbb26cf3619873208cd52fbf964830128eec2fb32dd411e083c3c72",
+    "schema_template/tools/tests/test_cli.py": "91f7d507bbca38e9afaab84592dd1e990b4011968ac2d4fef6e1f62eac0ce179",
+    "schema_template/tools/tests/test_design_resolution.py": "213ecd6fc6433626eddfb4e0efef41a5d32ffaf102fb5ae858921df8829b9fa4",
+    "schema_template/tools/tests/test_dispatch.py": "8f4b8b408b2c99ddc5eff5d904091a3fff6f278d328c7ce1252af5607dd6d679",
+    "schema_template/tools/tests/test_dispatch_yaml.py": "37d61f3317ba9c1773580bd67dfab0f047245279589aa138c4495cd424df165e",
+    "schema_template/tools/tests/test_normalization.py": "727ec1feabd32d9713ed57392937cbb6c809949464554fa31ecf57de05cca541",
+    "schema_template/tools/tests/test_pipeline_graph.py": "9cd12ff74c9a7621509747280bdb0cdfc39ea17e973730f1d9c9200af75a9db4",
+    "schema_template/tools/tests/test_pipeline_output.py": "31536b5b33575ce80695aafa363f59613642eb571a92cf3e7e81b9e92e78d807",
+    "schema_template/tools/tests/test_schema.py": "0ac7770db27e1b3f79d6733c9a9ee8cc08b6de094541e12f7b75bef027131523",
+    "schema_template/tools/tests/test_yaml.py": "4a58502805f0e38c8f1e82407f449daa62778c9bcbbc68b5e85c7729fba50f22",
+    "schema_template/tools/text_policy.py": "7b50e219f58eeda3438ca8f4e11019081e1b3d5134c0598939038a220d011978",
+    "schema_template/tools/yaml_format.py": "a2797cbcca8443121a2e53ba7a1791c929041d05df1cbc0aa5a87fac76140ced",
+    "schema_template/tools/yaml_source.py": "34ee26d031cfea07b9e08597b24aea619732c121271983d23da9683ee0248bfc"
+  },
+  "executed": {
+    "extract_stages_cli_runner_fake": false,
+    "models": false,
+    "gpu": false,
+    "other_business_flows": false
+  }
+}

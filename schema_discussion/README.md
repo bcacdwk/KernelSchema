@@ -1,0 +1,6 @@
+# Discussion archives
+
+The December 3 dispatch and GPU Wiki projects are closed. Their research, source material and discussions are retained; their implementations and acceptance claims do not carry over. Use a new discussion directory for each restart. In the archived reports, “current”, file links, hashes, patches and verification scripts refer to the old worktree, not the active repository. Do not replay them against the new baseline.
+
+- [Dispatch research](dispatch_format_20261203/README.md): the compact distinction between complete plans and local or parameter variants is worth re-examining. The former Chinese Markdown reading guide was not a language precedent for Schema YAML. Redesign the new rules and examples in English; no previous field set, budget or compatibility policy is approved.
+- [GPU Wiki research](wiki_migration_20261203/README.md): the Hardware, Microbench, Profile, Programming and SOTA split is a useful starting point, not an approved layout. The [source archive](wiki_migration_20261203/execution/design-wiki/archive/gpu_wiki-a586afd0.tar.gz) retains the user's original `gpu_wiki/hardware/B300_hardware_datasheet.md` (SHA-256 `cd001b4e372b838011d28f73cfbafffb752cbd00992bd6a9608e7b1ef74de01c`); it can be read separately without restoring the old Wiki.
