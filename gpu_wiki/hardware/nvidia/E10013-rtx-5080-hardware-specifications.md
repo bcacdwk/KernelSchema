@@ -1,0 +1,96 @@
+# E10013 RTX-5080 的硬件规格与适用条件
+
+Jarmusch 等所测 RTX 5080 是 GB203、16 GB GDDR7。作者把 FP32/INT32 记作统一执行单元，每 SM 另有两个 FP64 单元。采用功耗和缓存结果时，按该消费板的具体输入读取。
+
+**GB203 上有哪些执行单元和显存可用于解释微测？**
+
+<a id="identity"></a>
+
+## 型号、设备与板型
+
+**论文设备表或支持矩阵**
+
+| 属性或实验项 | 值与单位 | 适用范围 |
+| --- | --- | --- |
+| Architecture | Blackwell | GB203 |
+
+<a id="execution-limits"></a>
+
+## 每 CTA 与每 SM 的资源预算
+
+GB203
+
+**论文设备表或支持矩阵**
+
+| 属性或实验项 | 值与单位 |
+| --- | --- |
+| GPU Name | RTX GeForce 5080 |
+| INT32 per SM | Unified INT32/FP32 Unit |
+| tensor cores | 5th gen (supports FP4 and FP6) |
+| Transformer Engine | 2nd gen |
+| Supported Datatypes | FP4, FP6, FP8, INT8, FP16, BF16, TF32, FP64 |
+
+<a id="compute"></a>
+
+## 计算吞吐与精度
+
+**论文设备表或支持矩阵**
+
+| 属性或实验项 | 值与单位 | 适用范围 |
+| --- | --- | --- |
+| FP32 per SM | Unified INT32/FP32 Unit | GB203 |
+| FP64 per SM | 2 | GB203 |
+
+<a id="tensor-core"></a>
+
+## Tensor Core 精度与峰值
+
+**论文设备表或支持矩阵**
+
+| 属性或实验项 | 值与单位 | 适用范围 |
+| --- | --- | --- |
+| MMA Instructions | mma, wmma, tcgen05 | GB203 |
+
+<a id="memory"></a>
+
+## 显存、带宽与缓存
+
+**论文设备表或支持矩阵**
+
+| 属性或实验项 | 值与单位 | 适用范围 |
+| --- | --- | --- |
+| Global Memory (GB) | 16 (GDDR7) GB | GB203 |
+
+<a id="on-chip-memory"></a>
+
+## 片上存储
+
+论文写 MB/SM 的 L2 数字能否再乘 SM 数？
+
+论文分别列 GH100 的 50（两个分区）、GB203 的 65（一个分区），原印单位为 MB/SM，作者按设备讨论。 两条指针链在 >55 MB、>71 MB 各给约 658.7、876.7 cycles。
+
+Jarmusch 等表 II 的 GH100、GB203 是两个独立列，L0 i-cache 和寄存器各有两格。 L2 原表单位写 MB/SM，正文按设备讨论容量。 保留原标签。 表 IV 列 GB203 有 tcgen05，图注又称 sm_120a 尚不支持。 另一篇 B200 论文表 VI 将 FP4、FP6 的 C/D 列作 FP16，正文 §VI.B 却称采用 .f32 输出和 FP32 accumulation。 重建列名属于提取更正。 两篇各自的表内/正文冲突保留署名，B200 数值仅按该论文原操作身份，正式数值精度需同构建 descriptor、SASS 与输出。
+
+适用范围：GB203，Jarmusch 等，GB203
+
+**论文设备表或支持矩阵**
+
+| 属性或实验项 | 值与单位 |
+| --- | --- |
+| L0 i-cache | unified |
+| Register File Size (KB/SM) | 256 KB/SM |
+| L1 cache Size (KB/SM) | 128 (unified) KB/SM |
+| Shared Memory Size (KB/SM) | (unified) KB/SM（GB203，该格仅写 unified，容量未列） |
+| L2 Cache (Size MB/SM) | 65 (1 partition) MB/SM（GB203，作者表头作 MB/SM，数字的归一分母未另证） |
+
+<a id="specifications"></a>
+
+## 规格与适用边界
+
+Aaron Jarmusch 等将 RTX GeForce 5080 标为 GB203。 论文将 FP32 与 INT32 记作统一单元，另列每 SM 两个 FP64 执行单元。 下表引自 arXiv 2507.10789v2，CC BY 4.0。
+
+## 相关实验与规格
+
+[RTX 5080 的 ALU、精度功耗与缓存工作集](../../microbench/nvidia/rtx-5080/E21403-alu-tensor-power-and-cache-working-sets.md)
+
+实验与规格表据 Aaron Jarmusch 等的论文改编，按设备、精度与计时窗重新编排。[论文与原表](https://arxiv.org/html/2507.10789v2) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

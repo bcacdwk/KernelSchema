@@ -1,0 +1,17 @@
+# SASS 反汇编与性能判读
+
+[编程目录](../README.md) › [sass](README.md)
+
+静态反汇编按同一 cubin、函数和相对偏移定位。报告中的地址按同一 action 查，模型数据另有字段与单位。
+
+<a id="disassembly"></a>
+
+## 指令位置、计数与依赖
+
+| 条目或本地表 | 可用输入与查询条件 |
+| --- | --- |
+| [E90001 同一个 cubin 的哪个函数、哪个相对 PC 有 UTCOMMA.BLOCK16？](E90001-cubin-function-offsets.md) | 例 89，CUDA 13.1.115、sm_103a。单/双 CTA 两符号的首偏移 0xc080/0xf380，教学探针为 0xb0。 |
+| [E90002 如何从 NCU action 的绝对 PC 定位源行？](E90002-absolute-pcs-and-line-information.md) | B300 SM103，采集 2025.4.0.0。0x100055df970 可映 LDGSTS、PTX 和源行，逐 PC 计数另查。 |
+| [E90003 如何区分 B300 的 SASS 指令类别、模型数值和吞吐单位？](E90003-instruction-classes-and-throughput-units.md) | 按芯片、operand 与字段族查 FP4 的 4582/9164、FP64 的 1.1、缺失的 INT8 和物理分母。 |
+| [E90003 表 · SASS 分类与模型字段](E90003-instruction-model.tsv) | 100 行。按 scope、operand_or_field 找 model_value_and_units，保留缺值与字段给出的单位。 |
+| [E90004 SASS wait mask 等哪个 scoreboard 槽，怎样对回生产指令？](E90004-instruction-dependencies-and-control-codes.md) | 限定同一函数与控制流，核 stall/yield、reuse 与依赖。周期需配对应运行窗。 |

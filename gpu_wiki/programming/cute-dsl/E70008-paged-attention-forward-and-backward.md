@@ -1,0 +1,98 @@
+# E70008　DSL attention 的前后向与 split-KV
+
+paged causal prefill 逐请求用 HND 页表取有效 KV，根据 cu_seqlens_q 与各序列 Q/K 的相对位置设因果边界，Q heads 可整除映射到 KV heads。decode 的 SQ=1，按 seq_lens、page table、head 映射以及 bmm1/bmm2 的 scale 算同一行输出。
+
+适用条件为 CuTe DSL，固定 Q/K/V 布局与版本；历史 4 题各有受测 shape/验收。
+
+<a id="contract"></a>
+
+## 输入和验证
+
+SM90 的 backward 共享 KV head 时多个 Q heads 的 dK/dV 要用 FP32 累加临时区；单 Q/KV head 配对时相应输出 dtype 须匹配 Q。验证 prefill、decode、主反向与最终 convert 各自的输出和计时范围。
+
+<a id="sm120-source-fa-vendor"></a>
+
+## 移植历史 flash_attn.cute 时哪些导入阻断了编译
+
+项目在三个 shim 后停止；后续需多少改动并未测出。旧 checkout 有 15 个 Python 文件，后来的示例还引入 quack/helpers 等依赖；两处行数 3186 与 2908 的计数范围不明。
+
+<a id="fa4-prefill"></a>
+
+## fa4_prefill
+
+页式 causal prefill。HND 布局，query/KV 头数整除，并以 query 在各序列内的位置形成因果边界。返回输出 tensor。
+
+<a id="fa4-decode"></a>
+
+## fa4_decode
+
+按每条 seq_lens、页表、head 映射和 bmm1/bmm2 scale 作单步 attention。production 采集适配器与原 seed 不是同一入口。返回输出 tensor。
+
+<a id="sm90-backward-shapes"></a>
+
+## SM90 backward 换 head_dim、窗口或 sparse Q block 后会选哪个 tile
+
+在 FlashAttention 固定入口的 SM90 分支，调用 _tile_size_bwd_sm90 并将返回的 m/n、stage、交换标志和 atom 布局传给 kernel。从 96 增至 128 且无 mask 时 M 从 64 变成 80；causal/local 或不能被 80 整除的 sparse Q block 改回 64。sparse Q=160 则保留 80。到 192 时分别核 V 维度以决定 dO stage。线程数为 (MMA WG+1)×128，cluster_size=1，use_2cta_instrs=False。
+
+<a id="detail-6"></a>
+
+| QK / V head dim | causal / local；sparse Q block | M×N | Q/dO/PdS stages | SdP/dKV/dQ swap | AtomLayout M/N/M | MMA WG；单 WG dQ |
+| --- | --- | --- | --- | --- | --- | --- |
+| 64 / 64 | 0/0；无 | 128×128 | 2/2/2 | 1/0/0 | 1/2/2 | 2；0 |
+| 96 / 96 | 0/0；无 | 64×128 | 2/2/2 | 1/0/0 | 1/2/1 | 2；1 |
+| 128 / 128 | 0/0；无 | 80×128 | 2/2/2 | 1/0/1 | 1/2/1 | 2；0 |
+| 128 / 128 | 1/0；无 | 64×128 | 2/2/2 | 1/0/0 | 1/2/1 | 2；0 |
+| 128 / 128 | 0/1；无 | 64×128 | 2/2/2 | 1/0/0 | 1/2/1 | 2；0 |
+| 128 / 128 | 0/0；128 | 64×128 | 2/2/2 | 1/0/0 | 1/2/1 | 2；0 |
+| 128 / 128 | 0/0；160 | 80×128 | 2/2/2 | 1/0/1 | 1/2/1 | 2；0 |
+| 192 / 128 | 0/0；无 | 64×96 | 2/2/1 | 0/1/0 | 1/2/1 | 2；0 |
+| 192 / 192 | 0/0；无 | 64×96 | 2/1/1 | 0/1/0 | 1/2/1 | 2；0 |
+| 256 / 256 | 0/0；无 | 64×64 | 1/1/1 | 0/0/0 | 1/1/1 | 2；0 |
+
+<a id="sm90-backward-grad-dtype"></a>
+
+## GQA backward 为什么 dK/dV 要用 FP32 暂存
+
+同一 SM90 CuTe DSL 实现检查 Q/K/V/dO 都为相同 FP16 或 BF16；LSE、dPsum 与 dQaccum 为 FP32。每 KV head 只有一个 Q head 时，dK/dV 的类型须等于 Q；共享 KV 的多个 Q heads 共同贡献梯度时，传入的 dKaccum、dVaccum 须为 FP32。相同 shape 的 BF16 缓冲不能代替后者。检查最后还核 Q 与实例构造时的 dtype 一致。
+
+<a id="detail-8"></a>
+
+## CuTe Python 从普通宿主函数到 kernel 的边界在哪
+
+Python 调用 @cute.jit 宿主包装，在包装内以 @cute.kernel 函数构建 launch、指定 grid/block/shared/stream。设备侧可内联合适的 @jit helper；在该旧接口里不能从普通 Python 或另一个设备 kernel 把 @kernel 方法当常规函数调用。CuTe 的 layout、tensor、tiled copy、MMA 对应实际内存映射和指令层，4.0 的 Python 介绍没有证明与 C++ 在所有形状都同速。该版本的环境为 Linux x86_64、Python 3.10–3.13、driver≥575.51.03、CUDA Toolkit≥12.9。关于 CUTLASS 2017 发布、公测与 2025 年夏末 GA 的旧时间线是作者当时的说法。另举 3.5.1+CUDA 12.5u1 的 H100 与 3.8 的 SM100，它们不是同卡同版本的定量对照。
+
+<a id="detail-9"></a>
+
+## 动态值、Constexpr 和宿主 print 怎样分别处理
+
+AST 重写控制流，宿主 meta 阶段用 proxy/重载构造 IR，常量执行部分求值；后续 lowering、优化、PTX/汇编产生目标代码。Constexpr 的 do_relu 真假可生成两个专用体，而运行时标量是 IR 值。print 观察构建阶段，cute.printf 由实际设备执行。旧动态循环/分支要求跨块值可表示且类型一致，break/continue/提前 return 等须看具体前端。prefetch_stages 是循环属性，不能等同已经重叠。例如 b=5，动态路径宿主见 Float32 proxy，设备对 2+b 可得 7；Constexpr 路径可在构图时折成 7。
+
+<a id="detail-10"></a>
+
+## 视图、寄存器 Tensor 与 TensorSSA 哪个操作会写数据
+
+make_layout((4,4)) 默认紧凑左序，make_tensor(ptr,layout) 建视图。make_rmem_tensor 分配线程私有值，identity tensor 给坐标，load 返回 SSA 值，full_like 或加法产生新值；要写回显式 store。composition 先算内映射再算外映射，local_tile/partition 改视图层次。共享结构可分别按同一成员的 data_ptr/get_tensor 取得指针或含 swizzle 的布局。结构例令 Float32 的 dataA 按 1024 B 对齐，Int64 mbarA 数组长度随 stage 数变化。
+
+<a id="detail-11"></a>
+
+## 如何给调优结果选键
+
+编译配置包含 dtype、tile、cluster、2CTA 与 TMA-store 选择；问题 (M,N,K) 的最优配置另记，还应绑定布局、目标、编译器与运行环境。旧教程提 5–10 次暖机、100–1000 次测量、CUDA events、锁频及统计；这些是该方案的参数。保存原计时窗口、原样本及离群策略才能解释 min 或均值。
+
+<a id="native-method-reduce"></a>
+
+## 行归约何时选择 warp、block 或 cluster
+
+满 warp 且满足类型/运算条件，Int32 的 add/max/min 可走 redux，SM100 family 的合格 Float32 max/min 另有路径，其余用 warp_reduction。block 的 lane 0 汇总各 warp，cluster 还依赖 mbarrier/phase 与远端值。row_reduce 和在线 softmax 只在给出 reduction_buffer 且多 warp/cluster 时走跨组，online 路径在更大公共 maximum 下重标各自分母；可选返回 exp_x。
+
+<a id="predicates"></a>
+
+## 具名实现的准入与分支
+
+| 具名接口或字段 | 判断 | 谓词 | 结果 |
+| --- | --- | --- | --- |
+| `chunk_delta_rule_pre_scan` | 入口要求 | `cu_seqlens_split is not None` | `该分支的条件必须成立` |
+
+## 相关条目
+
+[DSL 的 GDN 与 QSA 状态和稀疏地址](E70009-recurrent-and-sparse-operators.md) · [BF16/FP16 与逐 token/head FP8 FMHA 的可见输出](../cuda-cpp/E50002-fmha-normalization-and-outputs.md) · [Blackwell FMHA 的 context、decode 与反向路径](../cute-cpp/E60018-blackwell-fmha-forward-and-backward.md)

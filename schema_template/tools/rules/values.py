@@ -8,6 +8,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
+from urllib.parse import urlsplit
 
 from ..diagnostics import Diagnostic, field_path
 from ..errors import ToolError
@@ -481,9 +482,53 @@ def _repository_fields(plan, path, *, skip_hardware):
         yield feedback.get("Evidence"), f"{path}.REALIZATION.Feedback[{index}].Evidence"
 
 
-def _repository_identity(value):
-    value = re.sub(r"^(?:https?|ssh)://(?:git@)?", "", value).rstrip("/").removesuffix(".git")
-    return value.removeprefix("git@").replace(":", "/", 1) if value.startswith("git@") else value
+def _remote_identity(url):
+    try:
+        remote = urlsplit(url)
+        host, port = remote.hostname, remote.port
+    except ValueError:
+        return None
+    if remote.scheme not in {"http", "https", "ssh"}:
+        return url
+    path = remote.path.rstrip("/")
+    login, _, address = remote.netloc.rpartition("@")
+    if not host or not path or address.endswith(":") or "@" in login or " " in url:
+        return None
+    if remote.scheme == "ssh" and login not in ("", "git"):
+        return None
+    if host == "github.com":
+        if path.isascii():
+            path = path.lower()
+        if (remote.scheme == "https" and port in (None, 443)
+                or remote.scheme == "ssh" and login == "git" and port in (None, 22)
+                and not (remote.query or remote.fragment)):
+            return host, path.removesuffix(".git")
+    # Ordinary host/path locators can omit the transport. Keep any query selecting the repository.
+    return remote._replace(scheme=remote.scheme if host == "github.com" else "",
+                           netloc=address.lower(), path=path.removesuffix(".git"))
+
+
+def _matches_repository(root, origin, name):
+    if name == root.name and name != "KernelSchema":
+        return True
+    if not origin or not origin.isprintable() or not name.isprintable():
+        return False
+    if name == "KernelSchema":
+        name = "github.com/bcacdwk/KernelSchema"
+    if "://" not in origin:
+        scp = re.fullmatch(r"([^/:]+):(.+)", origin)
+        if scp:
+            url = f"ssh://{scp[1]}/{scp[2]}"
+            if name == origin:
+                name = url
+            origin = url
+        else:
+            # An unqualified Git origin is a filesystem path relative to the checkout.
+            if "/" not in name or "://" in name or name.lower().startswith(("github.com/", "github.com:")):
+                return False
+            return os.path.realpath(root / name) == os.path.realpath(root / origin)
+    identity = _remote_identity(origin)
+    return identity is not None and identity == _remote_identity(name if "://" in name else "https://" + name)
 
 
 def _source_git_env():
@@ -513,7 +558,7 @@ def local_repository_errors(files, documents, *, skip_hardware=False):
             raise ToolError(f"{root}: cannot inspect the local repository: {result.stderr.strip()[:200]}")
         return result
 
-    errors, roots, commits, checked = [], {}, {}, {}
+    errors, origins, commits, checked = [], {}, {}, {}
     for node, filename in files.items():
         locators = []
         for value, location in _repository_fields(documents[node].value, node, skip_hardware=skip_hardware):
@@ -528,16 +573,17 @@ def local_repository_errors(files, documents, *, skip_hardware=False):
             raise ToolError(f"{filename}: cannot inspect the local repository context: {error}") from error
         if root is None:
             continue
-        if root not in roots:
-            origin = git(root, "config", "--show-scope", "--get", "remote.origin.url", missing=True)
+        if root not in origins:
+            origin = git(root, "config", "--null", "--show-scope", "--get-all", "remote.origin.url", missing=True)
             if origin.returncode not in (0, 1):
                 raise ToolError(f"{root}: cannot read the local repository origin")
-            scope, _, url = origin.stdout.strip().partition("\t")
-            roots[root] = {root.name}
-            if url and scope in {"local", "worktree"}:
-                roots[root].add(_repository_identity(url))
+            fields = origin.stdout.split("\0")
+            urls = {}
+            for scope, url in zip(fields[::2], fields[1::2]):
+                urls.setdefault(scope, url)
+            origins[root] = urls.get("worktree", urls.get("local"))
         for match, location in locators:
-            if _repository_identity(match[1]) not in roots[root]:
+            if not _matches_repository(root, origins[root], match[1]):
                 continue
             key = (root, match[2])
             if key not in commits:

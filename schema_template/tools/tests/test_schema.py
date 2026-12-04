@@ -465,3 +465,38 @@ class SchemaTests(TaskCase):
         errors = diagnostics()
         self.assertEqual([d.path for d in errors], ['root.CONTRACT.Hardware_specification.Wiki.Hardware'])
         self.assertIn('not a directory', errors[0].message)
+
+    def test_ordinary_sources_use_the_input_checkout_identity(self):
+        def git(checkout, *args):
+            subprocess.run(['git', '-C', checkout, *args], check=True, capture_output=True)
+
+        git(self.directory, 'init', '-q')
+        git(self.directory, '-c', 'user.name=Schema test', '-c', 'user.email=schema@example.invalid',
+            'commit', '--allow-empty', '-qm', 'Local source tree')
+        git(self.directory, 'tag', 'v1')
+        official = 'https://github.com/bcacdwk/KernelSchema.git'
+        fork = 'https://github.com/other/KernelSchema.git'
+        cases = (('review', official, 'KernelSchema', True),
+                 ('KernelSchema', fork, 'KernelSchema', False),
+                 ('KernelSchema', fork, 'github.com/other/KernelSchema', True),
+                 ('KernelSchema', None, 'KernelSchema', False),
+                 ('math', None, 'math', True))
+        for index, (name, origin, repository, checked) in enumerate(cases):
+            with self.subTest(name=name, origin=origin, repository=repository):
+                checkout = self.directory / str(index) / name
+                git(self.directory, 'clone', '-q', '--no-checkout', self.directory, checkout)
+                if origin:
+                    git(checkout, 'remote', 'set-url', 'origin', origin)
+                else:
+                    git(checkout, 'remote', 'remove', 'origin')
+                data = deepcopy(self.base)
+                source = f'{repository}@v1:absent.py::copy'
+                data['root']['META_DATA']['Source'] = source
+                at(data, ALGO)['Golden_reference']['Source'] = source
+                with patch.object(self, 'directory', checkout):
+                    self.write_task(data, canonical=True)
+                    code, _, error = self.cli('--read-only')
+                self.assertEqual(code, int(checked), error)
+                if checked:
+                    for field in ('META_DATA.Source', 'CONTRACT.Algorithm_requirement.Golden_reference.Source'):
+                        self.assertIn(field + ': repository path is absent', error)

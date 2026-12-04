@@ -54,7 +54,7 @@ python3 schema_workflow/workflow.py --task schema_workflow/examples/vector_add/t
 - **Coder**：按 Contract 已选的实现栈把设计实现成代码的 Agent。
 - **schema**：既指这套描述语言（分区与字段规则），也指针对某个计算任务填好的设计实例；一份完整 YAML 也叫 **plan**。每份 plan 表达一套具体已选设计，可以包含多次计算 kernel 提交；从任务的 `dispatch.yaml` 查设计与变体。[节点与索引规则](schema_docs/0.common.md#派生节点与-dispatch)。
 - **template**：`schema_template` 提供待填写骨架与统一检查入口；内部机器规则检查字段、必填条件和可校验关系。
-- **wiki / microbench**：完整的硬件资料、指令手册，以及吞吐与延时的实测结果；schema 只引用，不抄录。
+- **wiki / microbench**：完整的硬件资料、指令手册，以及吞吐与延时的实测结果；schema 只引用，不抄录。按卡型、指令、性能工具或编程问题查阅 [GPU Wiki](gpu_wiki/README.md)。
 
 ## 1 背景与动机
 
