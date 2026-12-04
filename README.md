@@ -52,7 +52,7 @@ python3 schema_workflow/workflow.py --task schema_workflow/examples/vector_add/t
 
 - **Planner**：做设计的 Agent 或人，唯一能修改 Design 区，并填写 `REALIZATION` 的 `Require / Prefer / Forbid`。
 - **Coder**：按 Contract 已选的实现栈把设计实现成代码的 Agent。
-- **schema**：既指这套描述语言（分区与字段规则），也指针对某个计算任务填好的设计实例；一份完整 YAML 也叫 **plan**。每份 plan 表达一套具体已选设计，可以包含多次计算 kernel 提交；任务的 `dispatch.md` 组织完整设计和变体记录，身份与数量规则见 [common](schema_docs/0.common.md#派生节点与-dispatch)。
+- **schema**：既指这套描述语言（分区与字段规则），也指针对某个计算任务填好的设计实例；一份完整 YAML 也叫 **plan**。每份 plan 表达一套具体已选设计，可以包含多次计算 kernel 提交；从任务的 `dispatch.yaml` 查设计与变体。[节点与索引规则](schema_docs/0.common.md#派生节点与-dispatch)。
 - **template**：`schema_template` 提供待填写骨架与统一检查入口；内部机器规则检查字段、必填条件和可校验关系。
 - **wiki / microbench**：完整的硬件资料、指令手册，以及吞吐与延时的实测结果；schema 只引用，不抄录。
 
@@ -128,7 +128,7 @@ Design 三区按计算方式、工作组织和局部执行排列：`Math_reshape
 │   └── aka-four-problems-20261019/            Template 四题固定来源快照
 └── schema_wiki/         按 catalog 镜像的提取输出目录与导航
     └── <batch>/operators/<family>/[<subcategory>/]<task>/
-                        未提取目录以 .gitkeep 占位；已发布目录含 root.yaml / <id>.yaml + dispatch.md
+                        未提取目录以 .gitkeep 占位；已发布目录含 root.yaml / <id>.yaml + dispatch.yaml
 ```
 
 - `kernel_wiki` 保存任务与实现，`schema_wiki` 接收提取或撰写的设计；输出路径按 `kernel_wiki/catalog.json` 的 `paths.readme` 父目录镜像，具体操作见[输出目录导航](schema_wiki/README.md)。设计来源仍以 `META_DATA.Source` 等实际引用为准。

@@ -9,7 +9,7 @@ python3 schema_implement/implement_kernel.py --resume R --feedback F
 python3 schema_implement/implement_kernel.py --resume R --recover-rejected-request
 ```
 
-`--schema` 可以是目录或其中一个 YAML；始终固定完整目录、dispatch、from 链和 Template 有效来源。`--kernel` 可以是完整源码目录或自足 Python 文件；`--feedback` 可以重复。全新 `--out` 不得覆盖/包含输入或落入保护/产品目录。恢复只沿原输入、模型、目录和累计上限；已完且无新反馈直接返回原结果。
+`--schema` 可以是目录、`dispatch.yaml` 或其中一个实际节点。签收整目录原字节，coder 读固定索引、模板、raw 及有效视图。节点身份取 root、自身及实际 from 链。`--kernel` 可以是完整源码目录或自足 Python 文件；`--feedback` 可以重复。全新 `--out` 不得覆盖/包含输入或落入保护/产品目录。恢复只沿原输入、模型、目录和累计上限；已完且无新反馈直接返回原结果。
 
 首建可重复 `--reference`，提供语言说明、环境记录等补充资料；它与候选修复 `--feedback` 分开快照，resume 不接受新增或替换 reference。资料须为自足普通文件，或保留必要本地文件拓扑的完整目录。初始化检查 JSON 路径字段、Markdown 链接和可解析的本地引用：缺失、绝对路径或逃出本次资料范围的依赖返回 `needs_input`，应提供使用相对链接的完整目录；不自动联网或抓取任意 Wiki。带有顶层 Schema/kernel 摘要绑定的 JSON 属于候选证据，不能通过 reference 混入当前候选验收。
 

@@ -9,9 +9,9 @@ from pathlib import Path
 import shutil
 import sys
 import time
-from uuid import uuid4
+from tempfile import TemporaryDirectory
 
-from .common import (ExtractError, digest, fsync_directory, json_bytes, manifest, read_json, sha256,
+from .common import (ExtractError, digest, fsync_directory, json_bytes, read_json, sha256,
                      sync_tree, verify_manifest, write_json, rules_root)
 from .artifacts import check_complete, validate_artifact_sources
 from .runtime import execution_boundary, verify_execution
@@ -35,6 +35,13 @@ def rename_new(source: Path, target: Path) -> None:
         if error in {errno.EEXIST, errno.ENOTEMPTY}:
             raise FileExistsError(error, os.strerror(error), str(target))
         raise OSError(error, os.strerror(error), str(target))
+
+
+def _verify_tree(directory, files):
+    verify_manifest(directory, files)
+    parents = {parent for name in files for parent in Path(name).parents if parent != Path(".")}
+    if {path.relative_to(directory) for path in directory.rglob("*") if path.is_dir()} != parents:
+        raise ExtractError(f"fixed directory entries changed: {directory}")
 
 
 @execution_boundary
@@ -95,17 +102,15 @@ def publish(store, state: dict, output: Path, *, export=False) -> dict:
     intent = {"id": publication_id, "target": str(output), "checkpoint": checkpoint["id"],
               "input_fingerprint": state["input_fingerprint"], "proof": proof, "export": export}
     output.parent.mkdir(parents=True, exist_ok=True)
-    temporary = output.with_name("." + output.name + ".schema-extract-" + uuid4().hex)
-    try:
+    with TemporaryDirectory(prefix="." + output.name + ".schema-extract-", dir=output.parent) as staging:
+        temporary = Path(staging) / "delivery"
         shutil.copytree(artifacts, temporary)
         for path in temporary.rglob("*"):
             path.chmod(0o755 if path.is_dir() else 0o644)
         temporary.chmod(0o755)
         write_json(temporary / ".extraction/receipt.json", proof)
         expected = {**checkpoint["files"], ".extraction/receipt.json": sha256(json_bytes(proof))}
-        verify_manifest(temporary, expected)
         sync_tree(temporary)
-        verify_manifest(artifacts, checkpoint["files"])
         if store.load(state["run_id"]) != state:
             raise ExtractError("Runner state changed before publication")
         with store.control_transaction() as ledger:
@@ -125,22 +130,22 @@ def publish(store, state: dict, output: Path, *, export=False) -> dict:
             elif pending_control:
                 status = "controlled"
             else:
+                _verify_tree(artifacts, checkpoint["files"])
+                _verify_tree(temporary, expected)
                 try:
                     rename_new(temporary, output)
                     fsync_directory(output.parent)
-                    status = "published"
                 except FileExistsError:
-                    status = "existing"
+                    pass
+                try:
+                    _verify_tree(output, expected)
+                    status = "published"
+                except (ExtractError, OSError):
+                    status = "conflict"
                 if status == "published":
                     ledger.setdefault("commits", {})[state["run_id"]] = {
                         "publication_id": publication_id, "target": str(output), "checkpoint": checkpoint["id"],
                         "at": time.time(), "control_revision": ledger["revision"] + 1}
-        if status == "existing":
-            try:
-                same = manifest(output) == expected
-            except ExtractError:
-                same = False
-            status = "published" if same else "conflict"
         if status in {"held", "controlled"}:
             from .recovery import consume_controls
             consume_controls(store, state)
@@ -162,6 +167,3 @@ def publish(store, state: dict, output: Path, *, export=False) -> dict:
             state["published"] = status == "published"
         store.save(state)
         return state
-    finally:
-        if temporary.exists():
-            shutil.rmtree(temporary)

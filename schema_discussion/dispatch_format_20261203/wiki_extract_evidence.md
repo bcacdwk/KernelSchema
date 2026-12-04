@@ -1,8 +1,19 @@
-# Wiki 发布目录与 Extract 验证证据
+# Template 与 Wiki 的 Markdown 目录及 Extract 验证证据
 
-盘点时间：2026-12-03；工作树基线 `ef24b7f`。本文只记录现状、反例与验证边界；格式建议见[调研结论](README.md)。
+盘点时间：2026-12-03；工作树基线 `ef24b7f`。统计、反例与验证结果对应这一工作树。
 
-**范围与统计口径**
+## Template 四例与 Wiki 发布集合
+
+两组样本取自同一修订，分别是手写模板示例与已发布算子。下表按每份 `dispatch.md` 计非空物理行，字符数去除空白，保留正文、Markdown 标记和链接。
+
+| 样本 | 目录数 / 完整设计数 | 每份非空行（最少 / 中位 / 最多） | 每份去空白字符中位数 |
+| --- | ---: | ---: | ---: |
+| Template | 4 / 9 | 12 / 24 / 39 | 2,965 |
+| Wiki | 18 / 48 | 24 / 49 / 117 | 12,529.5 |
+
+模板四例共收录 14 条变体。FA4 Prefill 有 3 份设计、7 条变体，另提及尚未展开的独立候选 CLC。FA4 Decode 有 4 份设计、4 条变体，包含多基线组合。GDN 有 1 份设计、2 条变体，M128 参数会改变资源释放时点。QSA 有 1 份设计、1 条变体，双槽可在构造时选用，host 没有按 workload 切换。四例均通过当时的只读检查。Wiki 每份去空白字符的中位数约为 Template 的 4.2 倍，其中 masked grouped GEMM 只有 root 一份设计，也有 81 个非空行。
+
+## Wiki 发布集合的统计口径
 
 唯一计入的发布 corpus 是 `schema_wiki/aka-cuda-operators-20261030/operators/`，下称 W。实有 dispatch 集合与 [wiki README](../../schema_wiki/README.md) L7–31 的 18 项逐一相等，48 份 YAML；README L37 的 44 项是 catalog 镜像目录数，包含未发布占位。未混入 `schema_template/examples`、`schema_workflow/examples`、`kernel_wiki`、discussion 试验或历史副本。原六项与后十二项同属这个 corpus，但发布依据不同：README L14–16、L33 明确 current 修订不重签旧 P6 receipt。
 
@@ -10,24 +21,24 @@
 
 | W 下算子目录（链接为 dispatch） | N/P | C | Y | 参/局/组 |
 | --- | ---: | ---: | ---: | ---: |
-| [fmha/fmha_bf16](../../schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/dispatch.md) | 79/114 | 25621 | 4 | 3/4/1 |
-| [fmha/fmha_fp8_per_token_head](../../schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/dispatch.md) | 72/107 | 25755 | 3 | 4/5/0 |
-| [fmha/fmha_mxfp8_qkv](../../schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/dispatch.md) | 65/98 | 11069 | 3 | 5/5/2 |
-| [gemm/dense/bf16_nvfp4_gemm](../../schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/dispatch.md) | 117/164 | 31658 | 7 | 5/8/2 |
-| [gemm/grouped/fp8_scaled_grouped_gemm](../../schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/dispatch.md) | 45/66 | 7497 | 2 | 2/3/0 |
-| [gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked](../../schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/dispatch.md) | 81/121 | 20163 | 1 | 7/7/1 |
-| [linear_attention/gdn_conv_mtp_bf16_state_bf16](../../schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/dispatch.md) | 43/67 | 13574 | 3 | 3/2/1 |
-| [linear_attention/gdn_prefill_bf16_state_bf16](../../schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/dispatch.md) | 49/67 | 8595 | 2 | 1/2/1 |
-| [linear_attention/kda_raw_prefill_state_bf16](../../schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/dispatch.md) | 34/54 | 14293 | 2 | 3/0/0 |
-| [mla/mla_absorbed_fp8](../../schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/dispatch.md) | 38/55 | 16023 | 3 | 4/1/0 |
-| [mla/mla_expanded_fp8](../../schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/dispatch.md) | 35/53 | 4693 | 1 | 1/2/1 |
-| [mla/mla_nvfp4](../../schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/dispatch.md) | 34/53 | 9234 | 1 | 1/1/0 |
-| [moe/bf16_fused_moe](../../schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/dispatch.md) | 36/57 | 9136 | 1 | 3/0/0 |
-| [moe/fp8_scaled_fused_moe](../../schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/dispatch.md) | 71/107 | 25190 | 3 | 5/6/0 |
-| [moe/nvfp4_fused_moe](../../schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/dispatch.md) | 54/74 | 10870 | 3 | 1/3/1 |
-| [sparse_attention/dual_cache_latent_bf16](../../schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/dispatch.md) | 50/76 | 8794 | 4 | 2/3/3 |
-| [sparse_attention/paged_indexed_latent_fp8](../../schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/dispatch.md) | 24/39 | 14447 | 3 | 0/1/0 |
-| [sparse_attention/paged_latent_mxfp8_nvfp4](../../schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/dispatch.md) | 49/76 | 17832 | 2 | 4/5/0 |
+| [fmha/fmha_bf16](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_bf16/dispatch.md) | 79/114 | 25621 | 4 | 3/4/1 |
+| [fmha/fmha_fp8_per_token_head](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_fp8_per_token_head/dispatch.md) | 72/107 | 25755 | 3 | 4/5/0 |
+| [fmha/fmha_mxfp8_qkv](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/fmha/fmha_mxfp8_qkv/dispatch.md) | 65/98 | 11069 | 3 | 5/5/2 |
+| [gemm/dense/bf16_nvfp4_gemm](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/dispatch.md) | 117/164 | 31658 | 7 | 5/8/2 |
+| [gemm/grouped/fp8_scaled_grouped_gemm](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/dispatch.md) | 45/66 | 7497 | 2 | 2/3/0 |
+| [gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped_masked/fp8_mxfp4_grouped_gemm_masked/dispatch.md) | 81/121 | 20163 | 1 | 7/7/1 |
+| [linear_attention/gdn_conv_mtp_bf16_state_bf16](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_conv_mtp_bf16_state_bf16/dispatch.md) | 43/67 | 13574 | 3 | 3/2/1 |
+| [linear_attention/gdn_prefill_bf16_state_bf16](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/gdn_prefill_bf16_state_bf16/dispatch.md) | 49/67 | 8595 | 2 | 1/2/1 |
+| [linear_attention/kda_raw_prefill_state_bf16](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/linear_attention/kda_raw_prefill_state_bf16/dispatch.md) | 34/54 | 14293 | 2 | 3/0/0 |
+| [mla/mla_absorbed_fp8](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_absorbed_fp8/dispatch.md) | 38/55 | 16023 | 3 | 4/1/0 |
+| [mla/mla_expanded_fp8](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_expanded_fp8/dispatch.md) | 35/53 | 4693 | 1 | 1/2/1 |
+| [mla/mla_nvfp4](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/mla/mla_nvfp4/dispatch.md) | 34/53 | 9234 | 1 | 1/1/0 |
+| [moe/bf16_fused_moe](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/moe/bf16_fused_moe/dispatch.md) | 36/57 | 9136 | 1 | 3/0/0 |
+| [moe/fp8_scaled_fused_moe](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/moe/fp8_scaled_fused_moe/dispatch.md) | 71/107 | 25190 | 3 | 5/6/0 |
+| [moe/nvfp4_fused_moe](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/moe/nvfp4_fused_moe/dispatch.md) | 54/74 | 10870 | 3 | 1/3/1 |
+| [sparse_attention/dual_cache_latent_bf16](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/dual_cache_latent_bf16/dispatch.md) | 50/76 | 8794 | 4 | 2/3/3 |
+| [sparse_attention/paged_indexed_latent_fp8](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_indexed_latent_fp8/dispatch.md) | 24/39 | 14447 | 3 | 0/1/0 |
+| [sparse_attention/paged_latent_mxfp8_nvfp4](https://github.com/bcacdwk/KernelSchema/blob/ef24b7f7b793cc5954e1bc14d65620f6ee82119d/schema_wiki/aka-cuda-operators-20261030/operators/sparse_attention/paged_latent_mxfp8_nvfp4/dispatch.md) | 49/76 | 17832 | 2 | 4/5/0 |
 | **合计** | **976/1448** | **274444** | **48** | **54/58/13** |
 
 共 125 条标题级记录；物理行中位数 70.5。18 份当前 dispatch 的轻量目录检查全部返回 0 diagnostics；18 dispatch + 48 YAML 共 66 文件均匹配各目录优先采用的 `.extraction/current.json`、否则 `receipt.json` 中的 SHA-256。这是当前字节与清单一致、目录结构检查通过的证据，不是本轮重新完成了 YAML 全检或语义验收。

@@ -18,7 +18,7 @@ def stage_check(record: dict, *, workspace: Path | None = None, rules: Path | No
                 baseline: Path | None = None, source: Path | None = None) -> dict:
     """Preview only: a worker's normalization never writes to the attempt workspace."""
     from schema_extract.tools.artifacts import (CandidateRejected, _early_check, artifact_manifest, check_stage_snapshot,
-                                               load_root, normalize_candidate, validate_artifact_sources)
+                                               load_root, normalize_candidate, validate_artifact_sources, validate_index)
     from schema_extract.tools.common import ExtractError, verify_manifest
 
     if record.get("format") != "schema_extract.stage_check.v1":
@@ -31,7 +31,7 @@ def stage_check(record: dict, *, workspace: Path | None = None, rules: Path | No
     source_lock = {"snapshot": str(source.parent), "source": record["source"]}
     verify_manifest(source, record["source"]["files"])
     original = artifact_manifest(workspace, expected=record["artifact_files"],
-        additions={"dispatch.md"} if (record["stage"], record["role"]) == ("P2", "worker") else ())
+        additions={"dispatch.yaml"} if (record["stage"], record["role"]) == ("P2", "worker") else ())
     result = {"kind": "read_only_stage_check", "stage": record["stage"], "read_only": True,
               "skip_hardware": True, "raw_passed": False, "corrections": [], "exit_code": 1}
     arguments = {"parser_root": rules, "stage": record["stage"],
@@ -60,7 +60,8 @@ def stage_check(record: dict, *, workspace: Path | None = None, rules: Path | No
                 if record["stage"] == "P2":
                     notices = _early_check(load_root(candidate, parser_root=rules), parser_root=rules, stage="P2")
                     check = {"kind": "phase_fields", "stage": "P2", "exit_code": 0, "diagnostics": [],
-                             "selection": "awaiting_proposal", "checked_nodes": ["root"], "notices": notices}
+                             "selection": "awaiting_proposal", "checked_nodes": ["root"], "notices": notices,
+                             "directory": validate_index(candidate, None, parser_root=rules)}
                 else:
                     check = check_stage_snapshot(candidate, **arguments)
                 validate_artifact_sources(candidate, source_lock, decision="complete", parser_root=rules,

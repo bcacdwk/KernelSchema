@@ -93,21 +93,27 @@ def parser():
 
 
 def schema_reference_directory(path):
-    """Use the same root/dispatch boundary as Design, without parsing Schema."""
+    """Classify a reference by its direct files without interpreting YAML."""
     path = Path(path)
+    if not path.exists():
+        raise Problem('needs_input', f'Missing reference: {path}')
     directory = path if path.is_dir() else path.parent
-    if ((directory / 'dispatch.md').is_file()
-            and any((directory / name).is_file() for name in ('root.yaml', 'root.yml'))):
-        return directory
-    return None
+    roots = [name for name in ("root.yaml", "root.yml") if (directory / name).is_file()]
+    indexes = [name for name in ("dispatch.yaml", "dispatch.yml", "dispatch.md") if (directory / name).exists()]
+    if not roots or not indexes:
+        return None
+    if len(roots) != 1 or indexes != ["dispatch.yaml"] or not (directory / "dispatch.yaml").is_file():
+        raise Problem("needs_input", f"Schema reference requires one root and only dispatch.yaml: {directory}")
+    return directory
 
 
 def input_paths(args):
     for path in [args.task, args.eval_task, args.schema, args.kernel, *args.feedback, *args.reference]:
         if path:
-            # Design treats a supplied file beside root/dispatch as a complete Schema reference.
-            schema_reference = path in args.reference and schema_reference_directory(path) is not None
-            yield path.parent if path.is_file() and (path == args.schema or schema_reference) else path
+            if path in args.reference_directories:
+                yield args.reference_directories[path] or path
+            else:
+                yield path.parent if path == args.schema and path.is_file() else path
 
 
 def arguments(p, args):
@@ -152,6 +158,10 @@ def arguments(p, args):
             setattr(args, name, path.expanduser().absolute())
     args.feedback = [x.expanduser().absolute() for x in args.feedback]
     args.reference = [x.expanduser().absolute() for x in args.reference]
+    try:
+        args.reference_directories = {path: schema_reference_directory(path) for path in args.reference}
+    except Problem as exc:
+        p.error(exc.detail)
     for path in input_paths(args):
         source = path.resolve()
         if source == out or source.is_relative_to(out) or (source.is_dir() and out.is_relative_to(source)):
@@ -229,9 +239,12 @@ class Workflow:
                     args += ['--' + option.replace('_', '-'), self.state['config'][option]]
             if v['seed']:
                 args += ['--kernel', v['seed']]
-            for path in self.state['config'].get('reference', []):
-                if schema_reference_directory(path) is None:
-                    args += ['--reference', path]
+            config = self.state['config']
+            materials = config.get('material_references')
+            if materials is None:
+                materials = [p for p in config.get('reference', []) if schema_reference_directory(p) is None]
+            for path in materials:
+                args += ['--reference', path]
             feedback = list(dict.fromkeys([*v['feedback'], *extra]))
         for path in feedback:
             args += ['--feedback', path]
@@ -361,7 +374,7 @@ class Workflow:
             self.state['design'] = relative(self.run, path)
             if value['status'] != 'complete':
                 return self.finish('incomplete', value['stop_reason'])
-            self.version(artifact(path, value, 'schema'))
+            self.version(artifact(path, value, 'schema'), feedback=[artifact(path, value, 'notes')])
             self.implement()
             return None
         v = self.state['versions'][-1]
@@ -409,6 +422,15 @@ class Workflow:
         return None
 
     def check_inputs(self):
+        config = self.state['config']
+        if 'material_references' in config:
+            try:
+                materials = [p for p in config['reference'] if schema_reference_directory(p) is None]
+            except Problem:
+                materials = None
+            if materials != config['material_references']:
+                self.state['last_usable'] = None
+                raise Problem('input_changed', 'A reference changed between an ordinary material and a Schema directory')
         for path, expected in {**self.state['inputs'], **self.state.get('artifacts', {})}.items():
             try:
                 unchanged = digest(Path(path)) == expected
@@ -471,7 +493,8 @@ def main(argv=None):
                       for key in ('task', 'eval_task', 'schema', 'kernel', 'gpu')}
             config.update(model=args.model or 'qwen3.8-max[1m]', effort=args.effort or 'max',
                           max_versions=args.max_versions or 3, max_calls_per_schema=args.max_calls_per_schema or 6,
-                          timeout_s=args.timeout_s or 3600, reference=list(map(str, args.reference)))
+                          timeout_s=args.timeout_s or 3600, reference=list(map(str, args.reference)),
+                          material_references=[str(p) for p in args.reference if args.reference_directories[p] is None])
             state = {'config': config, 'inputs': {}, 'versions': [], 'action': None, 'design': None,
                      'last_usable': None, 'latest_attempt': None, 'required_fix': False, 'verified_decision': None}
         workflow = Workflow(run, state)

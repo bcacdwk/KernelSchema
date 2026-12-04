@@ -65,10 +65,10 @@ def schema_files(chain=False):
             node["DESIGN"] = {region: {"from": provider} for region in root["DESIGN"]}
             nodes[name] = node
     files = [{"path": name + ".yaml", "content": yaml.safe_dump(node, sort_keys=False)} for name, node in nodes.items()]
-    dispatch = "# Pair addition\n\n## 范围\n\n合成协议任务，所有标量对；重叠时选择 root\n\n## 完整设计\n\n"
-    dispatch += "| 设计 | 具体机制与保留理由 | 关系 |\n| --- | --- | --- |\n"
-    dispatch += "".join(f"| [{name}]({name}.yaml) | 标量加法 | 完整共享设计 |\n" for name in nodes)
-    return files + [{"path": "dispatch.md", "content": dispatch}]
+    index = {"designs": {name: {"method": "Sum both operands with one worker",
+                                "workload": "All legal FP32 scalar pairs"} for name in nodes}}
+    return files + [{"path": "dispatch.yaml", "content": yaml.safe_dump(index, sort_keys=False)}]
+
 
 
 class OptimizeTests(unittest.TestCase):
@@ -150,6 +150,25 @@ class OptimizeTests(unittest.TestCase):
         self.assertIn("Member: cta[0:1]", root["content"])
         return files
 
+    def test_schema_attachment_must_match_the_validated_directory(self):
+        note = self.schema / "notes.md"
+        note.write_text("before")
+        inputs = r.Inputs(self.base)
+        copy_file = inputs.file
+
+        def changed_during_copy(source, destination):
+            if source != note:
+                return copy_file(source, destination)
+            note.write_text("during")
+            try:
+                return copy_file(source, destination)
+            finally:
+                note.write_text("before")
+
+        with patch.object(inputs, "file", side_effect=changed_during_copy), self.assertRaises(r.Failure) as error:
+            inputs.schema(self.schema, "snapshot")
+        self.assertEqual(error.exception.reason, "input_changed")
+
     def test_keep_reads_complete_kernel_feedback_and_full_from_chain(self):
         code, out, result = self.run_optimize([self.answer("keep")])
         self.assertEqual(code, 0, (out / "notes.md").read_text())
@@ -159,6 +178,17 @@ class OptimizeTests(unittest.TestCase):
         self.assertIn('"latency": 2.5', self.prompts[0])
         self.assertIn('"chain": ["leaf", "middle", "root"]', self.prompts[0])
         self.assertIn('"source_manifest"', self.prompts[0])
+
+    def test_keep_preserves_binary_schema_attachment_without_inlining_it_as_text(self):
+        blob = self.schema / "measurement.bin"
+        blob.write_bytes(b"\x00\xff")
+        self.original = r.tree_hashes(self.schema)
+        feedback = json.loads(self.feedback.read_text())
+        feedback["schema"].update(files=self.original, sha256=r.files_digest(self.original))
+        self.feedback.write_text(json.dumps(feedback))
+        code, out, result = self.run_optimize([self.answer("keep")])
+        self.assertEqual(code, 0, (out / "notes.md").read_text())
+        self.assertEqual((out / result["schema"] / blob.name).read_bytes(), blob.read_bytes())
 
     def test_repair_preserves_schema_and_requires_fix(self):
         code, out, result = self.run_optimize([self.answer("repair", True)])
@@ -198,6 +228,15 @@ class OptimizeTests(unittest.TestCase):
         code, out, result = self.run_optimize([self.answer("revise", False, files)])
         self.assertEqual((code, result["decision"]), (1, None))
         self.assertIn("no substantive", (out / "notes.md").read_text())
+
+    def test_index_only_revision_changes_directory_but_cannot_be_kept_as_a_revision(self):
+        files = self.original_files()
+        index = next(item for item in files if item["path"] == "dispatch.yaml")
+        index["content"] += "coverage:\n  - details: All three scalar designs have overlapping workloads\n"
+        code, out, result = self.run_optimize([self.answer("revise", False, files)])
+        self.assertEqual((code, result["decision"], result["schema"]), (1, None, None))
+        self.assertIn("no substantive", (out / "notes.md").read_text())
+        self.assertIn("overlapping workloads", (out / "drafts/01/dispatch.yaml").read_text())
 
     def test_revise_accepts_changed_design_without_contract_drift(self):
         files = self.revised_files()

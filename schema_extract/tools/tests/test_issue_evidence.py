@@ -28,11 +28,9 @@ class IssueEvidenceTests(unittest.TestCase):
         (self.artifacts / "root.yaml").write_bytes((repo / "schema_template/tools/tests/fixtures/minimal/root.yaml").read_bytes())
         self.selected = selection("root", "branch")
         self.plan = [{"id": "branch", "wait_for": ["root"]}]
-        (self.artifacts / "dispatch.md").write_text(
-            "# 复制任务\n\n## 范围\n\n固定合成测试来源。\n\n## 完整设计\n\n"
-            "| 设计 | 具体机制与保留理由 | 关系 |\n| --- | --- | --- |\n"
-            "| [root](root.yaml) | 当前基线 | 本地定义 |\n"
-            "| `branch.yaml`（仅计划） | 已选代表 | 等待root完成 |\n")
+        (self.artifacts / "dispatch.yaml").write_text(
+            "designs:\n  root:\n    method: Copy one scalar\n    workload: One scalar call\n"
+            "  branch:\n    method: Split the copy\n    workload: Two lanes per call\n")
         self.lock = {"snapshot": str(self.root), "source": {
             "id": "fixed-source", "files": manifest(self.source),
             "bindings": {"host": {"path": "kernel.py", "symbol": "route"}},
@@ -58,10 +56,10 @@ class IssueEvidenceTests(unittest.TestCase):
             "format": "schema_extract.proposal.v1", "attempt_id": self.attempt["attempt_id"],
             "decision": "revise", "summary": "The structured plan is missing while the index has nodes.",
             "source_evidence": [anchor("kernel.py", category="host")],
-            "artifact_evidence": [anchor("root.yaml"), anchor("dispatch.md", 3, 6)],
+            "artifact_evidence": [anchor("root.yaml"), anchor("dispatch.yaml", 3, 6)],
             "conclusions": [], "checks": [], "checks_note": "P4 uses its stage gate.",
-            "issues": [{"kind": "submission_format", "scope": "本次 P4 proposal.plan 与 dispatch.md 节点表",
-                        "detail": "The current plan is empty, while dispatch.md lists root and branch.",
+            "issues": [{"kind": "submission_format", "scope": "本次 P4 proposal.plan 与 dispatch.yaml 节点表",
+                        "detail": "The current plan is empty, while dispatch.yaml lists root and branch.",
                         "recovery_condition": "Supply the full structured plan before P4 approval.",
                         "evidence": []}],
             "framework_candidates": [], "handoff": "", "reopen": None, "plan": [],
@@ -84,15 +82,15 @@ class IssueEvidenceTests(unittest.TestCase):
         self.assertEqual(self.validate()["decision"], "revise")
 
     def test_scoped_filename_supports_field_and_prose_delimiters(self):
-        for scope in ("dispatch.md:5-6", "检查dispatch.md的节点表", "`dispatch.md` 的节点表"):
+        for scope in ("dispatch.yaml:5-6", "检查dispatch.yaml的节点表", "`dispatch.yaml` 的节点表"):
             with self.subTest(scope=scope):
                 self.proposal["issues"][0]["scope"] = scope
                 self.assertEqual(self.validate()["decision"], "revise")
 
     def test_unrelated_or_partial_filename_cannot_borrow_an_anchor(self):
-        for scope in ("", "unknown.yaml", "other-dispatch.md", "dispatch.md.backup",
-                      "archive/dispatch.md", "/old/dispatch.md", r"old\dispatch.md",
-                      r".\dispatch.md", r"dispatch.md\backup", "artifact_evidence[0]"):
+        for scope in ("", "unknown.yaml", "other-dispatch.yaml", "dispatch.yaml.backup",
+                      "archive/dispatch.yaml", "/old/dispatch.yaml", r"old\dispatch.yaml",
+                      r".\dispatch.yaml", r"dispatch.yaml\backup", "artifact_evidence[0]"):
             with self.subTest(scope=scope):
                 self.proposal["issues"][0]["scope"] = scope
                 with self.assertRaisesRegex(ExtractError, "revision/blocking"):
@@ -132,7 +130,7 @@ class IssueEvidenceTests(unittest.TestCase):
         document["scope"] = "uncited.yaml"
         with self.assertRaisesRegex(ExtractError, "revision/blocking"):
             self.validate()
-        document["scope"] = "dispatch.md"
+        document["scope"] = "dispatch.yaml"
         document["detail"] = " "
         with self.assertRaisesRegex(ExtractError, "revision/blocking"):
             self.validate()

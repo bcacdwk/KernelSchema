@@ -21,7 +21,7 @@ python3 -B -m unittest discover -s schema_template/tools/tests -t schema_templat
 | `yaml_format.py` | 应用授权源编辑与保守句末句号清理，统一引号和布局，核对源图、精确值与幂等性 |
 | `text_policy.py`、`rules/` | 按 raw 定义检查文本预算、字段、声明、符号、硬件、调度和流水线关系 |
 | `design_resolution.py` | 解析整区 `from` DAG 与使用节点绑定，构造独立 raw/effective 视图与来源身份 |
-| `schema.py` | 组合只读规范化与校验入口；将 `dispatch.md` 和本地仓库定位检查与纯内存快照 API 分离 |
+| `schema.py` | 组合只读规范化和候选校验，并在文件 API 中核对节点引用的本地仓库路径 |
 | `pipeline_syntax.py`、`pipeline/` | 动作、控制流与事件语法；有限样本展开、依赖图、渲染与 PNG 发布 |
 
 字段规则接收 `(value, path, errors)`，关联规则接收 `CheckContext`。路径由 `field_path` 拼接以保留特殊具名键，缺项传 `missing=True`。规则函数不读文件、不打印、不决定退出码；字符数与行数预算只在代码中维护，不在作者文档重抄整表。
@@ -36,17 +36,22 @@ python3 -B -m unittest discover -s schema_template/tools/tests -t schema_templat
 | --- | --- |
 | `yaml_source.load(path, name)`、`loads(text, name, *, path=...)` | 严格返回 `Document`，不自动修复、不执行自定义标签 |
 | `normalization.load_for_normalization(path, name, *, skip_hardware=False)`、`loads_for_normalization(text, name, *, path=..., skip_hardware=False)` | 显式源恢复；返回 `LoadedDocument(document, source_sha256, corrections)`，摘要始终对应恢复前的原文 |
-| `normalization.normalize_documents(files, documents, *, canonical_fields=None, skip_hardware=False)` | 输入完整任务的 `Document` 或 `LoadedDocument`；零 I/O 返回 `NormalizedTask` |
+| `normalization.normalize_documents(files, documents, *, canonical_fields=None, skip_hardware=False)` | 两份映射的键须相同，可仅含节点或另含 `dispatch`。传入 `Document` 或 `LoadedDocument`，在内存中返回 `NormalizedTask` |
 | `schema.normalize_directory(directory, *, skip_hardware=False)` | 读取整套任务并返回同一规范化计划，不写文件 |
-| `schema.validate_documents(files, documents, *, notices=None, source_hashes=None, skip_hardware=False)` | 零 I/O 校验结构、raw 预算、`from` 与有效关联，返回 `ResolvedTask` |
-| `schema.validate_file(path, ...)`、`validate_directory(directory, ...)`、`validate_resolved_file(path, ...)` | 严格读取完整任务并执行 dispatch 与本地仓库检查；分别返回 `(directory, effective_task)`、`effective_task`、`(directory, ResolvedTask)` |
-| `schema.validate_dispatch(files)`、`validate_local_repositories(files, documents, *, skip_hardware=False)` | 独立文件检查，不重读 YAML；普通 CLI 与完整文件 API 自动调用 |
-| `schema.validate_standalone_file(path, ...)` | 只读校验自带 Contract 与全部本地 Design 的单文件，保留节点 ID，不读兄弟 YAML 或 dispatch |
+| `schema.task_files(directory)`、`schema.directory_files(directory)` | 传入目录 `Path`。前者返回实际节点 ID 到路径的映射，后者另要求并纳入 `"dispatch": directory / "dispatch.yaml"` |
+| `schema.read_directory(directory, *, include_dispatch=False)` | 严格读取一次，返回同键的 `(files, documents)`。默认只读节点，适用于无索引草稿；`include_dispatch=True` 读取完整目录清单 |
+| `schema.validate_documents(files, documents, *, notices=None, source_hashes=None, skip_hardware=False)` | 校验快照，返回 `ResolvedTask`。有索引时在内存中检查字段、节点、父边和基线对象 |
+| `schema.validate_file(filename, ...)`、`schema.validate_resolved_file(filename, ...)`、`schema.validate_directory(directory, ...)` | 共同关键字参数为 `notices=None, source_hashes=None, skip_hardware=False`。前两者接受索引或任一实际节点，分别返回 `(directory, effective_task)`、`(directory, ResolvedTask)`。后者接受目录并返回 `effective_task`。三者都严格读取完整目录，核验索引与展开节点 |
+| `schema.validate_dispatch(document, selected, effective=None)` | 检查已读索引。传入本次选定的完整节点 ID 及可见的展开节点。草稿允许尚未交付的节点暂缓对象核验，最终目录传全部节点。通过时返回 `None`，失败抛 `SchemaError` |
+| `schema.validate_local_repositories(files, documents, *, skip_hardware=False)` | 核对节点中的仓库引用与可识别的本地修订 |
+| `schema.validate_standalone_file(filename, *, notices=None, source_hashes=None, skip_hardware=False)` | 只读校验自带 Contract 与全部本地 Design 的单文件，保留节点 ID，不读兄弟 YAML 或 dispatch |
 | `schema.resolve_directory(directory)`、`effective_yaml(resolved, node)` | 展开草稿与独立阅读视图；展开成功不代表通过完整校验 |
 | `rules.validate_algorithm(algorithm)` | 零 I/O 检查算法区的结构、关系与值预算，返回诊断列表 |
-| `text_policy.check_document(document, *, skip_hardware=False)`、`check_values(value, path='root', *, scope='document', skip_hardware=False)` | raw 源/值预算与样式诊断；勿传入展开副本重复计数，单独检查算法映射时传 `scope='algorithm'` |
-| `yaml_format.format_document(document, *, edits=(), corrections=None, skip_hardware=False)` | 仅返回保真候选字符串，不规划跨文件同步，也不写文件 |
+| `text_policy.check_document(document, *, skip_hardware=False)`、`check_values(value, path='root', *, scope='document', skip_hardware=False)` | raw 源/值预算与样式诊断；勿传入展开副本重复计数，单独检查算法映射时传 `scope='algorithm'`，索引映射传 `scope='dispatch'` 做字段与双限检查 |
+| `yaml_format.format_document(document, *, skip_hardware=False, corrections=None, edits=())` | 仅返回保真候选字符串，不规划跨文件同步，也不写文件 |
 | `pipeline.configuration(parameters, worktiles=1)`、`pipeline.analyze(plan, config)` | 按显式整数样本分析已校验的 effective 设计；零 I/O 返回各 step 的 `StepGraph`，完整环记入 `cycle`，未完成展开或确定引用错误抛出异常 |
+
+完整目录把所有节点及 `dispatch` 的摘要填入调用者的 `source_hashes` 字典。`ResolvedTask.source_files / source_hashes` 只列节点。`source_manifest(node)` 按真实文件名列 root、自身和实际整区来源链，`effective_identity(node)` 绑定这些字节及来源关系。
 
 `NormalizedTask` 包含 `files / documents / candidates / source_hashes / corrections`：`documents` 为整套最终候选，`candidates` 仅含发生变化的文本；`source_hashes` 记录磁盘原始字节摘要，落盘前比较不得用候选 `Document.source_sha256` 替代。候选行号对应未落盘文本，展示时须注明预览状态；`corrections` 在写回成功后才能报为已应用。
 
@@ -62,11 +67,13 @@ python3 -B -m unittest discover -s schema_template/tools/tests -t schema_templat
 
 ## CLI 与发布边界
 
-CLI 依次执行：读取与可证明的源恢复、整套任务规范化规划、候选保真核对、安全写回与严格重读，随后检查字段、预算、`from`、关联、`dispatch.md` 及所请求的有限图。预算和普通语义错误不阻止独立的安全格式修正；名称碰撞、YAML 损坏或无法证明安全的共享引用改动则拒绝生成可写候选。节点文件名、`Dispatch.id` 与 `from` 目标名保持不变。
+传索引或任一实际节点即可检查整目录。CLI 依次恢复可证明的源、规划规范化、核候选保真、安全写回并严格重读，再查字段、预算、`from`、关联、索引及所请求的有限图。索引排版保留结构、值、次序及 anchor/alias/merge。预算与普通语义错误可伴随独立的安全格式修正。名称碰撞、YAML 损坏或无法证明安全的共享引用改动会阻止生成可写候选。图、草稿展开、独立视图和导出均须传实际节点。
 
-有变化的文件先在同目录暂存并保留原权限，每次原子替换前核对全部 `source_hashes`；中途失败时只回滚仍由本次写入持有的文件，不覆盖外部并发新改动；无变化时不重写文件。`--read-only` 校验规范化候选而不落盘；`--standalone` 与 `--show-effective` 独立执行严格只读处理，不触发规范化。
+有变化的文件在任务目录的私有子目录暂存，先核常规原文件及硬链接能力并按原权限准备候选。每次写入前复核全目录，原子移走目标名上实际存在的文件，比较 inode、权限、mtime 与计划摘要，再用硬链接占用空闲的原名。失败时，回滚按相同方式移走现件，确认是本次安装后归还原 inode。普通编辑器以临时文件原子保存时，竞争产生退出码 `2`，作者新稿获保留。若恢复期间原名又被占用，保留现名和私有目录中的版本，诊断列出原名及每份留件的实际路径。核实这些文件后可重新运行。无变化时保留原 inode 和 mtime。
 
-warning 通过 `Diagnostic.severity` 或 `notices` 返回，规范化改动按 `field / identifier+reference / quote / period / layout` 五类汇总；`--read-only` 下存在未应用的规范化差异时返回退出码 `1`。请求的所有节点全部完成图分析且来源摘要未变后，才写入同名 PNG；中途失败或来源漂移均保留旧图。
+排版要求父目录稳定，暂存由本进程控制，文件系统支持同卷原子改名与无覆盖硬链接。移走和安装之间名字可短暂缺席，多文件逐个提交。已打开 fd 上的原地写入、同 UID 另外修改私有目录及断电超出这些目录操作的保证范围。`--read-only` 只在内存中校验候选；`--standalone` 与 `--show-effective` 也只读。
+
+warning 通过 `Diagnostic.severity` 或 `notices` 返回，规范化改动按 `field / identifier+reference / quote / period / layout` 五类汇总；`--read-only` 下存在未应用的规范化差异时返回退出码 `1`。退出码 `0` 表示完成并通过，`1` 表示校验失败、只读格式差异或有限样本反例，`2` 表示参数、环境、容量或操作未完成。请求的所有节点全部完成图分析且来源摘要未变后，才写入同名 PNG；中途失败或来源漂移均保留旧图。
 
 ## 硬件占位豁免
 

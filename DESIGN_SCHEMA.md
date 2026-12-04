@@ -12,7 +12,7 @@
 python3 schema_design/design_schema.py --task path/to/task.md --out path/to/new-design
 ```
 
-入口按自身位置定位 checkout，可从其他工作目录执行绝对脚本路径。默认使用 Claude CLI、`qwen3.8-max[1m]`、effort `max`；可用 `--model`、`--effort` 覆盖，`--max-calls` 默认 3，`--timeout-s` 默认 3600 秒，可用正有限值覆盖。`--reference` 可重复；host 同时读取 Kernel Wiki catalog 并实际发现 Schema Wiki 的 root/dispatch，通常先选至多三个互补近邻、再写、最后只按具体诊断修稿。没有适用近邻仍从明确 Task 设计。
+入口按自身位置定位 checkout，可从其他工作目录执行绝对脚本路径。默认使用 Claude CLI、`qwen3.8-max[1m]`、effort `max`；可用 `--model`、`--effort` 覆盖，`--max-calls` 默认 3，`--timeout-s` 默认 3600 秒，可用正有限值覆盖。`--reference` 可重复；host 同时读取 Kernel Wiki catalog 并实际发现 Schema Wiki 的 root 和唯一的 `dispatch.yaml`，通常先选至多三个互补近邻、再写、最后只按具体诊断修稿。没有适用近邻仍从明确 Task 设计。
 
 选材只用 Read/Glob/Grep；写作另用 Write/Edit 逐层保存本次候选目录直属的 YAML/dispatch 文件，最终 JSON 只交文件名、说明与缺项，DOC0 与本方法进入首请求，DOC1–6 和 Template 可实际读取。host 固定原字节及来源、保留完整 raw/effective/from，收取完整 YAML/dispatch 后规范化并严格重读校验。现有 Qwen 连接及登录来源保留，用户 hooks/MCP/插件不执行；认证不会进入材料或产物。只消费已有 reference/案例/误差判据，不自动生成 oracle；仅有语义明确的文字任务也可先完成设计，关键缺项如实返回。
 
@@ -60,7 +60,7 @@ python3 schema_design/design_schema.py --task path/to/task.md --out path/to/new-
 
 从 Coder 视角沿输入、计算值、工作实例和动作贯通读一遍，确认关键设计无需实现者补选。按 [DOC 6](schema_docs/6.realization.md#先做删除测试再判断强度)填写必要的 `REALIZATION`（`Require / Prefer / Forbid`），将上游尚未完整表达的原语保证、实际启动规模、资源分配预算及有成本依据的优先选择交接清楚；无新增信息时直接省略。实现条件须与 Contract 相容，不得新增输入限制或改换已选环境。
 
-`root` 的主要计算、工作归属和协作清楚后，判断是否需要其他具有独特价值的完整方案并存（含 `root` 至多十份，见 [common 节点规则](schema_docs/0.common.md#派生节点与-dispatch)），逐层完成选定方案，相同整区直接 `from`。其他参数取值、局部变化、已知组合及已研究但未完整展开的独立方案按[目录规则](schema_docs/0.common.md#选择条件与索引)记入 `dispatch.md`，各份 YAML 保持具体选择并写实 `when`，核对交付范围是否满足任务要求。
+`root` 的主要计算、工作归属和协作清楚后，判断是否需要其他具有独特价值的完整方案并存（含 `root` 至多十份，见 [common 节点规则](schema_docs/0.common.md#派生节点与-dispatch)），逐层完成选定方案，相同整区直接 `from`。每个节点写定本次选择和 `when`。变体记入 `changes`，已研究但未展开的独立方案记入 `coverage`。重叠域的实施选择写在 Task 或交接，`code_selects` 只写固定源码的实际判断与去向。[索引规则](schema_docs/0.common.md#选择条件与索引)
 
 运行[模板检查入口](schema_template/README.md#4-检查与处理反馈)自动规范化并校验结构与关联；复核 warning 修改，按诊断精简超长正文并处理语义或引用问题，再人工核对数学、资源、依赖和跨区接口。中间稿可暂未完成下游，不为通过检查跳层补假占位；检查提前结束时说明已查范围与未执行部分，结构通过不代替设计正确性与实现验收。
 

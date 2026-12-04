@@ -1,6 +1,6 @@
 # GDN prefill
 
-本目录包含一份完整设计 [root.yaml](root.yaml)：面向多序列，按每 CTA 64 行 value/state 与 64-token chunk 执行成对块内求逆和片上状态递推。单序列的输入与通知局部变化、内部 M128 行块参数见 [dispatch.md](dispatch.md)（M128 指每 CTA 128 行 value/state 而非 128-token chunk，公开 `Model.forward` 固定选用 M64）。
+[root.yaml](root.yaml) 面向多序列，每 CTA 处理 64 行 value/state，以 64-token chunk 成对执行块内求逆和片上状态递推。[dispatch.yaml](dispatch.yaml) 记录单序列输入与通知的局部变化，以及内部 M128 的 128 行 value/state。token chunk 仍为 64，公开 `Model.forward` 固定选 M64。
 
 固定来源为 `KernelSchema@3d64ad35900a0e6a66d6f93da34108fbceba0daf:kernel_wiki/aka-four-problems-20261019/gdn_prefill/aka_solution/solution.py`（SHA-256 `e216c76d8c434233cba9042be79500438a522da13cc42090281cc138ae427c69`），可读模块拆分与单文件产物的对应关系见同目录 `build_solution.py`；未混用 44 题主批次。
 

@@ -6,6 +6,9 @@ from collections import Counter
 from contextlib import contextmanager
 from copy import deepcopy
 import hashlib
+import importlib.util
+from functools import lru_cache
+import sys
 import io
 import json
 import math
@@ -17,7 +20,7 @@ import tempfile
 import time
 from uuid import UUID, uuid4
 
-from .common import ExtractError, digest, json_bytes, manifest, relative_name, source_root
+from .common import ExtractError, digest, json_bytes, manifest, read_json, regular_file, relative_name, sha256, source_root
 from .backends import NativeEvents, TOKEN_FIELDS, strict_json
 from .observation import FORMAT as OBSERVATION_FORMAT, interval_observation, observation_summary, observation_totals
 
@@ -376,18 +379,40 @@ class _Evidence:
         return value
 
 
-def _receipt_response(result, receipt, attempt, *, lock=None, artifacts=None):
+@lru_cache(maxsize=16)
+def _frozen_receipts(snapshot, identity):
+    """Read the proposal and inventory protocol from this verified executor binding."""
+    package_dir = Path(snapshot) / "rules/schema_extract/tools"
+    name = "_extract_audit_protocol_" + digest([str(package_dir), identity])
+    spec = importlib.util.spec_from_file_location(name, package_dir / "__init__.py",
+                                                  submodule_search_locations=[str(package_dir)])
+    package = importlib.util.module_from_spec(spec)
+    sys.modules[name] = package
+    previous = sys.dont_write_bytecode
+    try:
+        sys.dont_write_bytecode = True
+        spec.loader.exec_module(package)
+        return importlib.import_module(name + ".receipts")
+    finally:
+        sys.dont_write_bytecode = previous
+
+
+def _receipt_response(result, receipt, attempt, *, lock=None, artifacts=None, protocol=None):
     """Prove the receipt came from this raw response and the bytes it concerned."""
-    from .receipts import call_identity, normalize_response
+    from . import receipts
+    protocol = protocol or receipts
     response = result.get("response")
     if attempt.get("response_format") != "schema_extract.proposal.v1":
         raise ExtractError("attempt has no current proposal protocol")
     if lock is None or artifacts is None:
         raise ExtractError("proposal audit requires fixed inputs and the original artifact evidence")
-    response = normalize_response(response, lock, attempt, artifacts)
+    try:
+        response = protocol.normalize_response(response, lock, attempt, artifacts)
+    except protocol.ExtractError as exc:
+        raise ExtractError(str(exc)) from exc
     if response != receipt:
         raise ExtractError("accepted receipt differs from the recorded CLI response")
-    if receipt.get("identity") != call_identity(attempt):
+    if receipt.get("identity") != protocol.call_identity(attempt):
         raise ExtractError("receipt invocation identity mismatch")
 
 
@@ -417,12 +442,19 @@ def _inputs(store, state, files):
     return lock
 
 
-def _checkpoint(store, state, checkpoint_id, files):
+def _checkpoint(store, state, checkpoint_id, files, executors):
     _digest_id(checkpoint_id, "checkpoint")
     directory = store.run_dir(state["run_id"]) / "checkpoints" / checkpoint_id
     recorded = files.file(directory / "checkpoint.json", as_json=True)
+    executor = executors.get(recorded.get("execution_binding"))
+    if executor is None:
+        raise ExtractError("checkpoint belongs to an unverified executor binding")
+    protocol = _frozen_receipts(executor["snapshot"], executor["rules"]["id"])
     with _parent_fd(directory / "artifacts" / "_selected_tree"):
-        artifacts, value = store.verify_checkpoint(state, checkpoint_id)
+        try:
+            artifacts, value = store.verify_checkpoint(state, checkpoint_id, inventory=protocol.artifact_manifest)
+        except protocol.ExtractError as exc:
+            raise ExtractError(str(exc)) from exc
     if recorded != value:
         raise ExtractError("checkpoint changed during selected verification")
     for name, checksum in value["files"].items():
@@ -585,8 +617,6 @@ def _verify_attempt(state, row, files, notes):
 
 
 def _verify(store, state, rows, files, *, whole_run):
-    from .artifacts import artifact_manifest
-    from .receipts import _anchor, _artifact_baseline
     from .runtime import verify_execution
     errors, notes, selected, checkpoints = [], [], [], {}
     run_id = state["run_id"]
@@ -605,13 +635,17 @@ def _verify(store, state, rows, files, *, whole_run):
             checkpoints[checkpoint_id] = None
     lock = None
     try:
-        lock = _inputs(store, state, files)
+        from .executor_repairs import verify_bindings
+        original = _inputs(store, state, files)
         verify_execution(store, state, attempts=[attempt for _, attempt, _, _ in selected], evidence=files.file)
+        executors = {None: original, **{record["record"]["id"]: record["target"]
+                                      for record in verify_bindings(store, state, original)}}
+        lock = original
     except (ExtractError, OSError, ValueError, KeyError, TypeError) as exc:
         failure(run_id, exc)
-    for checkpoint_id in checkpoints:
+    for checkpoint_id in checkpoints if lock else ():
         try:
-            checkpoints[checkpoint_id] = _checkpoint(store, state, checkpoint_id, files)
+            checkpoints[checkpoint_id] = _checkpoint(store, state, checkpoint_id, files, executors)
         except (ExtractError, OSError, ValueError, KeyError, TypeError) as exc:
             failure(checkpoint_id, exc)
     sessions = {}
@@ -626,12 +660,20 @@ def _verify(store, state, rows, files, *, whole_run):
                 for handoff in state.get("session_handoffs", []):
                     if actual == handoff.get("previous_session_id") and attempt["created_at"] > handoff["at"]:
                         raise ExtractError("selected attempt reused a retired session")
-            row["context"] = store.context(state, attempt)["identity"]
-            if not receipt or not lock:
+            if not lock:
+                continue
+            context = store.context(state, attempt)
+            row["context"] = context["identity"]
+            if not receipt:
                 continue
             directory = Path(attempt["directory"])
             artifacts = directory / "original"
-            expected = _artifact_baseline(result["response"], attempt)
+            executor = context["executor_lock"]
+            protocol = _frozen_receipts(executor["snapshot"], executor["rules"]["id"])
+            try:
+                expected = protocol._artifact_baseline(result["response"], attempt)
+            except protocol.ExtractError as exc:
+                raise ExtractError(str(exc)) from exc
             accepted = attempt["attempt_id"] in state.get("accepted_receipts", {})
             rejected = None
             if accepted or os.path.lexists(directory / "validated.json"):
@@ -654,9 +696,12 @@ def _verify(store, state, rows, files, *, whole_run):
                     raise ExtractError("unaccepted receipt lacks bound rejection or repair evidence")
                 originals = {**expected, **{item["path"]: item["sha256"] for item in receipt["artifacts"]}}
             selecting = attempt["mode"] == "adjudicate" and (result["response"].get("adjudication") or {}).get("action") == "select"
-            additions = {"dispatch.md"} if not selecting and (attempt["stage"], attempt["role"]) == ("P2", "worker") else ()
-            if (not isinstance(originals, dict) or not originals or
-                    artifact_manifest(artifacts, expected=expected, additions=additions) != originals):
+            additions = attempt["writable_files"] if not selecting and (attempt["stage"], attempt["role"]) == ("P2", "worker") else ()
+            try:
+                captured = protocol.artifact_manifest(artifacts, expected=expected, additions=additions)
+            except protocol.ExtractError as exc:
+                raise ExtractError(str(exc)) from exc
+            if not isinstance(originals, dict) or not originals or captured != originals:
                 raise ExtractError("receipt has no matching preserved original artifact evidence")
             for name, checksum in originals.items():
                 files.file(artifacts / relative_name(name), sha256=checksum)
@@ -666,7 +711,7 @@ def _verify(store, state, rows, files, *, whole_run):
                     raise ExtractError("proposal baseline differs from the registered input bytes")
                 if (attempt["role"] == "reviewer" or selecting) and originals != expected:
                     raise ExtractError("reviewer original differs from its read-only checkpoint")
-            _receipt_response(result, receipt, attempt, lock=lock, artifacts=artifacts)
+            _receipt_response(result, receipt, attempt, lock=lock, artifacts=artifacts, protocol=protocol)
             if rejected is not None:
                 notes.append({"attempt_id": row["attempt_id"],
                               "reason": "receipt_not_accepted; artifact validation not completed",
@@ -674,12 +719,12 @@ def _verify(store, state, rows, files, *, whole_run):
             for anchor in receipt.get("source_evidence", []):
                 if anchor.get("source_id") != lock["source"]["id"] or lock["source"]["files"].get(anchor["path"]) != anchor["sha256"]:
                     raise ExtractError("source evidence differs from this run's fixed source")
-                _anchor(anchor, source_root(lock), lock["source"]["files"])
+                protocol._anchor(anchor, source_root(lock), lock["source"]["files"])
             for anchor in receipt.get("artifact_evidence", []):
                 if originals.get(anchor["path"]) != anchor["sha256"]:
                     raise ExtractError("artifact evidence differs from this invocation's original bytes")
-                _anchor(anchor, artifacts, originals)
-        except (ExtractError, OSError, KeyError, TypeError) as exc:
+                protocol._anchor(anchor, artifacts, originals)
+        except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
             failure(row["attempt_id"], exc)
     try:
         if _state(store, run_id) != state:
@@ -795,6 +840,50 @@ def _archive(path, files, scope, verification):
     return {"status": "archived", "path": str(path), "manifest_sha256": manifest["id"],
             "reused": reused, "object_count": len(files.objects), "entry_count": len(files.entries),
             "verification_status": verification["status"]}
+
+
+def audit_delivery(receipt_path: Path) -> dict:
+    """Compare the public delivery with its recorded manifest without a run store."""
+    receipt_path = receipt_path.absolute()
+    if receipt_path.is_dir():
+        receipt_path = receipt_path / ".extraction/receipt.json"
+    receipt = read_json(regular_file(receipt_path.parent, receipt_path.name))
+    files = receipt.get("files") if isinstance(receipt, dict) else None
+    if not isinstance(files, dict):
+        raise ExtractError("delivery receipt requires its original file manifest")
+    kind = receipt.get("format")
+    if kind == "schema_extract.delivery.v2":
+        checked_nodes = receipt.get("checked_nodes")
+    elif kind == "schema_extract.user_authorized_minor_fix_delivery.v1":
+        if digest(files) != receipt.get("artifact_set_sha256"):
+            raise ExtractError("minor-fix delivery manifest differs from its recorded artifact set")
+        checks = receipt.get("checks")
+        checked_nodes = checks.get("checked_nodes") if isinstance(checks, dict) else None
+    else:
+        raise ExtractError("unrecognized public delivery receipt format")
+    # Historical Markdown deliveries could have a complete node named dispatch.yaml.
+    index = "dispatch.md" if "dispatch.md" in files else "dispatch.yaml"
+    nodes = [Path(name).stem for name in files if Path(name).suffix in {".yaml", ".yml"} and name != index]
+    if (index not in files or "root" not in nodes or len(nodes) + 1 != len(files)
+            or not isinstance(checked_nodes, list) or any(not isinstance(n, str) for n in checked_nodes)
+            or sorted(nodes) != sorted(checked_nodes)
+            or len(set(nodes)) != len(nodes) or any(Path(name).name != name for name in files)):
+        raise ExtractError("public manifest must contain the index and every checked design exactly once")
+    directory = receipt_path.parent.parent if receipt_path.parent.name == ".extraction" else receipt_path.parent
+    checked, unavailable, changed = [], [], []
+    for name, checksum in receipt["files"].items():
+        name = relative_name(name)
+        _digest_id(checksum, "delivery file")
+        if not os.path.lexists(directory / name):
+            unavailable.append(name)
+        elif sha256(regular_file(directory, name).read_bytes()) != checksum:
+            changed.append(name)
+        else:
+            checked.append(name)
+    return {"receipt": str(receipt_path), "format": kind, "run_id": receipt.get("run_id"), "checked_files": checked,
+            "unavailable_files": unavailable, "changed_files": changed,
+            "verification": {"status": "incomplete" if unavailable or changed else "verified_public_files",
+                             "unavailable": ["input lock and executor", "original proposals and line evidence", "checkpoints"]}}
 
 
 def audit_run(store, run_id, *, attempt_id=None, session_id=None, verify=False, archive=None):

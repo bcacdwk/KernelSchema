@@ -591,3 +591,52 @@ def test_complete_reference_directory_preserves_local_link_topology(tmp_path):
     (tmp_path/'other.json').write_text('{}')
     with pytest.raises(coder.Problem,match='escaping local link'):
         coder.snapshot_reference(source,tmp_path/'rejected')
+
+
+@pytest.mark.parametrize('entry', ['dispatch.yaml', 'root.yml', 'tiled.yml'])
+def test_schema_entry_fixes_index_without_changing_effective_identity(tmp_path, monkeypatch, entry):
+    import shutil
+    source = tmp_path/'schema'
+    shutil.copytree(EXAMPLE/'schema', source)
+    for node in ['root', 'tiled']:
+        (source/(node+'.yaml')).rename(source/(node+'.yml'))
+    (source/'notes.txt').write_text('Retain the supplied directory byte-for-byte.')
+    first, before, _, _ = coder.schema_view(source/entry, tmp_path/'first')
+    raw_snapshot = coder.snapshot
+    def drift(origin, target, **options):
+        index = origin/'dispatch.yaml'
+        with index.open('ab') as stream:
+            stream.write(b'\n')
+        return raw_snapshot(origin, target, **options)
+    with monkeypatch.context() as patch:
+        patch.setattr(coder, 'snapshot', drift)
+        with pytest.raises(coder.Problem, match='differs from the validated') as rejected:
+            coder.schema_view(source/entry, tmp_path/'changed')
+        assert rejected.value.kind == 'input_changed'
+    second, after, _, _ = coder.schema_view(source/entry, tmp_path/'retry')
+    assert second['files'] == coder.inventory(tmp_path/'retry') == coder.inventory(source)
+    assert second['sha256'] != first['sha256'] and before == after
+    assert set(after['tiled']['source_manifest']) == {'root.yml', 'tiled.yml'}
+
+
+def test_task_links_and_schema_attachments_are_fixed_for_the_coder(tmp_path):
+    import shutil
+    task = tmp_path/'task.md'
+    task.write_text('Use the [selector](choice.py).')
+    kernel = tmp_path/'choice.py'
+    kernel.write_text('def choose(n): return "root" if n <= 1024 else "tiled"')
+    schema = tmp_path/'candidate'
+    shutil.copytree(EXAMPLE/'schema', schema)
+    (schema/'attachment.txt').write_text('keep this reference')
+    with (schema/'dispatch.yaml').open('a') as index:
+        index.write('code_selects:\n  - details: Choose root through 1024 elements and tiled above 1024\n')
+    run = tmp_path/'run'
+    run.mkdir()
+    args = impl.parser().parse_args(['--task', str(task), '--schema', str(schema), '--eval-task',
+                                    str(EXAMPLE/'eval'), '--gpu', 'L20D', '--out', str(run)])
+    state = {'manifest': {}, 'feedback_ids': [], 'feedback_paths': []}
+    impl.initialize(run, args, state)
+    info = state['schema']
+    assert next((run/'inputs/task_materials').rglob('choice.py')).read_bytes() == kernel.read_bytes()
+    assert set(info['files']) == {'root.yaml', 'tiled.yaml', 'dispatch.yaml', 'attachment.txt'}
+    assert info['files'] == coder.inventory(run/'inputs/schema')

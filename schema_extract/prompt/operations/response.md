@@ -10,7 +10,7 @@ complete/approve 覆盖 required_conclusions 与 required_evidence；按 require
 
 revise/blocked 的纯文档问题可用 kind=submission_format 或 schema_conformance，scope 写出当前文件名及具体位置，由该文件的 artifact_evidence 支持，issue.evidence 可为 []。源码缺口、转录、计算、数值和选择问题及 reopen 仍须相关源码依据，不用无关源码充当纯文档缺陷锚点。blocked/reopen 还须给出非空 recovery_condition。
 
-P2/P4 的普通或维护 reviewer 独立认可当前选择或安排后，approve 的 plan 原样回传 plan_draft；需改变时按本阶段职责退修或返回，说明待改判断。P6 修改给出 revision_scope，affected_nodes 包含范围内的 YAML 节点及实际受影响者；目录使用 {path: "dispatch.md", fields: ["*"]}。worker 原样保留授权 revision_scope，approve 的 affected_nodes 覆盖已复核的 pending_rechecks。具体可写字段见阶段页。
+P2/P4 的普通或维护 reviewer 独立认可当前选择或安排后，approve 的 plan 原样回传 plan_draft；需改变时按本阶段职责退修或返回，说明待改判断。P6 修改给出 revision_scope，affected_nodes 包含范围内的完整节点及实际受影响者（单修索引时可为空）；目录使用 {path: "dispatch.yaml", fields: ["*"]}。worker 原样保留授权 revision_scope，approve 的 affected_nodes 覆盖已复核的 pending_rechecks。具体可写字段见阶段页。
 
 framework_candidates 只填写 id、scope、summary、evidence。id 由小写字母数字组成的词以单个 - 或 _ 连接，同一根因沿用原 ID；scope 定位规则或工具，summary 写清问题、可复查反例、最小建议及不改的影响。reviewer 仅将独立核实的项写入此数组，沿用候选 ID 并使用本次证据；未确认项在 conclusions 说明理由。候选不改变当前 schema 语义或写权限。
 

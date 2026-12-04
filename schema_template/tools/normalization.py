@@ -62,6 +62,8 @@ def loads_for_normalization(text: str, name: str, *, path="<memory>", skip_hardw
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     except UnicodeError as error:
         raise ReadError(f"{path}: YAML must be valid UTF-8") from error
+    if name == "dispatch":
+        return LoadedDocument(loads(text, name, path=path), digest)
     corrections = []
     candidate = repair_missing_quotes(text, name, path=path, corrections=corrections, skip_hardware=skip_hardware)
     document = recover_scalar_quotes(loads(candidate, name, path=path), corrections=corrections,
@@ -1025,6 +1027,22 @@ def normalize_documents(files, documents, *, canonical_fields=None, skip_hardwar
     fields = CANONICAL_FIELDS if canonical_fields is None else tuple(canonical_fields)
     if files.keys() != documents.keys() or not documents:
         raise ToolError("normalization needs matching, nonempty task file/document mappings")
+    if "dispatch" in documents:
+        index = documents["dispatch"]
+        document = index.document if isinstance(index, LoadedDocument) else index
+        if document.name != "dispatch":
+            raise ToolError("expected the dispatch index Document")
+        corrections = []
+        content = format_document(document, corrections=corrections)
+        final = loads(content, "dispatch", path=files["dispatch"])
+        nodes = {k: v for k, v in files.items() if k != "dispatch"}
+        plan = normalize_documents(nodes, {k: documents[k] for k in nodes},
+                                   canonical_fields=canonical_fields, skip_hardware=skip_hardware)
+        digest = index.source_sha256
+        candidates = {"dispatch": content} if final.source_sha256 != digest else {}
+        return NormalizedTask(dict(files), {**plan.documents, "dispatch": final},
+                              {**plan.candidates, **candidates}, {**plan.source_hashes, "dispatch": digest},
+                              (*plan.corrections, *corrections))
     working, hashes, warnings, field_plans, value_targets = {}, {}, {}, {}, {}
     for name, source in documents.items():
         if isinstance(source, LoadedDocument):

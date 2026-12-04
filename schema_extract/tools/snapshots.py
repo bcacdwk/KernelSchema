@@ -5,6 +5,7 @@ from __future__ import annotations
 import errno
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
 import subprocess
@@ -12,7 +13,7 @@ import sys
 from uuid import uuid4
 
 from .common import ExtractError, digest, fsync_directory, read_json, regular_file, rules_root, seal, sha256, sync_tree, verify_manifest, write_json
-from .inputs import SourceTree
+from .inputs import SourceTree, source_git_environment
 
 
 def executor_files(repo: Path) -> set[Path]:
@@ -26,6 +27,8 @@ def rule_files(repo: Path, *, require_specs: bool = True) -> list[str]:
              repo / "schema_template/starter.yaml", repo / "schema_template/check_yaml.py",
              repo / "schema_extract/README.md", repo / "schema_extract/REVIEW.md",
              repo / "schema_extract/tools/README.md", repo / "schema_extract/issues/README.md"}
+    if require_specs or (repo / "schema_template/dispatch.yaml").is_file():
+        paths.add(repo / "schema_template/dispatch.yaml")
     paths.update((repo / "schema_docs").glob("*.md"))
     paths.update((repo / "schema_extract/prompt").rglob("*.md"))
     paths.update(executor_files(repo))
@@ -188,23 +191,26 @@ def verify_snapshot(lock: dict) -> None:
         return
     if read_json(root / "inputs.lock.json") != lock:
         raise ExtractError("input lock changed")
+    if lock.get("format") != "schema_extract.inputs.v2" or lock.get("check_policy") != "skip-hardware":
+        raise ExtractError("unsupported input lock format or check policy")
     for kind in ("source", "rules"):
         version = lock[kind]
-        identity = {key: value for key, value in version.items() if key != "id"}
-        if digest(identity) != version["id"]:
+        if digest({k: v for k, v in version.items() if k != "id"}) != version["id"]:
             raise ExtractError(f"{kind} version digest mismatch")
         verify_manifest(root / kind, version["files"])
-        if version["ref_kind"] == "private_snapshot_commit":
-            fixed = SourceTree(root / "source.git", version["ref"])
-            if sorted(fixed.files(".")) != sorted(version["files"]):
-                raise ExtractError("private source Git tree differs from source manifest")
-            for name, expected in version["files"].items():
-                if sha256(fixed.read(name)) != expected:
-                    raise ExtractError(f"private source Git snapshot changed: {name}")
     expected = digest({"source": lock["source"]["id"], "rules": lock["rules"]["id"],
                        "config": lock["config"], "policy": "skip-hardware"})
     if expected != lock["fingerprint"]:
         raise ExtractError("input fingerprint mismatch")
+    if lock["source"]["ref_kind"] == "private_snapshot_commit":
+        bare, ref = root / "source.git", lock["source"]["ref"]
+        if bare.is_symlink() or not bare.is_dir() or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", ref):
+            raise ExtractError(f"missing private source Git tree or full commit: {bare}")
+        tree = SourceTree(bare, ref)
+        if tree.git("rev-parse", "--is-bare-repository").strip() != b"true":
+            raise ExtractError(f"private source is not a bare Git repository: {bare}")
+        if {name: sha256(tree.read(name)) for name in tree.files(".")} != lock["source"]["files"]:
+            raise ExtractError("private source Git tree differs from source manifest")
 
 
 def freeze_executor_patch(state_root: Path, original: dict, tree: Path) -> dict:
@@ -289,7 +295,8 @@ def frozen_invocation(lock: dict, arguments: list[str]) -> tuple[list[str], Path
     name = "schema_extract/extract_yaml.py"
     if name not in lock["rules"]["files"]:
         raise ExtractError("snapshot is missing its extraction entrypoint")
-    environment = {**os.environ, "PYTHONPATH": str(directory), "PYTHONDONTWRITEBYTECODE": "1"}
+    # Historical executors also reopen the private bare source from this process.
+    environment = {**source_git_environment(), "PYTHONPATH": str(directory), "PYTHONDONTWRITEBYTECODE": "1"}
     return [sys.executable, "-B", str(directory / name), *arguments], directory, environment
 
 

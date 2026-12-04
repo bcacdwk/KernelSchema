@@ -19,9 +19,9 @@ Supervisor 负责控制请求，Runner 是状态与合入的唯一写者。worke
 | P3 | root 本地 Design 三区、必要 Realization、自身 when/Version | 完整 root 有效全文及当前目录范围 |
 | P4 | 目录与 `{id, wait_for}`，落实已定非 root 写作安排 | 完整 root、相关基线与有限未来计划 |
 | P5 | 每节点只写自身 YAML | 共享 Contract、实际 raw 来源链、本节点全部使用上下文 |
-| P6 | 按 reviewer 明确的非 root 字段修稿或补目录 | 全部最终 YAML、中文目录、实际来源及知识去向 |
+| P6 | 按 reviewer 明确的非 root 字段修稿或补目录 | 全部最终 YAML、英文索引 `dispatch.yaml`、实际来源及知识去向 |
 
-P2 和 P4 分别绑定真实 reviewer 回执。P4 不增删选定 ID 或更换实例；每个非 root 恰有一项安排，等待可零项或多项，拒绝自环和循环。P4 不创建占位 YAML，未来文件标明“仅计划”。
+P2 和 P4 分别绑定真实 reviewer 回执。P4 不增删选定 ID 或更换实例；每个非 root 恰有一项安排，等待可零项或多项，拒绝自环和循环。P4 为已选 ID 写有依据的英文索引。阶段检查核对当前实有文件，plan 安排写作顺序，待核事项进交接。
 
 P5 首稿从 starter 建自身身份和待写区域；已有 raw 原样续写。内容共享来自实际已审同名整区 `from`。root 保留唯一 Contract 与全本地 Design，when/Version/Realization 为本节点内容。单 root 仍经 P4 和 P6，P5 明确 skipped。
 
@@ -56,10 +56,10 @@ P6 先独立理解最终成果，再按必要 P2/P4/P5 回执和短交接反查�
 | 场景 | 机器检查范围 |
 | --- | --- |
 | P1 | 适用算法/结构、来源与阶段权限，不要求未来 Design |
-| P2/P4 | 选择/安排、现有/未来文件、中文目录和合法链接 |
+| P2/P4 | 选择/安排、英文索引的字段与来源、已具正文的基线对象 |
 | P3/P5 | 受控完成快照及解析必需来源的严格 Template 检查；记录 checked/excluded |
-| P6/发布 | 全部直属 YAML、`dispatch.md`、完整实际图，且直属 YAML 集合精确等于 `selected_designs` |
-| standalone | 用完整目录 API 检查来源目录全部直属 YAML、`dispatch.md` 与完整实际图，并严格校验导出单文件；不接收运行 `selected_designs` |
+| P6/发布 | 全部直属节点、`dispatch.yaml`、完整实际图，且节点 ID 集合精确等于 `selected_designs` |
+| standalone | 用完整目录 API 检查来源目录全部直属节点、`dispatch.yaml` 与完整实际图，并严格校验导出单文件；不接收运行 `selected_designs` |
 
 `invocation.check_command` 指向本次固定 helper，不接受额外参数。worker 获得规范化预览，reviewer 检查当前 raw；输出区分 raw_passed、preview_passed 和 pending_corrections。模型手动用 Template CLI 时必须显式 `--read-only --skip-hardware`。预览通过与最终 raw 已通过分别记录。
 
@@ -97,7 +97,7 @@ CLI 直接使用当前用户真实文件系统。Claude 的工具清单按角色
 
 ## 发布与独立视图
 
-发布核冻结身份、全部调用结清、当前 P1–P4/节点批准、P6、最终 checkpoint 和完整 Template 目录检查。最终直属 YAML 精确等于 selected_designs，中文目录、来源、唯一共享 Contract 与实际图齐全。检查不改已审 bytes。
+发布核冻结身份、全部调用结清、当前 P1–P4/节点批准、P6、最终 checkpoint 和完整 Template 目录检查。完整清单见上表。核对已审原字节、固定来源、唯一共享 Contract 和实际图。
 
 原子交付保留 raw 与 `.extraction/receipt.json`；存在全局 hold、控制请求或维护屏障时不落盘，目标已有不同内容时记 `conflict` 并保留双方，原子可见后状态提交中断可由 `resume`/`export` 按相同完整 manifest 幂等重放。PNG 按需生成，不是统一发布硬门禁。
 
@@ -123,13 +123,15 @@ python3 -m unittest discover -s schema_extract/tools/tests -v
 
 离线测试使用临时目录、fake CLI 与确定性回执；运行测试时将真实 claude/codex 入口从测试进程 PATH 阻断。不需要额外 proc 或 sudo 环境准备。Template 只重跑相关 API 回归。
 
-`review-eval --suite FILE --output NEW_DIRECTORY` 则会真实调用独立 reviewer，在固定的合成标量复制任务（共用同一评估指令、相邻 `reference.py`/`source.md` 绑定与标量复制 `dispatch.md`）下评已知正确/错误用例的四项判断及具体缺陷；自定义 suite 用于增改该任务用例，不切换评估算子。当前小套件为 [`tests/fixtures/review_eval/suite.json`](tests/fixtures/review_eval/suite.json)，不设 archive 默认；能力回归不参与 run 批准。真实 CLI、真实六阶段和离线机器测试的覆盖分别记录。
+`review-eval --suite FILE --output NEW_DIRECTORY` 则会真实调用独立 reviewer，在固定的合成标量复制任务（共用同一评估指令、相邻 `reference.py`/`source.md` 绑定与标量复制 `dispatch.yaml`）下评已知正确/错误用例的四项判断及具体缺陷；自定义 suite 用于增改该任务用例，不切换评估算子。当前小套件为 [`tests/fixtures/review_eval/suite.json`](tests/fixtures/review_eval/suite.json)，不设 archive 默认；能力回归不参与 run 批准。真实 CLI、真实六阶段和离线机器测试的覆盖分别记录。
 
 ### review-eval 用例约定
 
 字段骨架参照 [`suite.json`](tests/fixtures/review_eval/suite.json)，增改用例时遵守以下装配与评分语义：
 
-- **材料装配与 `Source` 覆写：**`base` 与同目录的 `reference.py`、`source.md` 相对 suite 所在目录读取。展开后的每个 case 写入 `root.yaml`，工具自动生成标量复制 `dispatch.md`，并将 `META_DATA.Source` 与 `CONTRACT.Algorithm_requirement.Golden_reference.Source` 覆写为本次冻结快照下的 `reference.py::kernel` 和 `reference.py::reference`（针对这两处的补丁会被覆盖）。送审前先完成规范化及 `skip-hardware` 结构与来源检查，错误例须为结构合法的语义缺陷。
+- **材料装配与 `Source` 覆写：**`base` 与同目录的 `reference.py`、`source.md` 相对 suite 所在目录读取。展开后的每个 case 写入 `root.yaml`，工具自动生成标量复制 `dispatch.yaml`，并将 `META_DATA.Source` 与 `CONTRACT.Algorithm_requirement.Golden_reference.Source` 覆写为本次冻结快照下的 `reference.py::kernel` 和 `reference.py::reference`（针对这两处的补丁会被覆盖）。送审前先完成规范化及 `skip-hardware` 结构与来源检查，错误例须为结构合法的语义缺陷。
 - **`extends` 与 `patches`：**省略 `extends` 从 `base` 展开，填写则从同 suite 指定 case 的已展开文档开始，再顺序应用本 case 补丁；仅继承文档，`expected` 由各 case 自填。补丁 `path` 用非空分段数组沿已有父容器定位（字符串作映射键、整数作列表下标，如 `["DESIGN", "Work_schedule", "Thesis"]`），将目标整值替换为 `value`，不做深合并。
 - **四项判断标识：**[REVIEW 四项判断](../REVIEW.md#四项判断)依次对应 `document_self_contained`（独立理解）、`document_layering`（分层正确）、`document_consistency`（全文一致）、`document_relevance`（内容必要）。
 - **`expected` 命中语义：**通过例填 `decision: "approve"`、`criteria: []`、`path: ""`，要求 reviewer 返回 `approve` 且无 `issues`。错误例填 `decision: "revise"`：`criteria` 为可接受标识集合，`path` 为单个不带文件名的字段路径字符串（从 `META_DATA`、`CONTRACT`、`DESIGN` 或 `REALIZATION` 起始，如 `"DESIGN.Work_schedule.Thesis"`）；reviewer 返回 `revise`，且任一条位于这四个顶层区内的 `issue` 同时满足 `criterion` 属于 `criteria`、`detail` 非空、`issue.path` 与 `expected.path` 相同或以 `.`/`[` 为边界互为祖先/后代即判通过（不要求检出 `criteria` 中全部项，也不逐项验收多处缺陷）。
+
+对冻结运行使用 `audit RUN_ID --verify`。审计按每次调用已绑定的执行器重放原始 proposal，独立核对原文件集合、摘要与行证。公开目录或单独回执可用 `audit PATH --verify` 核对原索引及所有已检查节点的文件摘要。报告区分正常交付与既有的用户授权小修回执，列出缺失或变动的文件及无法回放的原始材料。

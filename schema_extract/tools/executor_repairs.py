@@ -14,6 +14,7 @@ import subprocess
 import time
 from uuid import uuid4
 
+from .artifacts import is_node_file
 from .common import (ExtractError, digest, fsync_directory, json_bytes, read_json, regular_file, rules_root,
                      seal, sha256, sync_tree, write_json)
 from .snapshots import freeze_executor_patch, frozen_invocation, verify_executor, verify_snapshot
@@ -252,7 +253,7 @@ def _saved_frontier(store, state):
                 if info["stage"] not in {"P1", "P2", "P5"}:
                     raise ExtractError("retained preparation has no supported save provenance")
                 if info["stage"] == "P2" and info["files"] != {
-                        name: checksum for name, checksum in parent["files"].items() if name in {"root.yaml", "dispatch.md"}}:
+                        name: checksum for name, checksum in parent["files"].items() if name in {"root.yaml", "dispatch.yaml"}}:
                     raise ExtractError("prepared selection checkpoint differs from its parent projection")
                 own = info["node"] + ".yaml"
                 for name, checksum in info["files"].items():
@@ -331,9 +332,9 @@ def _saved_frontier(store, state):
                 if info["parent"] != attempt["base_checkpoint"]:
                     raise ExtractError("saved draft has a different parent from its invocation")
                 old = {Path(name).stem: load_yaml(base, name, parser_root=parser_root)
-                       for name in baseline["files"] if name.endswith(".yaml")}
+                       for name in baseline["files"] if is_node_file(name)}
                 new = {Path(name).stem: load_yaml(directory, name, parser_root=parser_root)
-                       for name in info["files"] if name.endswith(".yaml")}
+                       for name in info["files"] if is_node_file(name)}
                 synchronization = validation.get("shared_metadata_sync", {}).get("nodes", [])
                 entry = next((item for item in attempt.get("selected_designs") or [] if item["id"] == attempt["node"]), None)
                 materials = attempt["materials"]
@@ -355,14 +356,14 @@ def _saved_frontier(store, state):
                 raise ExtractError("reviewer checkpoint lacks its read-only approved merge")
             else:
                 expected = dict(parent["files"])
-                adopted = {attempt["node"] + ".yaml"} if attempt["stage"] == "P5" else {"root.yaml", "dispatch.md"}
+                adopted = {attempt["node"] + ".yaml"} if attempt["stage"] == "P5" else {"root.yaml", "dispatch.yaml"}
                 if attempt["stage"] == "P1":
                     adopted.update(baseline["files"])
                 expected.update({name: checksum for name, checksum in baseline["files"].items() if name in adopted})
                 selected = receipt["plan"] if attempt["stage"] == "P2" else attempt.get("selected_designs")
                 if selected is not None:
                     expected = {name: checksum for name, checksum in expected.items()
-                                if name == "dispatch.md" or name.removesuffix(".yaml") in {item["id"] for item in selected}}
+                                if name == "dispatch.yaml" or name.removesuffix(".yaml") in {item["id"] for item in selected}}
                 if expected != info["files"]:
                     raise ExtractError("reviewer merge differs from the actual reviewed bytes")
             validate_artifact_sources(directory, lock, decision="continue", parser_root=parser_root)

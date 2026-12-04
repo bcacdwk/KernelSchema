@@ -420,7 +420,7 @@ def _render(document, changes=None):
     emitter = Emitter(stream, indent=2, width=float("inf"), allow_unicode=True, line_break="\n")
     seen = set()
     # Canonical field order must never move an alias ahead of its anchor.
-    preserve_order = bool(document.anchors)
+    preserve_order = document.name == "dispatch" or bool(document.anchors)
     root = _edited_graph(document.node, changes) if changes else document.node
 
     def anchor_fields(pairs):
@@ -542,7 +542,7 @@ def _same_values(left, right, changes=None, path="root", key_changes=None):
     return left == right
 
 
-def _same_graph(left, right, changes=None):
+def _same_graph(left, right, changes=None, *, ordered=False):
     """A bijection protects scalar aliases as well as collection/merge reuse."""
     yaml = yaml_backend()
     forward, backward = {}, {}
@@ -563,6 +563,9 @@ def _same_graph(left, right, changes=None):
         if isinstance(a, yaml.MappingNode):
             if len(a.value) != len(b.value):
                 return False
+            if ordered:
+                return all(compare(key, other) and compare(value, child)
+                           for (key, value), (other, child) in zip(a.value, b.value))
             remaining = {}
             for key, value in reversed(b.value):
                 remaining.setdefault((key.tag, key.value), []).append((key, value))
@@ -583,7 +586,7 @@ def _verified_render(document, node_changes, value_changes, key_changes=None):
     candidate = _render(document, node_changes)
     reread = loads(candidate, document.name, path="<formatted candidate>")
     if (not _same_values(document.value, reread.value, value_changes, document.name, key_changes) or
-            not _same_graph(document.node, reread.node, node_changes)):
+            not _same_graph(document.node, reread.node, node_changes, ordered=document.name == "dispatch")):
         raise ToolError(f"{document.name}: formatting would change a scalar, node, anchor or alias/merge relation")
     return candidate, reread
 
@@ -630,7 +633,8 @@ def _style_corrections(before, after, key_changes, node_changes):
         return "".join(result)
 
     if skeleton(before, node_changes) != skeleton(after, {}):
-        changes.append(Diagnostic(before.name, "layout: standardized field order and YAML layout", severity="warning"))
+        layout = "layout: standardized YAML layout" if before.name == "dispatch" else "layout: standardized field order and YAML layout"
+        changes.append(Diagnostic(before.name, layout, severity="warning"))
     elif not changes and not node_changes and before.source != after.source and before.value == after.value:
         changes.append(Diagnostic(before.name, "layout: standardized YAML scalar layout", severity="warning"))
     return changes
@@ -655,7 +659,8 @@ def format_document(document: Document, *, skip_hardware=False, corrections=None
     """Return a verified canonical candidate; never write or mutate a document.
 
     Callers supply any proven field/declaration/reference edits and own writes.
-    Full schema structure and length errors do not gate this source operation.
+    Node structure and length errors do not gate source recovery. An index
+    must have the closed field structure and only its layout is mutable.
     Comments are invalid schema source and raise SchemaError rather than being
     silently discarded. Missing raw source or failed preservation/idempotence
     checks raise ToolError; no partially verified candidate is returned.
@@ -665,12 +670,26 @@ def format_document(document: Document, *, skip_hardware=False, corrections=None
     """
     if document.node is None or not document.source:
         raise ToolError("formatting needs the original Document returned by yaml_source.load/loads")
-    if document.comments:
+    if document.comments and document.name != "dispatch":
         positions = ", ".join(f"{item.line}:{item.column}" for item in document.comments)
         raise SchemaError(f"{document.name}: YAML comments are not allowed by DOC0 ({positions}); "
                           "formatting refused to discard them; move design facts into their defined fields")
     yaml = yaml_backend()
     try:
+        if document.name == "dispatch":
+            from .rules.dispatch import structure
+            from .diagnostics import format_diagnostics
+            errors = structure(document, layout=True)
+            if errors:
+                raise SchemaError(format_diagnostics(errors, {"dispatch": document.path}, {"dispatch": document}))
+            if edits:
+                raise ToolError("index formatting accepts layout changes only")
+            candidate, reread = _verified_render(document, {}, set())
+            if _render(reread) != candidate:
+                raise ToolError("dispatch.yaml: formatting did not reach an idempotent result")
+            if corrections is not None and candidate != document.source:
+                corrections.extend(_style_corrections(document, reread, {}, {}))
+            return candidate
         working = document
         spelling, key_changes, values, requested = _edit_plan(document, edits)
         if spelling:

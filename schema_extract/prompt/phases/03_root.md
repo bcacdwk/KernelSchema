@@ -6,13 +6,13 @@ root 的 Math_reshape、Work_schedule、Tile_pipeline 全部本地完整定义�
 
 ## 准入与应读材料
 
-P1 共享 Contract 与 P2 的机制识别、代表选择已通过。准备当前 root 草稿、dispatch 草案、P2 短交接、所选具体实例的固定源码入口和本次可写范围。P3 新开一对独立 worker/reviewer。
+P1 共享 Contract 与 P2 代表选择已批准。新的一对 worker/reviewer 读取 root 草稿、`dispatch.yaml` 草案、P2 短交接、所选实例的固定源码入口及本次写集。
 
 worker 可沿交接定位；reviewer 按[当前文档验收](../roles/reviewer.md)从当前 root 和目录草案建立理解，再沿选定实例核对 host、提交与实现。按当前段读取规范，不要求预先通读全部源码。来源遵守[公共规则](../../../schema_docs/0.common.md#来源与证据)，文件修订见[模板说明](../../../schema_template/README.md)。
 
 ## worker：可写范围
 
-只修改 `root.yaml` 的 Design、必要 Realization、自身实际 `META_DATA.Dispatch.when` 及随本文件内容修订递增的版本。共享 Contract、已选代表身份及来源、dispatch 草案和其他文件只读。
+只修改 `root.yaml` 的 Design、必要 Realization、自身实际 `META_DATA.Dispatch.when` 及随本文件内容修订递增的版本。共享 Contract、已选代表身份及来源、`dispatch.yaml` 草案和其他文件只读。
 
 完善自身 `when` 是把已选具体方案的真实范围写全，不授权加入其他配置的选择逻辑或改变共同 Contract。同一已选机制的范围、细节及已知内容的补写在本阶段完成。具体事实或关键关系缺口影响 root 的识别与代表取舍时，按 REVIEW 的[返回分工](../roles/reviewer.md#发现问题与批准)修 P2 的相应判断；共享 Contract 错误回 [P1](01_contract.md)。新事实和影响在既有交接中说明，不在下层补写上层缺失定义。
 

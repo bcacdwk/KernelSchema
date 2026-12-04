@@ -1,8 +1,11 @@
 """Whole-task normalization, source recovery and publication boundaries."""
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from decimal import Decimal
 import hashlib
+import os
 from pathlib import Path
+from threading import Barrier
 from unittest.mock import patch
 
 from .. import normalization, schema, text_policy, yaml_format, yaml_source
@@ -45,7 +48,7 @@ class NormalizationTests(TaskCase):
         self.write_task(self.mixed_task())
         code, out, error = self.cli(node='branch.yaml')
         self.assertEqual(code, 0, error)
-        self.assertIn('Normalization completed: 2 YAML; 2 changed', out)
+        self.assertIn('Normalization completed: 3 YAML; 2 changed', out)
         self.assertIn('warning: applied field spelling', error)
         self.assertIn('warning: applied declarations and references', error)
         self.assertIn("'X > 0' → 'x > 0'", error)
@@ -73,16 +76,16 @@ class NormalizationTests(TaskCase):
         self.assertEqual(before, self.snapshot())
         for name, path in plan.files.items():
             self.assertEqual(plan.source_hashes[name], hashlib.sha256(before[path.name][0]).hexdigest())
-            self.assertEqual(plan.documents[name].source_sha256, hashlib.sha256(plan.candidates[name].encode()).hexdigest())
-            self.assertNotEqual(plan.source_hashes[name], plan.documents[name].source_sha256)
-        original = {name: deepcopy(document.value) for name, document in plan.documents.items()}
+            self.assertEqual(plan.documents[name].source_sha256, hashlib.sha256(plan.documents[name].source.encode()).hexdigest())
+            self.assertEqual(name in plan.candidates, plan.source_hashes[name] != plan.documents[name].source_sha256)
+        original = {name: deepcopy(document.value) for name, document in plan.documents.items() if name != 'dispatch'}
         with patch('pathlib.Path.read_bytes', side_effect=AssertionError('snapshot API performed file I/O')):
             resolved = schema.validate_documents(plan.files, plan.documents)
             again = normalization.normalize_documents(plan.files, plan.documents)
         self.assertEqual(resolved.raw_task, original)
         self.assertFalse(again.candidates)
         self.assertFalse(again.corrections)
-        self.assertEqual(original, {name: document.value for name, document in plan.documents.items()})
+        self.assertEqual(original, {name: plan.documents[name].value for name in original})
         self.assertEqual(before, self.snapshot())
 
     def test_final_field_spellings_and_lowercase_attributes_share_source_recovery(self):
@@ -146,7 +149,7 @@ class NormalizationTests(TaskCase):
         self.assertEqual(code, 1)
         self.assertIn('151 Unicode characters', error)
         self.assertIn('normalization preview; not written', error)
-        self.assertIn('Normalization preview: 2 YAML; 2 would change', out)
+        self.assertIn('Normalization preview: 3 YAML; 2 would change', out)
         self.assertNotIn('warning: applied', error)
         self.assertEqual(before, self.snapshot())
         code, _, error = self.cli(node='branch.yaml')
@@ -687,21 +690,23 @@ class NormalizationTests(TaskCase):
         add_child(data, source='root')
         self.write_task(data)
         before = self.snapshot()
-        replace = Path.replace
+        inodes = {p.name: p.stat().st_ino for p in self.directory.iterdir()}
+        link = os.link
         publications = 0
 
-        def fail_second(path, destination):
+        def fail_second(path, destination, **kwargs):
             nonlocal publications
-            if path.name.startswith('.schema-normalize-'):
+            if path.name.startswith('candidate-'):
                 publications += 1
                 if publications == 2:
                     raise OSError('synthetic replacement failure')
-            return replace(path, destination)
+            return link(path, destination, **kwargs)
 
-        with patch('pathlib.Path.replace', new=fail_second):
+        with patch('os.link', new=fail_second):
             code, _, error = self.cli()
         self.assertEqual(code, 2, error)
         self.assertIn('synthetic replacement failure', error)
+        self.assertEqual(inodes, {p.name: p.stat().st_ino for p in self.directory.iterdir()})
         self.assertNotIn('warning: applied', error)
         self.assertEqual(before, self.snapshot())
         self.assertFalse(any(path.name.startswith('.schema-normalize-') for path in self.directory.iterdir()))
@@ -734,8 +739,8 @@ class NormalizationTests(TaskCase):
         before = self.snapshot()
         read = schema.read_directory
 
-        def mismatched(directory):
-            files, documents = read(directory)
+        def mismatched(directory, **options):
+            files, documents = read(directory, **options)
             documents['root'].source_sha256 = 'synthetic mismatched hash'
             return files, documents
 
@@ -758,13 +763,13 @@ class NormalizationTests(TaskCase):
                 before = self.snapshot()
                 external = None
 
-                def drift(directory):
+                def drift(directory, **options):
                     nonlocal external
-                    documents = read(directory) if moment == 'after_read' else None
+                    documents = read(directory, **options) if moment == 'after_read' else None
                     path = self.directory / 'root.yaml'
                     path.write_bytes(b'META_DATA: [external unfinished edit\n')
                     external = self.snapshot()['root.yaml']
-                    return documents if documents is not None else read(directory)
+                    return documents if documents is not None else read(directory, **options)
 
                 with patch.object(schema, 'read_directory', side_effect=drift):
                     code, out, error = self.cli()
@@ -775,3 +780,190 @@ class NormalizationTests(TaskCase):
                 self.assertNotIn('Normalization completed', out)
                 before['root.yaml'] = external
                 self.assertEqual(before, self.snapshot())
+
+    def test_index_preview_validates_candidate_lines_and_rollback_includes_index(self):
+        self.write_task(self.base)
+        index = self.directory / 'dispatch.yaml'
+        source = ('designs: {root: {method: Copy the scalar., workload: "0001"}}\r\n'
+                  'changes: {bad: {baselines: {root: ABSENT}, type: local, details: Change its width}}\r\n')
+        index.write_bytes(source.encode())
+        before = self.snapshot()
+        plan = schema.normalize_directory(self.directory)
+        self.assertEqual(set(plan.candidates), {'dispatch', 'root'})
+        field = 'dispatch.changes.bad.baselines.root'
+        line, column = plan.documents['dispatch'].positions[field]
+        code, _, error = self.cli('--read-only', node='dispatch.yaml')
+        self.assertEqual(code, 1)
+        self.assertIn(f'{index} (normalization preview; not written):{line}:{column}', error)
+        self.assertIn('ABSENT', error)
+        self.assertEqual(before, self.snapshot())
+        with patch.object(schema, 'read_directory', side_effect=schema.ToolError('strict reread interrupted')):
+            code, _, error = self.cli(node='dispatch.yaml')
+        self.assertEqual(code, 2)
+        self.assertIn('restored all 2', error)
+        self.assertEqual(before, self.snapshot())
+        index.write_bytes(source.replace('ABSENT', 'CONTRACT.Algorithm_requirement::x').encode())
+        code, _, error = self.cli(node='dispatch.yaml')
+        self.assertEqual(code, 0, error)
+        self.assertEqual(yaml_source.load(index, 'dispatch').value['designs']['root'],
+                         {'method': 'Copy the scalar.', 'workload': '0001'})
+        after = self.snapshot()
+        self.assertEqual(self.cli('--read-only', node='dispatch.yaml')[0], 0)
+        self.assertEqual(self.snapshot(), after)
+
+    def test_index_only_drift_during_node_write_preserves_external_change(self):
+        self.write_task(self.base)
+        index = self.directory / 'dispatch.yaml'
+        index.write_text("designs: {root: {method: Copy, workload: All inputs}}\n")
+        before = self.snapshot()
+        external = index.read_bytes().replace(b'All inputs', b'External edit')
+        link = os.link
+        def drift(path, target, **kwargs):
+            result = link(path, target, **kwargs)
+            if target.name == 'root.yaml':
+                index.write_bytes(external)
+            return result
+        with patch('os.link', new=drift):
+            code, _, error = self.cli(node='dispatch.yaml')
+        self.assertEqual(code, 2)
+        self.assertIn('source changed after reading', error)
+        self.assertEqual(self.snapshot()['root.yaml'], before['root.yaml'])
+        self.assertEqual(index.read_bytes(), external)
+        self.assertFalse(list(self.directory.glob('.schema-normalize-*')))
+
+    def test_atomic_editor_saves_at_capture_install_and_rollback(self):
+        index = self.directory / 'dispatch.yaml'
+        before = b'designs: {root: {method: Copy, workload: All inputs}}\r\n'
+        author = before.replace(b'Copy', b'Copy after independent edit')
+        later = author.replace(b'independent', b'second')
+        for phase in ('capture', 'install', 'rollback', 'rollback-and-second-save'):
+            with self.subTest(phase=phase), ThreadPoolExecutor(max_workers=1) as editor:
+                index.write_bytes(before)
+                index.chmod(0o640)
+                original = index.stat()
+                rename, link, read = Path.rename, os.link, schema.read_directory
+                barrier = Barrier(2, timeout=10)
+                saves = [author, later] if phase == 'rollback-and-second-save' else [author]
+
+                def write():
+                    identities = []
+                    for body in saves:
+                        barrier.wait()
+                        temporary = self.directory / '.author-draft'
+                        temporary.write_bytes(body)
+                        temporary.replace(index)
+                        identities.append(index.stat().st_ino)
+                        self.assertEqual(index.read_bytes(), body)
+                        barrier.wait()
+                    return identities
+
+                def save():
+                    barrier.wait()
+                    barrier.wait()
+
+                def capture(src, dst):
+                    if src == index and ((phase == 'capture' and dst.name.startswith('original-'))
+                                         or (phase.startswith('rollback') and dst.name.startswith('rollback-'))):
+                        save()
+                    return rename(src, dst)
+
+                def install(src, dst, **options):
+                    if dst == index and ((phase == 'install' and src.name.startswith('candidate-'))
+                                         or (phase == 'rollback-and-second-save' and src.name.startswith('rollback-'))):
+                        save()
+                    return link(src, dst, **options)
+
+                def reread(*args, **kwargs):
+                    if phase.startswith('rollback'):
+                        raise schema.ToolError('interrupt after installation')
+                    return read(*args, **kwargs)
+
+                writer = editor.submit(write)
+                with patch.object(Path, 'rename', capture), patch('os.link', install), patch.object(schema, 'read_directory', reread):
+                    code, _, error = self.cli(node='dispatch.yaml')
+                authors = writer.result()
+                self.assertEqual(code, 2, error)
+                self.assertEqual((index.read_bytes(), index.stat().st_ino), (saves[-1], authors[-1]))
+                backups = list(self.directory.glob('.schema-normalize-*/*'))
+                self.assertEqual(len(backups), {'capture': 0, 'install': 1, 'rollback': 1, 'rollback-and-second-save': 2}[phase])
+                for path in backups:
+                    self.assertIn(str(path), error)
+                    if path.name.startswith('rollback-'):
+                        self.assertEqual((path.read_bytes(), path.stat().st_ino), (author, authors[0]))
+                    else:
+                        self.assertEqual((path.read_bytes(), path.stat().st_ino), (before, original.st_ino))
+                        self.assertEqual(path.stat().st_mtime_ns, original.st_mtime_ns)
+                        self.assertEqual(path.stat().st_mode, original.st_mode)
+                    path.unlink()
+                for scratch in self.directory.glob('.schema-normalize-*'):
+                    scratch.rmdir()
+                index.chmod(0o640)
+                self.assertEqual(self.cli(node='dispatch.yaml')[0], 0)
+                self.assertEqual(index.stat().st_mode & 0o7777, 0o640)
+                stable = self.snapshot()
+                for options in ((), ('--read-only',)):
+                    self.assertEqual(self.cli(*options, node='dispatch.yaml')[0], 0)
+                    self.assertEqual(self.snapshot(), stable)
+
+    def test_filesystem_without_hardlinks_preserves_originals_and_allows_preview(self):
+        self.write_task(self.base)
+        before = self.snapshot()
+        with patch('os.link', side_effect=OSError('hard links unavailable')):
+            code, _, error = self.cli()
+            self.assertEqual(code, 2)
+            self.assertIn('hard links unavailable', error)
+            self.assertEqual(self.cli('--read-only')[0], 1)
+        self.assertEqual(self.snapshot(), before)
+        self.assertFalse(list(self.directory.glob('.schema-normalize-*')))
+
+    def test_sibling_addition_and_removal_roll_back_installed_inode(self):
+        for operation in ('add', 'remove'):
+            with self.subTest(operation=operation):
+                self.write_task(self.base)
+                root = self.directory / 'root.yaml'
+                original = root.stat()
+                before = root.read_bytes()
+                neighbor = self.directory / ('new.yml' if operation == 'add' else 'dispatch.yaml')
+                link = os.link
+
+                def drift(source, target, **options):
+                    result = link(source, target, **options)
+                    if target == root and source.name.startswith('candidate-'):
+                        if operation == 'add':
+                            neighbor.write_text('author version')
+                        else:
+                            neighbor.unlink()
+                    return result
+
+                with patch('os.link', drift):
+                    code, _, error = self.cli()
+                self.assertEqual(code, 2, error)
+                self.assertIn('task files changed', error)
+                self.assertEqual((root.read_bytes(), root.stat().st_ino), (before, original.st_ino))
+                self.assertEqual(neighbor.exists(), operation == 'add')
+                if neighbor.exists():
+                    self.assertEqual(neighbor.read_text(), 'author version')
+                    neighbor.unlink()
+
+    def test_identical_editor_save_during_reread_preserves_its_inode(self):
+        index = self.directory / 'dispatch.yaml'
+        before = b'designs: {root: {method: Copy, workload: All inputs}}\r\n'
+        index.write_bytes(before)
+        read = schema.read_directory
+        author_inode = None
+
+        def save(directory, **options):
+            nonlocal author_inode
+            temporary = directory / '.author-draft'
+            temporary.write_bytes(index.read_bytes())
+            author_inode = temporary.stat().st_ino
+            temporary.replace(index)
+            return read(directory, **options)
+
+        with patch.object(schema, 'read_directory', side_effect=save):
+            code, _, error = self.cli(node='dispatch.yaml')
+        self.assertEqual(code, 2)
+        self.assertEqual(index.stat().st_ino, author_inode)
+        original, = self.directory.glob('.schema-normalize-*/original-dispatch.yaml')
+        self.assertEqual(original.read_bytes(), before)
+        self.assertIn(str(original), error)

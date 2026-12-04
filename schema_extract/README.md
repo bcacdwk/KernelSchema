@@ -1,6 +1,6 @@
 # Schema Extract：Supervisor 手册
 
-Schema Extract 将固定源码和任务材料整理为少量完整设计、中文 `dispatch.md` 和交付凭据。唯一入口是 [extract_yaml.py](extract_yaml.py)。六阶段职责见[提取总览](../EXTRACT_SCHEMA.md)，审阅方法见 [REVIEW](REVIEW.md)，执行协议见 [tools/README](tools/README.md)。
+Schema Extract 将固定源码和任务材料整理为少量完整设计、英文 `dispatch.yaml` 和交付凭据。唯一入口是 [extract_yaml.py](extract_yaml.py)。六阶段职责见[提取总览](../EXTRACT_SCHEMA.md)，审阅方法见 [REVIEW](REVIEW.md)，执行协议见 [tools/README](tools/README.md)。
 
 默认阶段后端为 Claude Code（默认模型 `qwen3.8-max[1m]`，worker/reviewer effort 均为 `max`）。Codex 是显式可选后端，须同时指定模型和两种角色的 effort。Supervisor 的 Codex queue 提醒另行配置。
 
@@ -15,7 +15,7 @@ python3 schema_extract/extract_yaml.py extract --source /path/to/source.json --o
 python3 schema_extract/extract_yaml.py status RUN_UUID
 ```
 
-单任务默认前台执行；`--background` 登记并启动冻结 Runner，`--queue` 只冻结和排队，两者互斥。`ready` 表示当前 P6 已通过，`published: true` 表示已发布到登记的输出目录。交付包含 `root.yaml`、所选非 root YAML、中文目录及 `.extraction/receipt.json`。
+单任务默认前台执行；`--background` 登记并启动冻结 Runner，`--queue` 只冻结和排队，两者互斥。`ready` 表示当前 P6 已通过，`published: true` 表示已发布到登记的输出目录。打开 `dispatch.yaml` 查已发布的 `root.yaml` 和其他选定节点，签收凭据为 `.extraction/receipt.json`。
 
 新任务的输出叶目录必须不存在；可以预建父目录。
 
@@ -133,7 +133,7 @@ python3 schema_extract/extract_yaml.py maintain RUN_UUID --issue-id copy-definit
 [{"stage":"P3","node":"root","action":"patch","fields":[{"path":"root.yaml","fields":["DESIGN.Math_reshape"]}],"reason":"修正已定位的计算定义"}]
 ```
 
-每项任务均包含 `stage/node/action/fields/reason`，仅针对当前已选的 P1–P5（`dispatch.md` 用 `{"path":"dispatch.md","fields":["*"]}`）。`fields` 须显式给出：`patch` 必填非空文件/字段；`review` 填 `[]` 仅做只读复核（不可退修进入 `patch`），非空时作为允许退修修补的范围上限。请求先阻挡新派发和发布，由同一 Runner 排空后执行。完整稿可先审，未完成稿继续普通写作；维护结束仍需正常阶段和新的 P6。已交付运行不能再通过维护改稿。
+每项任务均包含 `stage/node/action/fields/reason`，仅针对当前已选的 P1–P5（`dispatch.yaml` 用 `{"path":"dispatch.yaml","fields":["*"]}`）。`fields` 须显式给出：`patch` 必填非空文件/字段；`review` 填 `[]` 仅做只读复核（不可退修进入 `patch`），非空时作为允许退修修补的范围上限。请求先阻挡新派发和发布，由同一 Runner 排空后执行。完整稿可先审，未完成稿继续普通写作；维护结束仍需正常阶段和新的 P6。已交付运行不能再通过维护改稿。
 
 P6 通过达 `ready` 后，无控制或维护屏障时 Runner 自动核验当前批准、来源、完整目录与最终 checkpoint 并原子发布，保留已审字节。若接手时 `ready` 但 `published: false`，先用 `inspect --run RUN_UUID --json` 核对 `publication`、`control`、`global_hold` 与 `maintenance_request`（权威运行状态及已应用的 `maintenance` 详情查 `status RUN_UUID --full`）：全局 hold 先 `resume --all --hold ID` 释放；因暂停、取消或发布中断未提交状态时，执行 `resume RUN_UUID` 重放发布（目标已有相同完整结果时幂等成功）；目标已有不同内容（`publication.status=conflict`）时保留双方内容，改用 `export RUN_UUID --output /path/to/new/delivery` 另行交付，并以 `exports[].status=published` 和目标回执为准。
 

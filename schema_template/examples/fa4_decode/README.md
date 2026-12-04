@@ -1,6 +1,6 @@
 # FA4 Decode 模板案例
 
-默认阅读入口为 [root.yaml](root.yaml)，选型条件、局部变化与组合关系见 [dispatch.md](dispatch.md)。本目录收录四份完整设计：`root`（Q4/S9/global）、[q4_cluster.yaml](q4_cluster.yaml)（Q4/S16/cluster）、[q4_direct.yaml](q4_direct.yaml)（Q4/S1/direct）与 [q1_global.yaml](q1_global.yaml)（Q1/S16/global）。`root` 保存唯一共享 Contract；`q1_global` 通过 `{from: root}` 复用数学改写，在本节点定义工作参数与双 softmax WG 流水线。
+从 [root.yaml](root.yaml) 读共享 Contract 和 Q4/S9/global。另有 [q4_cluster.yaml](q4_cluster.yaml)（Q4/S16/cluster）、[q4_direct.yaml](q4_direct.yaml)（Q4/S1/direct）和 [q1_global.yaml](q1_global.yaml)（Q1/S16/global）。q1_global 用 `{from: root}` 共享数学区，本地定义工作参数与双 softmax WG 流水线。选型、局部变化与组合见 [dispatch.yaml](dispatch.yaml)。
 
 固定源码为 `KernelSchema@3d64ad35900a0e6a66d6f93da34108fbceba0daf:kernel_wiki/aka-four-problems-20261019/fa4_decode/aka_solution`（v55），公开域为 `B=1..17`、`Q in {1,4}`、`Q <= L_b <= 131072`。参考判据在 FP32 下检查返回值与原位 `out` 均有限且满足 `abs(actual-reference) <= 0.06 + 0.04*abs(reference)`，同时核验 `shape/dtype`、`out` 别名及未声明修改的输入保持不变。
 
@@ -25,4 +25,4 @@ python3 -B schema_template/check_yaml.py schema_template/examples/fa4_decode/roo
 python3 -B schema_template/check_yaml.py schema_template/examples/fa4_decode/q4_cluster.yaml --graph png --set T_b=16 --set splitcount=16 --worktiles 1
 ```
 
-`q4_cluster` 主图取 `when` 内的 `T_b=16`（16 成员各一轮，含 `N=1` 空奇偶）；不等长循环与环复用可用 `--read-only --graph check --set T_b=70 --set splitcount=16 --worktiles 1` 检查。`T_b=1`（1 活跃 / 15 空成员）对应多请求输入 `B=2, Q=4, seq_lens=[64,17844], P=280` 的 request 0，属于 `dispatch.md` 参数范围而非 `q4_cluster` 自身 `B=1` 的 `when`。
+`q4_cluster` 主图取 `when` 内的 `T_b=16`（16 成员各一轮，含 `N=1` 空奇偶）；不等长循环与环复用可用 `--read-only --graph check --set T_b=70 --set splitcount=16 --worktiles 1` 检查。`T_b=1`（1 活跃 / 15 空成员）对应多请求输入 `B=2, Q=4, seq_lens=[64,17844], P=280` 的 request 0，见 `changes.split_count`。完整 `q4_cluster` 的 `when` 限定 `B=1`。[索引](dispatch.yaml)

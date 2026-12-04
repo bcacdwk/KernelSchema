@@ -5,6 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 import time
 
+from .artifacts import is_node_file
 from .common import ExtractError, digest
 
 
@@ -17,15 +18,15 @@ STAGES = {
            "conclusions": ["contract", "coverage"],
            "reads": ["schema_docs/0.common.md", "schema_docs/1.contract.algorithm_requirement.md",
                      "schema_template/starter.yaml", "schema_template/README.md"]},
-    "P2": {"page": "02_dispatch_draft.md", "writes": ["root.yaml", "dispatch.md"],
+    "P2": {"page": "02_dispatch_draft.md", "writes": ["root.yaml", "dispatch.yaml"],
            "evidence": ["host"], "conclusions": ["mechanisms", "root_choice", "selection", "coverage"],
-           "reads": ["schema_docs/0.common.md"]},
+           "reads": ["schema_docs/0.common.md", "schema_template/dispatch.yaml"]},
     "P3": {"page": "03_root.md", "writes": ["root.yaml"],
            "evidence": ["implementation", "host"], "conclusions": ["design", "walkthrough", "dependencies"],
            "reads": DESIGN_READS},
-    "P4": {"page": "04_dispatch_plan.md", "writes": ["dispatch.md"],
+    "P4": {"page": "04_dispatch_plan.md", "writes": ["dispatch.yaml"],
            "evidence": ["host"], "conclusions": ["directory", "writing_plan", "coverage"],
-           "reads": ["schema_docs/0.common.md"]},
+           "reads": ["schema_docs/0.common.md", "schema_template/dispatch.yaml"]},
     "P5": {"page": "05_branch.md", "writes": [],
            "evidence": ["implementation", "host"],
            "conclusions": ["differences", "shared_design", "walkthrough"],
@@ -559,7 +560,7 @@ def retain_p6_drafts(state: dict, checkpoint_id: str, changed_files) -> None:
     """Retain actually validated final edits for a later node review."""
     for name in changed_files:
         node_id = name.removesuffix(".yaml")
-        if name.endswith(".yaml") and node_id != "root" and node_id in state["nodes"]:
+        if is_node_file(name) and node_id != "root" and node_id in state["nodes"]:
             node = state["nodes"][node_id]
             if node.get("draft_checkpoint") != checkpoint_id:
                 node["last_draft_checkpoint"] = node.get("draft_checkpoint") or node.get("last_draft_checkpoint")

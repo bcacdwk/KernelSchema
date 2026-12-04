@@ -4,6 +4,7 @@ from __future__ import annotations
 from decimal import Decimal
 from functools import partial
 import math
+import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
@@ -480,6 +481,18 @@ def _repository_fields(plan, path, *, skip_hardware):
         yield feedback.get("Evidence"), f"{path}.REALIZATION.Feedback[{index}].Evidence"
 
 
+def _repository_identity(value):
+    value = re.sub(r"^(?:https?|ssh)://(?:git@)?", "", value).rstrip("/").removesuffix(".git")
+    return value.removeprefix("git@").replace(":", "/", 1) if value.startswith("git@") else value
+
+
+def _source_git_env():
+    return {"PATH": os.environ.get("PATH", os.defpath), "LANG": "C",
+            "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_REPLACE_OBJECTS": "1",
+            "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0", "GIT_ALLOW_PROTOCOL": ""}
+
+
 def local_repository_errors(files, documents, *, skip_hardware=False):
     """Check available commit trees at file entry points, without network access.
 
@@ -488,19 +501,17 @@ def local_repository_errors(files, documents, *, skip_hardware=False):
     unavailable revisions remain for source review. Entry semantics cannot be
     proved by a generic source-symbol parser and are deliberately not guessed.
     """
+    env = _source_git_env()
+
     def git(root, *arguments, missing=False):
         try:
             result = subprocess.run(["git", "--literal-pathspecs", "-C", str(root), *arguments],
-                                    capture_output=True, text=True, encoding="utf-8")
+                                    capture_output=True, text=True, encoding="utf-8", env=env)
         except (OSError, UnicodeError) as error:
             raise ToolError(f"{root}: cannot inspect the local repository: {error}") from error
         if result.returncode and not missing:
             raise ToolError(f"{root}: cannot inspect the local repository: {result.stderr.strip()[:200]}")
         return result
-
-    def identity(value):
-        value = re.sub(r"^(?:https?|ssh)://(?:git@)?", "", value).rstrip("/").removesuffix(".git")
-        return value.removeprefix("git@").replace(":", "/", 1) if value.startswith("git@") else value
 
     errors, roots, commits, checked = [], {}, {}, {}
     for node, filename in files.items():
@@ -518,12 +529,15 @@ def local_repository_errors(files, documents, *, skip_hardware=False):
         if root is None:
             continue
         if root not in roots:
-            origin = git(root, "config", "--get", "remote.origin.url", missing=True)
+            origin = git(root, "config", "--show-scope", "--get", "remote.origin.url", missing=True)
             if origin.returncode not in (0, 1):
                 raise ToolError(f"{root}: cannot read the local repository origin")
-            roots[root] = {root.name, identity(origin.stdout.strip())} - {""}
+            scope, _, url = origin.stdout.strip().partition("\t")
+            roots[root] = {root.name}
+            if url and scope in {"local", "worktree"}:
+                roots[root].add(_repository_identity(url))
         for match, location in locators:
-            if identity(match[1]) not in roots[root]:
+            if _repository_identity(match[1]) not in roots[root]:
                 continue
             key = (root, match[2])
             if key not in commits:

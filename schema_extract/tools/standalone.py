@@ -39,8 +39,15 @@ def create_view(source: Path, output: Path, repo: Path) -> dict:
                ("validate_resolved_file", "validate_standalone_file", "effective_yaml")):
         raise ExtractError("standalone requires the current Template validation API")
     identity = source.stem
+    if identity == "dispatch":
+        raise ExtractError("standalone requires a complete node file")
     try:
-        directory, resolved = schema.validate_resolved_file(source, skip_hardware=True)
+        checked_hashes = {}
+        directory, resolved = schema.validate_resolved_file(source, skip_hardware=True, source_hashes=checked_hashes)
+        names = {key: path.name for key, path in resolved.source_files.items()}
+        names["dispatch"] = "dispatch.yaml"
+        if checked_hashes.keys() != names.keys() or any(original.get(names[key]) != checksum for key, checksum in checked_hashes.items()):
+            raise ExtractError("directory inputs differ from the bytes that passed validation")
         value = resolved.effective_document(identity)
         inputs = resolved.source_manifest(identity)
         origins = resolved.origins_dict(identity)

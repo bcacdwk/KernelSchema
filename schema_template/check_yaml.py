@@ -62,99 +62,126 @@ def _unchanged(files, source_hashes, schema):
     directory = next(iter(files.values())).parent
     if files.keys() != source_hashes.keys():
         raise schema.ToolError(f"{directory}: task files changed after reading; rerun the command")
-    current = {path.name for path in directory.iterdir() if path.suffix in {".yaml", ".yml"}}
+    current = {path.name for path in directory.iterdir() if path.suffix in {".yaml", ".yml"} or path.name == "dispatch.md"}
     if current != {path.name for path in files.values()}:
         raise schema.ToolError(f"{directory}: task files changed after reading; rerun the command")
-    contents = {}
     for name, path in files.items():
-        contents[name] = path.read_bytes()
-        if hashlib.sha256(contents[name]).hexdigest() != source_hashes[name]:
+        if hashlib.sha256(path.read_bytes()).hexdigest() != source_hashes[name]:
             raise schema.ToolError(f"{path}: source changed after reading; rerun the command")
-    return contents
 
 
-def _stage(path, content, schema):
-    if path.is_symlink():
-        raise schema.ToolError(f"{path}: normalization needs a regular file; the symlink was preserved")
-    information = path.stat()
-    if not stat.S_ISREG(information.st_mode):
-        raise schema.ToolError(f"{path}: normalization needs a regular file")
-    temporary = None
-    try:
-        with tempfile.NamedTemporaryFile(prefix=".schema-normalize-", dir=path.parent, delete=False) as stream:
-            temporary = Path(stream.name)
-            stream.write(content.encode("utf-8") if isinstance(content, str) else content)
+def _matches(path, information, digest):
+    current = path.lstat()
+    return (stat.S_ISREG(current.st_mode) and os.path.samestat(current, information)
+            and current.st_mode == information.st_mode and current.st_mtime_ns == information.st_mtime_ns
+            and hashlib.sha256(path.read_bytes()).hexdigest() == digest)
+
+
+class _Edit:
+    def __init__(self, path, scratch):
+        self.path = path
+        self.expected = scratch / ("expected-" + path.name)
+        self.candidate = scratch / ("candidate-" + path.name)
+        self.original = scratch / ("original-" + path.name)
+        self.withdrawn = scratch / ("rollback-" + path.name)
+        self.installed = False
+
+    def stage(self, text, schema):
+        # Exercise no-overwrite linking on this filesystem and hold the exact
+        # inode we intend to format. Never follow a changed target symlink.
+        try:
+            os.link(self.path, self.expected, follow_symlinks=False)
+        except NotImplementedError as error:
+            raise schema.ToolError(f"{self.path}: filesystem cannot safely link the original file") from error
+        self.before = self.expected.lstat()
+        if stat.S_ISLNK(self.before.st_mode):
+            raise schema.ToolError(f"{self.path}: normalization needs a regular file; the symlink was preserved")
+        if not stat.S_ISREG(self.before.st_mode):
+            raise schema.ToolError(f"{self.path}: normalization needs a regular file; the original was preserved")
+        with self.candidate.open("xb") as stream:
+            stream.write(text.encode("utf-8"))
             stream.flush()
             os.fsync(stream.fileno())
-        temporary.chmod(stat.S_IMODE(information.st_mode))
-        return temporary, information
-    except BaseException:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
-        raise
+        self.candidate.chmod(stat.S_IMODE(self.before.st_mode))
+        self.after = self.candidate.stat()
+
+    def install(self, before_digest, schema):
+        self.path.rename(self.original)
+        if not _matches(self.original, self.before, before_digest):
+            raise schema.ToolError(f"{self.path}: source changed during capture; rerun the command")
+        os.link(self.candidate, self.path)
+        self.installed = True
+
+    def recover(self, after_digest):
+        if not os.path.lexists(self.original):
+            return []
+        try:
+            if self.installed:
+                self.path.rename(self.withdrawn)
+                if not _matches(self.withdrawn, self.after, after_digest):
+                    # Hand back the author version actually captured. A second
+                    # save can have occupied the name in the meantime.
+                    os.link(self.withdrawn, self.path, follow_symlinks=False)
+                    self.withdrawn.unlink()
+                    return [self.original]
+                self.withdrawn.unlink()
+            os.link(self.original, self.path, follow_symlinks=False)
+            self.original.unlink()
+            return []
+        except OSError:
+            return [p for p in (self.original, self.withdrawn) if os.path.lexists(p)]
 
 
 def _write_candidates(plan, schema):
-    """Stage, replace and strictly reread; undo our writes if publication fails."""
-    originals = _unchanged(plan.files, plan.source_hashes, schema)
-    staged, written, hashes = {}, [], dict(plan.source_hashes)
+    """Capture each real target, install without overwrite, and strictly reread."""
+    directory = next(iter(plan.files.values())).parent
+    scratch = Path(tempfile.mkdtemp(prefix=".schema-normalize-", dir=directory))
+    edits = {}
+    hashes = dict(plan.source_hashes)
     try:
         for name, content in plan.candidates.items():
-            staged[name] = _stage(plan.files[name], content, schema)
-        for name, (temporary, _) in staged.items():
+            edit = edits[name] = _Edit(plan.files[name], scratch)
+            edit.stage(content, schema)
+        for name, edit in edits.items():
             _unchanged(plan.files, hashes, schema)
-            path = plan.files[name]
-            if path.is_symlink():
-                raise schema.ToolError(f"{path}: normalization needs a regular file; the symlink was preserved")
-            temporary.replace(path)
-            written.append(name)
+            edit.install(hashes[name], schema)
             hashes[name] = plan.documents[name].source_sha256
         _unchanged(plan.files, hashes, schema)
-        # Diagnostics and graph identities use actual source bytes/marks, and
-        # publication is complete only after these still match the whole plan.
-        files, documents = schema.read_directory(next(iter(plan.files.values())).parent)
+        files, documents = schema.read_directory(directory, include_dispatch=True)
         expected = {name: document.source_sha256 for name, document in plan.documents.items()}
         if {name: document.source_sha256 for name, document in documents.items()} != expected:
             raise schema.ToolError("task source changed while rereading normalized files; rerun the command")
         _unchanged(files, expected, schema)
-        return documents
-    except (OSError, schema.SchemaError, schema.ToolError) as error:
-        unrestored = []
-        for name in reversed(written):
-            path = plan.files[name]
-            restore = None
-            try:
-                # Never undo somebody else's newer edit during recovery.
-                if path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != hashes[name]:
-                    unrestored.append(str(path))
-                    continue
-                restore, _ = _stage(path, originals[name], schema)
-                if path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != hashes[name]:
-                    unrestored.append(str(path))
-                    continue
-                restore.replace(path)
-                information = staged[name][1]
-                os.utime(path, ns=(information.st_atime_ns, information.st_mtime_ns))
-            except (OSError, schema.ToolError):
-                unrestored.append(str(path))
-            finally:
-                if restore is not None:
-                    restore.unlink(missing_ok=True)
-        if unrestored:
-            raise schema.ToolError(f"{error}\nNormalization was interrupted; restored {len(written) - len(unrestored)} "
-                                   "file(s); these files could not be restored safely: "
-                                   + ", ".join(unrestored) + "; review and rerun the complete task") from error
+        for name, edit in edits.items():
+            if not _matches(edit.path, edit.after, expected[name]):
+                raise schema.ToolError(f"{edit.path}: installed file changed while rereading; rerun the command")
+    except BaseException as error:
+        retained = []
+        for name, edit in reversed(edits.items()):
+            for saved in edit.recover(plan.documents[name].source_sha256):
+                retained.append(f"{edit.path} (saved at {saved})")
+        written = sum(edit.installed for edit in edits.values())
+        if retained:
+            raise schema.ToolError(f"{error}\nNormalization was interrupted; these files could not be restored safely: "
+                                   + ", ".join(retained)) from error
         if written:
-            raise schema.ToolError(f"{error}\nNormalization was interrupted; restored all {len(written)} "
+            raise schema.ToolError(f"{error}\nNormalization was interrupted; restored all {written} "
                                    "file(s) written by this command") from error
         raise
+    else:
+        for edit in edits.values():
+            edit.original.unlink()
+        return documents
     finally:
-        for temporary, _ in staged.values():
-            temporary.unlink(missing_ok=True)
+        for edit in edits.values():
+            edit.expected.unlink(missing_ok=True)
+            edit.candidate.unlink(missing_ok=True)
+        if not any(scratch.iterdir()):
+            scratch.rmdir()
 
 
 def _preview_message(message, files, candidates):
-    for name in candidates:
+    for name in candidates.keys() & files.keys():
         message = message.replace(str(files[name]), str(files[name]) + " (normalization preview; not written)")
     return message
 
@@ -214,7 +241,7 @@ def _graph_diagnostic(node, error, resolved, preview):
     return _preview_message(rendered, resolved.source_files, preview)
 
 
-def _graphs(args, selected, resolved, config, output, preview):
+def _graphs(args, selected, resolved, config, output, preview, verify_sources):
     from tools.pipeline import ExpansionError, GraphError, analyze
     from tools.pipeline.render import RenderError
 
@@ -244,6 +271,7 @@ def _graphs(args, selected, resolved, config, output, preview):
                 print("Graph counterexample:\n" + _graph_diagnostic(node, error, resolved, preview), file=sys.stderr)
     print("Graph scope: given sample; one representative worker per step; "
           f"worktiles={config['worktiles']}; parameters=" + json.dumps(config["parameters"], sort_keys=True))
+    verify_sources()
     if len(completed) != len(selected):
         if args.graph == "png":
             print("PNG not updated: requested analyses did not all complete; previous images retained", file=sys.stderr)
@@ -268,6 +296,8 @@ def _graphs(args, selected, resolved, config, output, preview):
 
 
 def _run(args, source, schema, notices):
+    if source.stem == "dispatch" and (args.show_effective or args.standalone or args.graph):
+        raise schema.ToolError(f"{source}: this mode requires an actual design node, such as root.yaml")
     if args.show_effective:
         resolved = schema.resolve_directory(source.parent)
         node = source.stem
@@ -290,7 +320,8 @@ def _run(args, source, schema, notices):
             raise schema.ToolError(str(error)) from error
     plan = schema.normalize_directory(source.parent, skip_hardware=args.skip_hardware)
     files = plan.files
-    selected = list(files) if args.all else [source.stem]
+    nodes = {name: path for name, path in files.items() if name != "dispatch"}
+    selected = list(nodes) if args.all else [source.stem]
     if args.graph == "png":
         from tools.pipeline.output import GraphOutput
         from tools.pipeline.render import RenderError
@@ -307,9 +338,10 @@ def _run(args, source, schema, notices):
     status, resolved, task_failed = int(bool(preview)), None, False
     snapshot_notices = []
     try:
-        resolved = schema.validate_documents(files, documents, notices=snapshot_notices, skip_hardware=args.skip_hardware)
+        node_documents = {name: documents[name] for name in nodes}
+        resolved = schema.validate_documents(nodes, node_documents, notices=snapshot_notices, skip_hardware=args.skip_hardware)
         schema.validate_local_repositories(files, documents, skip_hardware=args.skip_hardware)
-        print(f"Schema checked: structure, text budgets, from and relations; {len(files)} YAML"
+        print(f"Schema checked: structure, text budgets, from and relations; {len(nodes)} design YAML"
               + ("; normalization preview, not written" if preview else ""))
     except schema.SchemaError as error:
         print(_preview_message(str(error), files, preview), file=sys.stderr)
@@ -317,19 +349,23 @@ def _run(args, source, schema, notices):
     finally:
         notices.extend(_preview_message(notice, files, preview) for notice in snapshot_notices)
     try:
-        schema.validate_dispatch(files)
-        print(f"Dispatch checked: {source.parent / 'dispatch.md'}")
+        schema.validate_dispatch(documents["dispatch"], nodes, resolved.effective_task if resolved else None)
+        if resolved is not None:
+            print(f"Dispatch checked: {source.parent / 'dispatch.yaml'}")
+        else:
+            print("Dispatch structure and design IDs checked; baseline objects require valid designs")
     except schema.SchemaError as error:
-        print(error, file=sys.stderr)
+        print(_preview_message(str(error), files, preview), file=sys.stderr)
         status, task_failed = 1, True
+    _unchanged(files, source_hashes, schema)
     if task_failed:
         if args.graph:
             print("Graph not run: task checks failed; PNG not updated", file=sys.stderr)
         return status
     # Unwritten normalization differences do not block finite candidate checks.
     if args.graph:
-        _unchanged(files, source_hashes, schema)
-        status = max(status, _graphs(args, selected, resolved, config, output, preview))
+        status = max(status, _graphs(args, selected, resolved, config, output, preview,
+                                     lambda: _unchanged(files, source_hashes, schema)))
     return status
 
 

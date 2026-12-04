@@ -1,110 +1,140 @@
-"""The task index checks only structure and current-file links."""
-from pathlib import Path
-import unittest
+"""Index fields, direct parent edges and baseline objects in the available designs."""
+from copy import deepcopy
 
-from ..rules.dispatch import validate
+from .. import schema, yaml_source
+from ..diagnostics import encode_value
+from ..rules import dispatch
+from .support import TaskCase, add_child
+
+GUIDE = {"method": "Copy the scalar", "workload": "All scalar inputs"}
+INDEX = {"designs": {"root": GUIDE}}
+CHANGE = {"type": "local", "baselines": {"root": "CONTRACT.Algorithm_requirement::x"}, "details": "Change the input encoding"}
 
 
-class DispatchTests(unittest.TestCase):
-    files = {'root': Path('/task/root.yaml'), 'branch': Path('/task/branch.yml')}
+class DispatchTests(TaskCase):
+    def doc(self, value):
+        return yaml_source.loads(encode_value(value), "dispatch", path=self.directory / "dispatch.yaml")
 
-    def test_normal_table_spacing_inline_and_reference_links(self):
-        text = '''# 任务
-## 范围
-当前收录的两份合成设计
-## 完整设计 ##
-| 设计 | 具体机制与保留理由 | 关系 |
-|:---|:---|:---|
-| [`root`](<./root.yaml#DESIGN> "基线") | 完整设计 | 入口 |
-| [branch][branch-file] | 完整设计 | 独立 |
+    def test_closed_keys_types_and_nonempty_collections(self):
+        valid = {**INDEX, "changes": {"encoding": CHANGE}, "coverage": [{"details": ["No extra inputs"]}]}
+        self.assertFalse(dispatch.validate(self.doc(valid), {"root"}))
+        bad = [
+            ([], key, {}) for key in ("plans", "variants", "Designs", "selected_for", "select_for")
+        ] + [
+            (["designs", "root"], "summary", "Old name"),
+            (["designs", "root"], "method", ["Only a single string"]),
+            (["designs", "root"], "workload", "   "),
+            (["designs", "root"], "workload", "使用中文描述"),
+            (["designs", "root"], "method", "用 CTA 处理输入"),
+            (["designs", "root"], "parents", {}),
+            (["designs"], "root.yaml", GUIDE),
+            (["changes"], "Not_lower", CHANGE),
+            (["changes", "encoding"], "type", "Local"),
+            (["changes", "encoding"], "details", []),
+            (["changes", "encoding"], "workload", None),
+            (["changes", "encoding"], "baselines", {}),
+            (["coverage", 0], "details", [True]),
+            ([], "coverage", {}),
+            ([], "code_selects", [{"condition": "Choose two slots"}]),
+            ([], "code_selects", []),
+        ] + [(["changes", "encoding"], key, "Old spelling") for key in (
+            "kind", "change_kind", "at", "affected_objects", "delta", "basis", "supported_by",
+            "condition", "applies_when", "routes")]
+        for parent, key, value in bad:
+            with self.subTest(parent=parent, key=key, value=value):
+                index = deepcopy(valid)
+                field = index
+                for part in parent:
+                    field = field[part]
+                field[key] = value
+                self.assertTrue(dispatch.validate(self.doc(index), {"root"}))
 
-[branch-file]: ./branch.yml
+    def test_each_field_uses_decoded_character_and_logical_line_limits(self):
+        cases = [
+            (lambda s: {"designs": {"root": {**GUIDE, "method": s}}}, 150, 1, "method"),
+            (lambda s: {"designs": {"root": {**GUIDE, "workload": s}}}, 150, 1, "workload"),
+            (lambda s: {**INDEX, "changes": {"a": {**CHANGE, "details": [s]}}}, 300, 2, "details"),
+            (lambda s: {**INDEX, "changes": {"a": {**CHANGE, "workload": s}}}, 300, 2, "workload"),
+            (lambda s: {**INDEX, "coverage": [{"details": s}]}, 300, 2, "details"),
+            (lambda s: {**INDEX, "code_selects": [{"details": s}]}, 300, 2, "details"),
+            (lambda s: {"designs": {"root": GUIDE, "child": {**GUIDE, "parents": {"root": s}}}}, 300, 2, "parents"),
+            (lambda s: {**INDEX, "changes": {"a": {**CHANGE, "baselines": {"root": s}}}}, 300, 1, "baselines"),
+        ]
+        for make, size, lines, field in cases:
+            for text, good in [(("a" * (size - 2) + "\nb") if lines == 2 else "x" * size, True),
+                               ("x" * (size + 1), False), ("x\n" * lines + "y", False)]:
+                with self.subTest(field=field, size=size, lines=lines, text=text):
+                    index = make(text)
+                    errors = dispatch.validate(self.doc(index), index["designs"])
+                    self.assertEqual(not errors, good, errors)
+                    if errors:
+                        self.assertIn(field, errors[0].path)
+        for n in (50, 51):
+            key = "_" * n
+            for index in ({"designs": {"root": GUIDE, key: GUIDE}},
+                          {**INDEX, "changes": {key: CHANGE}}):
+                self.assertEqual(bool(dispatch.validate(self.doc(index), index["designs"])), n > 50)
+        for obj in ("x\n", "x\r", "x\u2028"):
+            value = {**INDEX, "changes": {"a": {**CHANGE, "baselines": {"root": obj}}}}
+            self.assertIn("line breaks", str(dispatch.validate(self.doc(value), {"root"})[0]))
 
-## 变体与组合
-### 参数调整（参数）
-相对 [root](root.yaml) 的既有 x 改变取值，并保留输入约束
-### 局部组合（组合）
-基线：[branch][] 的 MAIN；联动与条件由审阅核对
+    def test_direct_parents_stay_independent_of_region_providers_and_order(self):
+        designs = {"third": {**GUIDE, "parents": {"root": "Change the root copy", "second": ["Use its mapping"]}},
+                   "root": GUIDE, "second": GUIDE}
+        self.assertFalse(dispatch.validate(self.doc({"designs": designs}), designs))
+        for value in ("https://example.org/design", "project@v1:code.py"):
+            index = deepcopy(designs)
+            index["third"]["parents"]["root"] = value
+            errors = dispatch.validate(self.doc({"designs": index}), designs)
+            self.assertIn("describe the design decision", str(errors))
+        for parent, expected in (("third", "cycle"), ("absent", "unknown parent"), ("root", "cycle")):
+            index = deepcopy(designs)
+            index["third"]["parents"] = {parent: "Change its mapping"}
+            if parent == "root":
+                index["root"]["parents"] = {"third": "Derive the copy"}
+            errors = dispatch.validate(self.doc({"designs": index}), designs)
+            self.assertIn(expected, " ".join(str(e) for e in errors))
 
-[branch]: branch.yml
-`[example](not_a_task.yaml)` 是行内示意，不是实际链接
-'''
-        self.assertFalse(validate(text, self.files))
+    def test_direct_objects_checked_in_each_available_effective_node(self):
+        data = deepcopy(self.base)
+        child = add_child(data, source="root")
+        child["DESIGN"]["Math_reshape"] = deepcopy(data["root"]["DESIGN"]["Math_reshape"])
+        child["DESIGN"]["Math_reshape"]["Rewrite"][0]["Name"] = "Second copy"
+        self.write_task(data)
+        effective = schema.resolve_directory(self.directory).effective_task
+        baselines = {"root": ["DESIGN.Math_reshape::Copy", "CONTRACT.Algorithm_requirement::x.dtype"],
+                     "branch": ["DESIGN.Math_reshape::Second copy", "DESIGN.Tile_pipeline::MAIN.MAIN",
+                                "DESIGN.Work_schedule.Step.MAIN::Schedule", "CONTRACT.Algorithm_requirement.Input::x",
+                                "DESIGN.Math_reshape.Rewrite::Second copy.Math"]}
+        index = {"designs": {"branch": GUIDE, "root": GUIDE}, "changes": {"modify": {**CHANGE, "baselines": baselines}}}
+        doc = self.doc(index)
+        schema.validate_dispatch(doc, effective, effective)
+        self.assertIn("design IDs", str(dispatch.validate(doc, {"root"})[0]))
+        for obj, count in (("DESIGN.Math_reshape::Copy", 0), ("Copy the input", 0), ("MAIN", 3),
+                           ("DESIGN.Tile_pipeline::MAIN.MISSING", 0), ("DESIGN.Work_schedule::Flow.Launch[0]", 0),
+                           ("DESIGN.Tile_pipeline::MAIN.MAIN.", 0), ("CONTRACT.Algorithm_requirement::Input.x.", 0)):
+            with self.subTest(obj=obj):
+                baselines["branch"] = obj
+                doc = self.doc(index)
+                schema.validate_dispatch(doc, effective, {"root": effective["root"]})
+                with self.assertRaisesRegex(schema.SchemaError, f"matches {count} declarations"):
+                    schema.validate_dispatch(doc, effective, effective)
+        baselines["other"] = "CONTRACT.Algorithm_requirement::x"
+        self.assertIn("unknown baseline", str(dispatch.validate(self.doc(index), effective)[0]))
 
-    def test_fenced_templates_and_external_urls_are_not_current_file_links(self):
-        text = '''# 任务
-```markdown
-## 范围
-模板
-## 完整设计
-[root](root.yaml)
-```
-## 范围
-实际范围
-## 完整设计
-[remote](https://example.invalid/root.yaml)
-````markdown
-[branch](branch.yml)
-````
-'''
-        messages = '\n'.join(str(d) for d in validate(text, self.files))
-        self.assertIn('missing a link to root.yaml', messages)
-        self.assertIn('missing a link to branch.yml', messages)
-        self.assertNotIn('https:', messages)
-        self.assertNotIn('duplicate section', messages)
-
-    def test_stale_links_and_variants_need_direct_current_baselines(self):
-        text = '''## 范围
-合成任务
-## 完整设计
-| 设计 | 具体机制与保留理由 | 关系 |
-| --- | --- | --- |
-| [root](root.yaml) | 标量复制 | 入口 |
-| [branch](branch.yml) | 分块复制 | 独立 |
-## 变体与组合
-### 第一条（局部）
-基线只链接 [以前的记录](#other)
-### 第二条（组合）
-[已删除设计](removed.yaml)
-'''
-        diagnostics = validate(text, self.files)
-        self.assertEqual(sum('direct baseline' in d.message for d in diagnostics), 2)
-        self.assertTrue(any('removed.yaml' in d.message for d in diagnostics))
-
-    def test_complete_designs_need_the_minimum_table_and_design_column_registration(self):
-        prefix = '## 范围\n实际范围\n## 完整设计\n'
-        plain_links = '[root](root.yaml) [branch](branch.yml)\n'
-        self.assertTrue(any('needs the table' in d.message for d in validate(prefix + plain_links, self.files)))
-        table = ('设计 | 具体机制与保留理由 | 关系\n--- | --- | ---\n'
-                 '[root](root.yaml) | 标量复制 | 对照 [branch](branch.yml)\n')
-        errors = validate(prefix + table + '\n' + plain_links, self.files)
-        self.assertEqual(len(errors), 1)
-        self.assertIn('branch.yml in the design column', errors[0].message)
-        errors = validate(prefix + table + '### [branch](branch.yml) | 另一个段落\n', self.files)
-        self.assertEqual(len(errors), 1)
-        self.assertIn('branch.yml in the design column', errors[0].message)
-        table += '[branch](branch.yml) | 分块复制 | 独立\n'
-        self.assertFalse(validate(prefix + table, self.files))
-
-    def test_variants_need_a_named_type_but_accept_one_sentence(self):
-        text = '''## 范围
-实际范围
-## 完整设计
-| 设计 | 具体机制与保留理由 | 关系 |
-| --- | --- | --- |
-| [root](root.yaml) | 标量复制 | 入口 |
-| [branch](branch.yml) | 分块复制 | 独立 |
-## 变体与组合
-### 调整复制（参数）
-基于 [root](root.yaml) 的 x，改为分块复制并保持输入约束
-'''
-        self.assertFalse(validate(text, self.files))
-        for heading in ('更快', '调整复制（整体）', '（参数）'):
-            with self.subTest(heading=heading):
-                errors = validate(text.replace('调整复制（参数）', heading), self.files)
-                self.assertTrue(any('variant heading' in d.message for d in errors))
-
-    def test_required_sections_and_count(self):
-        self.assertTrue(any('required section' in d.message for d in validate('# Task\n', self.files)))
-        files = {'root': Path('root.yaml'), **{f'node_{n}': Path(f'node_{n}.yaml') for n in range(10)}}
-        self.assertTrue(any('at most 10' in d.message for d in validate('# Task\n', files)))
+    def test_directory_and_memory_readers_validate_the_same_selection_and_objects(self):
+        index = self.directory / "dispatch.yaml"
+        rule = {"details": ["Read the input scalar", "Return the copied value"]}
+        index.write_text(encode_value({**INDEX, "changes": {"encoding": CHANGE}, "code_selects": [rule]}))
+        nodes, raw_nodes = schema.read_directory(self.directory)
+        files, documents = schema.read_directory(self.directory, include_dispatch=True)
+        self.assertEqual(set(nodes), set(raw_nodes))
+        self.assertEqual(files, {**nodes, "dispatch": index})
+        hashes = {}
+        snapshot = schema.validate_documents(files, documents, source_hashes=hashes)
+        self.assertEqual(hashes, {name: doc.source_sha256 for name, doc in documents.items()})
+        self.assertNotIn("dispatch", snapshot.source_files)
+        for entry in (index, nodes["root"]):
+            self.assertEqual(schema.validate_file(entry)[1], snapshot.effective_task)
+            self.assertEqual(schema.validate_resolved_file(entry)[1].source_files, nodes)
+        self.assertEqual(schema.validate_directory(self.directory), snapshot.effective_task)

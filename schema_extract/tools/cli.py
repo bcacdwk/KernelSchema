@@ -169,7 +169,7 @@ def parser() -> argparse.ArgumentParser:
     evaluation.add_argument("--case", action="append", dest="cases")
     evaluation.add_argument("--repo", type=Path, default=rules_root(), help="rules to freeze for this evaluation")
     audit = sub.add_parser("audit", help="read recorded usage/session evidence; explicitly verify or archive selected evidence")
-    audit.add_argument("run_id")
+    audit.add_argument("run_id", help="run ID, or a public delivery directory/receipt path with --verify")
     selection = audit.add_mutually_exclusive_group()
     selection.add_argument("--attempt", metavar="UUID")
     selection.add_argument("--session", metavar="UUID")
@@ -393,7 +393,14 @@ def main(argv=None) -> int:
                               selected=args.cases)
             return 0 if report["passed"] else 1
         if args.command == "audit":
-            from .audit import _parent_fd, audit_run, format_audit
+            from .audit import _parent_fd, audit_delivery, audit_run, format_audit
+            if Path(args.run_id).exists() and (Path(args.run_id).is_file() or "/" in args.run_id or
+                                              (Path(args.run_id) / ".extraction/receipt.json").is_file()):
+                if not args.verify or args.archive or args.attempt or args.session:
+                    raise ExtractError("a public delivery path supports audit --verify")
+                result = audit_delivery(Path(args.run_id))
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+                return int(result["verification"]["status"] == "incomplete")
             with _parent_fd((args.state_root or args.repo / ".schema_extract/v2").absolute() / "state-root-check"):
                 pass
             result = audit_run(Store(state_root), args.run_id, attempt_id=args.attempt, session_id=args.session,

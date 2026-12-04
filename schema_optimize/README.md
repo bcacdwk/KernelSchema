@@ -6,7 +6,7 @@
 python3 schema_optimize/optimize_schema.py --task path/to/task.md --schema path/to/schema --kernel path/to/kernel --feedback path/to/feedback.json --out path/to/new-optimize
 ```
 
-`--schema` 接目录或任一 YAML，始终读取完整任务及全部共享使用者。`--kernel` 必须含完整 wrapper/dispatcher/helper/构建源码，单文件须自足。`--feedback` 可重复；result 入口会追读其源码、说明、反馈和原 request/response，按原位置解析相对引用并固定实物。反馈的源码/Schema 摘要如有声明必须匹配。只有真实无源码 Implement `design_gap` 和具体诊断才允许省略 kernel。
+`--schema` 接目录、`dispatch.yaml` 或实际节点 YAML，核对原索引、全部 raw/effective 节点及共享使用者。只改索引不能判 revise。`--kernel` 必须含完整 wrapper/dispatcher/helper/构建源码，单文件须自足。`--feedback` 可重复；result 入口会追读其源码、说明、反馈和原 request/response，按原位置解析相对引用并固定实物。反馈的源码/Schema 摘要如有声明必须匹配。只有真实无源码 Implement `design_gap` 和具体诊断才允许省略 kernel。
 
 默认 Claude CLI + `qwen3.8-max[1m]` + effort `max`；可覆盖 `--model/--effort`，`--max-calls` 默认 2，`--timeout-s` 默认 3600 秒，可用正有限值覆盖。需要 Python 3.10+、PyYAML 6、jsonschema 4 和已配置 Claude CLI。绝对脚本路径可从其他 cwd 运行；help/import 不读认证或启动模型。连接沿用现有配置/登录，禁用 hooks/MCP/插件，不落盘凭据。
 

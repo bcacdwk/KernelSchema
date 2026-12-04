@@ -44,7 +44,7 @@ class ProposalTests(unittest.TestCase):
         self.proposal = {"format": "schema_extract.proposal.v1", "attempt_id": self.attempt["attempt_id"],
                          "decision": "approve", "summary": "The compact routing description is faithful.",
                          "source_evidence": [anchor("kernel.py", category="host")],
-                         "artifact_evidence": [anchor(name) for name in ("root.yaml", "dispatch.md")],
+                         "artifact_evidence": [anchor(name) for name in ("root.yaml", "dispatch.yaml")],
                          "conclusions": self.conclusions(), "plan": deepcopy(self.selected),
                          "checks": [], "checks_note": "Runner uses the current stage gate.", "issues": [],
                          "framework_candidates": [], "handoff": "Follow the selected concrete design.", "reopen": None}
@@ -67,50 +67,37 @@ class ProposalTests(unittest.TestCase):
     def p4_plan(self):
         self.selected = artifact_fixture.selection("root", "branch")
         plan = [{"id": "branch", "wait_for": ["root"]}]
-        self.attempt.update(stage="P4", role="worker", writable_files=["dispatch.md"],
+        self.attempt.update(stage="P4", role="worker", writable_files=["dispatch.yaml"],
                             selection_signature=validate_plan("P2", self.selected, parser_root=artifact_fixture.REPO),
                             dependency_digests=manifest(self.artifacts))
         self.proposal.update(decision="complete", plan=plan, conclusions=self.conclusions())
-        self.fixture.index(self.artifacts, {"root", "branch"}, planned={"branch"})
-        return (self.artifacts / "dispatch.md").read_text()
+        artifact_fixture.write_scalar_index(self.artifacts, ["branch", "root"])
+        return (self.artifacts / "dispatch.yaml").read_text()
 
     def validate_p4(self, text):
-        (self.artifacts / "dispatch.md").write_text(text)
+        (self.artifacts / "dispatch.yaml").write_text(text)
         receipt = self.normalize()
-        return validate_receipt(receipt, self.state(), self.lock, self.attempt, self.artifacts, ["dispatch.md"])
+        return validate_receipt(receipt, self.state(), self.lock, self.attempt, self.artifacts, ["dispatch.yaml"])
 
-    def test_p4_prose_and_layout_do_not_require_a_generated_parent_table(self):
+    def test_p4_index_and_writing_graph_are_independent(self):
         index = self.p4_plan()
-        for text in (index, index + "\n安排只控制开工顺序。\n",
-                     index.replace("## 完整设计", "附加说明。\n\n## 完整设计"),
-                     index + "\n~~~markdown\n## 完整设计\n~~~\n"):
-            with self.subTest(text=text):
-                self.assertEqual(self.validate_p4(text)["decision"], "complete")
-
-    def test_p4_current_waiting_and_planned_links_remain_hard_boundaries(self):
-        index = self.p4_plan()
-        for text in (index.replace("`branch.yaml`（仅计划）", "[branch](branch.yaml)"),
-                     index + "\n[unknown](unknown.yaml)\n", index.replace("root.yaml", "missing.yaml")):
-            with self.subTest(text=text), self.assertRaises(ExtractError) as caught:
-                self.validate_p4(text)
-            self.assertNotIsInstance(caught.exception, ReceiptFormatError)
+        for text in (index, index + "coverage:\n  - details: Each call copies one scalar\n"):
+            self.assertEqual(self.validate_p4(text)["decision"], "complete")
         self.proposal["plan"][0]["wait_for"] = ["missing"]
         with self.assertRaisesRegex(ExtractError, "wait_for"):
             self.validate_p4(index)
 
-    def test_p4_required_sections_are_real_and_unique(self):
+    def test_p4_selected_ids_and_index_fields_are_checked(self):
         index = self.p4_plan()
-        for text in (index.replace("## 范围", "## 其他"),
-                     index.replace("## 完整设计", "## 其他"),
-                     index + "\n## 范围\n\n冲突范围。\n",
-                     "~~~markdown\n" + index + "~~~\n"):
-            with self.subTest(text=text), self.assertRaisesRegex(ExtractError, "dispatch|section"):
+        for text in (index.replace("  branch:", "  missing:"), index.replace("  root:", "  other:"),
+                     index.replace("method:", "summary:"), index + "plans: {}\n", index + "# old note\n"):
+            with self.subTest(text=text), self.assertRaisesRegex(ExtractError, "dispatch"):
                 self.validate_p4(text)
 
     def p6_plan(self):
         self.p4_plan()
         write_yaml(self.artifacts / "branch.yaml", self.fixture.branch("branch"), parser_root=artifact_fixture.REPO)
-        self.fixture.index(self.artifacts, {"root", "branch"})
+        artifact_fixture.write_scalar_index(self.artifacts, ["branch", "root"])
         self.attempt.update(stage="P6", role="reviewer", writable_files=[], dependency_digests=manifest(self.artifacts))
         self.proposal.pop("plan")
         self.proposal.update(decision="approve", affected_nodes=["root", "branch"], revision_scope=[], handoff="",

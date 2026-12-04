@@ -120,7 +120,9 @@ def task_files(directory: Path) -> dict[str, Path]:
         raise SchemaError(f"{directory}: pass a YAML task directory")
     files = {}
     for file in sorted(directory.iterdir()):
-        if file.suffix not in {".yaml", ".yml"}:
+        if file.name in {"dispatch.yml", "dispatch.md"}:
+            raise SchemaError(f"{file}: the current task index must be dispatch.yaml; remove the old or duplicate index")
+        if file.name == "dispatch.yaml" or file.suffix not in {".yaml", ".yml"}:
             continue
         if not file.is_file():
             raise SchemaError(f"{file}: expected a YAML file")
@@ -138,9 +140,18 @@ def task_files(directory: Path) -> dict[str, Path]:
     return files
 
 
-def read_directory(directory: Path) -> tuple[dict, dict]:
-    """Read each current task file once; callers can reuse the final snapshot."""
+def directory_files(directory: Path) -> dict[str, Path]:
+    """The directory transaction includes the index as well as every actual node."""
     files = task_files(directory)
+    index = directory / "dispatch.yaml"
+    if not index.is_file():
+        raise SchemaError(f"{index}: required task index is missing or is not a file")
+    return {**files, "dispatch": index}
+
+
+def read_directory(directory: Path, *, include_dispatch=False) -> tuple[dict, dict]:
+    """Read each current task file once; callers can reuse the final snapshot."""
+    files = directory_files(directory) if include_dispatch else task_files(directory)
     documents = {}
     for name, path in files.items():
         try:
@@ -162,6 +173,8 @@ def resolve_documents(files: dict, documents: dict) -> ResolvedTask:
     """
     if files.keys() != documents.keys():
         raise ToolError("source files and parsed documents must name the same snapshot nodes")
+    if "dispatch" in documents:
+        raise ToolError("resolve_documents needs actual nodes; dispatch.yaml is the task index")
     if "root" not in documents:
         raise SchemaError("a task needs root with the shared Contract")
     if len(documents) > MAX_DESIGNS:
@@ -279,6 +292,9 @@ def resolve_directory(directory: str | Path) -> ResolvedTask:
 def effective_yaml(resolved: ResolvedTask, node: str) -> str:
     """Emit an independent view and verify exact scalar values survive."""
     import yaml
+
+    if node not in resolved.raw_task:
+        raise ToolError(f"{node}: select an actual design node for the effective view")
 
     class Dumper(yaml.SafeDumper):
         pass

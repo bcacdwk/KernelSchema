@@ -8,11 +8,11 @@
 
 ## 1 确认任务、设计与实现起点
 
-先用任务的 `dispatch.md` 定位本次明确选定的设计节点，读取 `root` 的共享 Contract、目标节点的完整有效 Design（沿 [common 整区规则](schema_docs/0.common.md#design-整区引用)解析 `from` 并在当前节点上下文绑定）和本地 `REALIZATION`，按当前节点 `when` 及其缺省规则核对适用范围（来源节点的 `when` 与 `REALIZATION` 不随引用带入）。
+先用任务的 `dispatch.yaml` 定位本次明确选定的设计节点，读取 `root` 的共享 Contract、目标节点的完整有效 Design（沿 [common 整区规则](schema_docs/0.common.md#design-整区引用)解析 `from` 并在当前节点上下文绑定）和本地 `REALIZATION`，按当前节点 `when` 及其缺省规则核对适用范围（来源节点的 `when` 与 `REALIZATION` 不随引用带入）。
 
-目录用于理解方案与差异，不自动选择配置或授予 Coder 改动 Design 的权限。任务选择某项参数、局部变化或组合时，须明确具体选择、必要联动与适用范围，Design 决定仍由 Planner 承担；已明确授权的局部实验按任务范围实施验证，仅在任务要求交付完整 schema 时按 [common 的完整设计规则](schema_docs/0.common.md#局部记录与完整方案)整理。关键设计未定时按第 4 节反馈。
+查 `changes` 的基线对象与联动，查 `coverage` 的重叠或缺口。`code_selects` 只说明固定源码怎样选。Task 或交接应明确重叠域的实施选择，以及所选改动的联动和适用范围。设计决定归 Planner，Coder 按授权实施局部实验；只有任务要求完整 schema 时才按[完整设计规则](schema_docs/0.common.md#局部记录与完整方案)整理。关键设计未定时按第 4 节反馈。
 
-固定本次采用的规则与全部实际来源：保留各 raw 文件版本，以及覆盖 `root`、自身与三区实际引用链（含中间节点与最终本地 `provider`）的 `source_files` 清单、`origins` 与 `effective_identity`（通过 `--show-effective` 获取，见[有效视图入口](schema_template/README.md#4-检查与处理反馈)）。同一仓库的固定 `ref` 可锁定来源闭包；中间来源变化仍可改变有效设计，版本号相同不证明设计未变。有效视图须由同一组固定规则和来源解析，原文用于修订与证据定位，不混用不同来源时点的原文和展开片段。
+整目录签收包含索引的原始字节。各节点的有效身份只取实际使用的节点文件。固定本次采用的规则与全部实际来源：保留各 raw 文件版本，以及覆盖 `root`、自身与三区实际引用链（含中间节点与最终本地 `provider`）的 `source_files` 清单、`origins` 与 `effective_identity`（通过 `--show-effective` 获取，见[有效视图入口](schema_template/README.md#4-检查与处理反馈)）。同一仓库的固定 `ref` 可锁定来源闭包；中间来源变化仍可改变有效设计，版本号相同不证明设计未变。有效视图须由同一组固定规则和来源解析，原文用于修订与证据定位，不混用不同来源时点的原文和展开片段。
 
 从 Contract 及原任务说明或本轮交接记录确认外部接口、全部输出与副作用、验收要求、实际 workload、优化目标与计时范围（不在 YAML 中自增字段），找到构建、测试和测量入口。区分必须覆盖的有效域、优先优化输入与已有测试样本；生成器或旧代码中的数值、布局与分布性质不自动成为输入限制。有参考或既有实现时，沿实际入口核对 wrapper、选路、辅助工作和输出写回。
 

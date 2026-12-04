@@ -262,12 +262,18 @@ def check_values(value, path="root", *, scope="document", skip_hardware=False):
     """Check raw values without I/O, schema inference, or expression execution.
 
     scope='algorithm' accepts an Algorithm_requirement mapping and the path
-    supplied by rules.validate_algorithm. Type/required-field checks stay in
+    supplied by rules.validate_algorithm. Scope 'dispatch' uses the index's
+    closed field grammar and decoded budgets. Algorithm type/required-field checks stay in
     that caller. Each list item/string range endpoint has its own budget;
     nullable Ledger entries consume no text budget. Nothing is trimmed.
     """
+    if scope == "dispatch":
+        from .rules.dispatch import check_fields
+        diagnostics = []
+        check_fields(value, path, diagnostics)
+        return diagnostics
     if scope not in {"document", "algorithm"}:
-        raise ValueError("text policy scope must be 'document' or 'algorithm'")
+        raise ValueError("text policy scope must be 'document', 'algorithm' or 'dispatch'")
     diagnostics = []
     for rule in BUDGETS:
         if skip_hardware and rule.path[:len(H)] == H:
@@ -303,6 +309,9 @@ def check_document(document: Document, *, skip_hardware=False):
     each physically written scalar once. Comments remain a document-wide
     preservation constraint even when hardware semantics are skipped.
     """
+    if document.name == "dispatch":
+        from .rules.dispatch import structure
+        return structure(document)
     blocked = {path for change in sentence_period_changes(document, skip_hardware=skip_hardware)
                if not change.safe for path in change.paths}
     diagnostics = [replace(item, hint="Period retained: this scalar is shared with a key, non-prose or excluded hardware context; review its uses")

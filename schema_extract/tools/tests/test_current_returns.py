@@ -447,7 +447,7 @@ class CurrentReturnsTests(unittest.TestCase):
         self.assertIsNone(call_exhaustion(f.state))
         f.accept(attempt)
         reviewer = f.prepare(stage="P2", role="reviewer")
-        revised = self.result(reviewer, decision="revise", issues=[{"kind": "schema_conformance", "scope": "dispatch.md", "detail": "Clarify the representative reason", "evidence": [0], "recovery_condition": "Use one explicit scoped patch"}])
+        revised = self.result(reviewer, decision="revise", issues=[{"kind": "schema_conformance", "scope": "dispatch.yaml", "detail": "Clarify the representative reason", "evidence": [0], "recovery_condition": "Use one explicit scoped patch"}])
         # Revisions already consumed in this same scope trigger the one
         # available decision without creating a second accounting scope.
         f.state["stages"]["P2"]["revisions"] = f.state["config"]["revision_limit"] - 1
@@ -460,7 +460,7 @@ class CurrentReturnsTests(unittest.TestCase):
         value = result["response"]
         value.pop("reopen", None)
         value.update(decision="approve", adjudication={"action": "patch", "checkpoint": attempt["base_checkpoint"],
-            "patches": [{"path": "dispatch.md", "old": "合成验证实例 branch", "new": "合成验证实例 branch，补足独立机制依据"}]})
+            "patches": [{"path": "dispatch.yaml", "old": "Copy the scalar with branch", "new": "Copy through the branch worker"}]})
         f.accept(attempt, result)
         self.assertEqual(f.state["mode"], "signoff")
         self.assertIsNone(f.state["stages"]["P2"]["approval"])
@@ -543,7 +543,7 @@ class CurrentReturnsTests(unittest.TestCase):
             f.step()
         f.step(stage="P4", role="worker")
         attempt = f.prepare(stage="P4", role="reviewer")
-        result = self.result(attempt, decision="revise", issues=[{"kind": "schema_conformance", "scope": "dispatch.md",
+        result = self.result(attempt, decision="revise", issues=[{"kind": "schema_conformance", "scope": "dispatch.yaml",
             "detail": "Clarify this writing handoff", "evidence": [0], "recovery_condition": "Patch once and sign off"}])
         f.state["stages"]["P4"]["revisions"] = f.state["config"]["revision_limit"] - 1
         f.store.save(f.state)
@@ -551,7 +551,7 @@ class CurrentReturnsTests(unittest.TestCase):
         attempt = f.prepare(stage="P4", role="reviewer")
         result = self.result(attempt)
         result["response"]["adjudication"] = {"action": "patch", "checkpoint": attempt["base_checkpoint"],
-            "patches": [{"path": "dispatch.md", "old": "临时机器行为验证材料", "new": "临时机器行为验证材料，保留已定写作安排"}]}
+            "patches": [{"path": "dispatch.yaml", "old": "Copy the scalar with root", "new": "Copy the scalar with root under the approved plan"}]}
         f.accept(attempt, result)
         signoff = f.prepare(stage="P4", role="reviewer")
         wrong = self.result(signoff)

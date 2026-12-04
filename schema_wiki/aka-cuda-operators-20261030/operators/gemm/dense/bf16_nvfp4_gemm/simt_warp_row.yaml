@@ -2,7 +2,7 @@ META_DATA:
   Name: bf16_nvfp4_gemm
   Describe: Dense GEMM of BF16 activations against NVFP4 weights with per-group E4M3 scales, optionally alpha-scaled, FP32-accumulated, with BF16 output
   Source: KernelSchema@484902855fe7be82a74fe7c394503d1d7d222dbb:kernel_wiki/aka-cuda-operators-20261030/operators/gemm/dense/bf16_nvfp4_gemm/candidate/kernels.cu::gv::gv_kernel
-  Version: 2
+  Version: 3
   Dispatch:
     id: simt_warp_row
     when: Single-token requests, m == 1, with k / 512 in {5, 8, 24}, the three preload depths this design instantiates. Needs only per-lane register storage, an exact narrow-format decode of the E2M1 codes and the E4M3 group scales, and a warp-collective reduction; no tensor core, shared memory, barrier, tensor map, tensor memory, cluster, global workspace or second submission, and no dynamic shared memory at launch.
@@ -135,7 +135,7 @@ REALIZATION:
       Reason: Flow declares one submission with no start_after, so stream order is the only completion relation, but the submitted unit is a CTA while the worker is a warp; the eight-worker grouping, the 256-thread block and the zero shared memory are launch facts the Design does not carry
     - Item: DESIGN.Work_schedule::Flow.Launch
       Choice: Replay binding by shape. For (n, k) = (8192, 2560), the only pair in this range with n >= 8192 and n * k <= 32000000, the second and later calls under an unchanged pointer and size key submit one CUDA-graph replay of the same kernel; other shapes keep a plain launch
-      Reason: Recording executes nothing, a failed instantiation re-runs the chain plainly once and any API failure falls back to plain launches permanently, so each call still submits exactly one execution and Flow.Launch holds under both bindings
+      Reason: Capture records work without executing it. Successful replay submits it once on the caller stream. Failed capture end or instantiation disables new captures and submits this call plainly once. A failed cudaGraphLaunch raises through TORCH_CHECK
     - Item: DESIGN.Tile_pipeline::MAIN
       Choice: For the row_total action, a warp-scope shuffle reduction over the full 32-lane mask that all 32 lanes of the worker enter together; no shared-memory, atomic or cross-warp path may replace it
       Reason: This design has no on-chip storage other than registers and no synchronization, and the row a worker owns is uniform across its lanes, so every lane reaches the reduction together and the full mask is valid

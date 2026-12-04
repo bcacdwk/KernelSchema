@@ -15,7 +15,7 @@ from uuid import UUID, uuid4
 from . import __version__
 from .common import (STATE_GUARD, ExtractError, RunnerBusy, StaleResult, SupervisorBusy, copy_artifacts, digest, json_bytes,
                      fsync_directory, manifest, read_json, seal, sync_tree, verify_manifest, write_json, rules_root)
-from .artifacts import (align_source_identity, approval_projection, artifact_manifest, check_stage_snapshot, design_context,
+from .artifacts import (is_node_file, align_source_identity, approval_projection, artifact_manifest, check_stage_snapshot, design_context,
                         load_yaml, normalize_candidate, source_context, validate_artifact_sources, write_yaml)
 from .runtime import EXECUTOR_CAPABILITIES, execution_boundary, verify_execution
 from .stages import (NODE_STOPS, call_limit, actual_sources, call_view, effective_nodes, new_scope, next_call, next_calls, node_signature,
@@ -498,7 +498,7 @@ class Store:
         fsync_directory(base)
         return checkpoint_id
 
-    def verify_checkpoint(self, state: dict, checkpoint_id: str | None = None) -> tuple[Path, dict]:
+    def verify_checkpoint(self, state: dict, checkpoint_id: str | None = None, *, inventory=artifact_manifest) -> tuple[Path, dict]:
         checkpoint_id = checkpoint_id or state["checkpoint"]
         if not isinstance(checkpoint_id, str) or len(checkpoint_id) != 64 or any(c not in "0123456789abcdef" for c in checkpoint_id):
             raise ExtractError("invalid checkpoint ID")
@@ -511,7 +511,7 @@ class Store:
                 raise ExtractError(f"checkpoint {key} mismatch")
         if info.get("execution_binding") and info["execution_binding"] not in state.get("execution_bindings", []):
             raise ExtractError("checkpoint belongs to an unknown executor binding")
-        artifact_manifest(directory / "artifacts", expected=info["files"])
+        inventory(directory / "artifacts", expected=info["files"])
         verify_manifest(directory / "artifacts", info["files"])
         return directory / "artifacts", info
 
@@ -900,7 +900,7 @@ class Store:
                     if not (source / name).is_file():
                         raise ExtractError("candidate has no completed stage file: " + name)
                     copy_artifacts(source / name, original / name)
-                    if name.endswith(".yaml"):
+                    if is_node_file(name):
                         current = load_yaml(before, name, parser_root=parser_root)
                         selected = load_yaml(original, name, parser_root=parser_root)
                         different = not _same(_erase_fields(current, []), _erase_fields(selected, []))
@@ -1086,7 +1086,7 @@ class Store:
         try:
             expected = set()
             for name in info["files"]:
-                if name == "dispatch.md" or name.removesuffix(".yaml") in selected:
+                if name == "dispatch.yaml" or name.removesuffix(".yaml") in selected:
                     shutil.copyfile(source / name, temporary / name)
                     expected.add(name)
             for node_id in sorted(selected - {"root"}):
@@ -1097,7 +1097,7 @@ class Store:
                     shutil.copyfile(directory / node["file"], temporary / node["file"])
                     expected.add(node["file"])
                     if actual_sources(node) - selected and not node.get("baseline_context_checkpoint"):
-                        if any(name.endswith(".yaml") and name.removesuffix(".yaml") not in selected
+                        if any(is_node_file(name) and name.removesuffix(".yaml") not in selected
                                for name in old_info["files"]):
                             node["baseline_context_checkpoint"] = previous
             if artifact_manifest(temporary, expected=expected) == info["files"]:
@@ -1141,7 +1141,7 @@ class Store:
             if material:
                 previous, old, old_info = material
                 own = old / node["file"]
-                if actual_sources(node) - selected and any(name.endswith(".yaml") and name != node["file"]
+                if actual_sources(node) - selected and any(is_node_file(name) and name != node["file"]
                         and name not in checkpoint["files"] for name in old_info["files"]):
                     node["baseline_context_checkpoint"] = previous
             if own:

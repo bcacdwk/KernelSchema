@@ -15,7 +15,7 @@ import time
 
 from .agent import AgentCLI
 from .backends import backend_for
-from .artifacts import (CandidateRejected, UpstreamRequired, approval_projection, artifact_manifest, check_stage_snapshot,
+from .artifacts import (is_node_file, CandidateRejected, UpstreamRequired, approval_projection, artifact_manifest, check_stage_snapshot,
                         normalize_candidate, source_context, validate_artifact_sources,
                         validate_artifacts, validate_plan)
 from .comparators import validate_comparisons
@@ -318,15 +318,18 @@ def _stop_once(store: Store, state: dict, attempt: dict, reason: dict) -> dict:
 
 
 @execution_boundary
-def _final_inputs(store: Store, state: dict, workspace: Path) -> None:
+def _final_inputs(store: Store, state: dict, workspace: Path, *, expected_index=None) -> None:
     if not final_eligible(state):
         raise ExtractError("P6 prerequisites are not all current and approved")
     parser_root = rules_root(store.context(state)["rules_lock"])
     validate_plan("P2", state["selected_designs"], parser_root=parser_root)
     validate_plan("P4", state["writing_plan"], parser_root=parser_root, selected_designs=state["selected_designs"])
-    files = artifact_manifest(workspace, expected={"dispatch.md", *(entry["id"] + ".yaml" for entry in state["selected_designs"])})
-    if {name for name in files if name.endswith(".yaml")} != {entry["id"] + ".yaml" for entry in state["selected_designs"]}:
-        raise ExtractError("P6 requires exactly the selected raw YAML collection")
+    files = artifact_manifest(workspace, expected={"dispatch.yaml", *(entry["id"] + ".yaml" for entry in state["selected_designs"])})
+    if expected_index is None:
+        _, checkpoint = store.verify_checkpoint(state)
+        expected_index = checkpoint["files"]["dispatch.yaml"]
+    if files["dispatch.yaml"] != expected_index:
+        raise ExtractError("index differs from the checkpoint or checked candidate")
     for stage in ("P1", "P2", "P3", "P4"):
         approval = state["stages"][stage]["approval"]
         receipt, _ = store.verify_approval(state, approval, directory=workspace)
@@ -409,7 +412,7 @@ def _adjudicated_workspace(store: Store, state: dict, lock: dict, attempt: dict,
     if attempt["stage"] == "P1":
         validate_comparisons(receipt, lock, destination, parser_root=parser_root)
     if attempt["stage"] == "P6" and not {Path(name).stem for name in validation["changed_files"]
-            if name.endswith(".yaml")} <= set(receipt["affected_nodes"]):
+            if is_node_file(name)} <= set(receipt["affected_nodes"]):
         raise ExtractError("P6 adjudication omitted changed nodes from its recheck scope")
     return destination, validation
 
@@ -559,7 +562,7 @@ def accept_result(store: Store, state: dict, lock: dict, attempt: dict, result: 
         if artifact_manifest(original, expected=original_expected) != chosen["files"]:
             raise ExtractError("actually read candidate bytes differ from the invocation")
     original_hashes = artifact_manifest(original, expected=original_expected,
-        additions={"dispatch.md"} if (attempt["stage"], attempt["role"]) == ("P2", "worker") else ())
+        additions={"dispatch.yaml"} if (attempt["stage"], attempt["role"]) == ("P2", "worker") else ())
     receipt = normalize_response(proposal, lock, attempt, original)
     receipt_hash = digest(receipt)
     write_json(directory / "receipt.json", receipt)
@@ -612,7 +615,7 @@ def accept_result(store: Store, state: dict, lock: dict, attempt: dict, result: 
         validation["check"] = check_stage_snapshot(workspace, parser_root=parser_root, stage=attempt["stage"],
             selected_designs=(reviewed_plan if attempt["stage"] == "P2" else attempt["selected_designs"] if attempt["stage"] == "P5" else state["selected_designs"]), node=attempt["node"])
     if attempt["stage"] == "P6":
-        _final_inputs(store, state, workspace)
+        _final_inputs(store, state, workspace, expected_index=validation["artifact_digests"]["dispatch.yaml"])
     graph = validation.get("check", {}).get("design_resolution")
     if complete and attempt["stage"] == "P5":
         validation.update(store.validate_sources(state, attempt, workspace, graph=graph))
@@ -671,7 +674,7 @@ def accept_result(store: Store, state: dict, lock: dict, attempt: dict, result: 
         if base:
             expected_files.update(store.verify_checkpoint(state, base)[1]["files"])
         if selected is not None:
-            expected_files &= {"dispatch.md", *(entry["id"] + ".yaml" for entry in selected)}
+            expected_files &= {"dispatch.yaml", *(entry["id"] + ".yaml" for entry in selected)}
         workspace = maintenance.merge_upstream(store, state, attempt, workspace, destination, selected=selected)
         checked = check_stage_snapshot(workspace, parser_root=parser_root, stage=attempt["stage"], selected_designs=selected)
         validation["merge_check"] = checked
@@ -732,7 +735,7 @@ def _recover_call(store: Store, state: dict, lock: dict, attempt: dict, result: 
         _draft(store, updated, attempt, workspace, files=validation["artifact_digests"])
         if attempt["stage"] == "P6":
             updated["pending_rechecks"] = affected_nodes(updated, [*updated["pending_rechecks"],
-                *(Path(name).stem for name in validation["changed_files"] if name.endswith(".yaml"))])
+                *(Path(name).stem for name in validation["changed_files"] if is_node_file(name))])
     if fresh_context or result.get("session_status") == "retired" or (attempt.get("recovery_handoff") and session_id is None):
         from .prompts import render_operation
         handoff_session(updated, attempt, result, render_operation("recovery", {
@@ -874,7 +877,7 @@ def _interrupted(store: Store, state: dict, lock: dict, attempt: dict,
                 _draft(store, state, attempt, workspace, files=validation["artifact_digests"])
                 if attempt["stage"] == "P6":
                     state["pending_rechecks"] = affected_nodes(state, [*state["pending_rechecks"],
-                        *(Path(name).stem for name in validation["changed_files"] if name.endswith(".yaml"))])
+                        *(Path(name).stem for name in validation["changed_files"] if is_node_file(name))])
         except (ExtractError, OSError) as exc:
             discarded = str(exc)
     _release(state, attempt)

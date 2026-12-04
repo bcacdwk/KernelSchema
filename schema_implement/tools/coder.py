@@ -67,7 +67,7 @@ def regular(path):
     return path.read_bytes()
 
 
-def inventory(path):
+def inventory(path, *, exclude_git=False):
     path = Path(path)
     if path.is_symlink():
         raise Problem('input_changed', f'Symlink source: {path}')
@@ -76,17 +76,22 @@ def inventory(path):
     if not path.is_dir():
         raise Problem('needs_input', f'Missing source: {path}')
     files = {}
-    for p in sorted(path.rglob('*')):
-        if p.is_symlink():
-            raise Problem('needs_input', f'Symlink in source: {p}')
-        if p.is_file():
-            files[p.relative_to(path).as_posix()] = sha(regular(p))
-        elif not p.is_dir():
-            raise Problem('needs_input', f'Non-regular source: {p}')
+    for current, dirs, names in os.walk(path):
+        if exclude_git:
+            dirs[:] = [name for name in dirs if name != '.git']
+            names = [name for name in names if name != '.git']
+        for name in sorted(dirs + names):
+            p = Path(current) / name
+            if p.is_symlink():
+                raise Problem('needs_input', f'Symlink in source: {p}')
+            if p.is_file():
+                files[p.relative_to(path).as_posix()] = sha(regular(p))
+            elif not p.is_dir():
+                raise Problem('needs_input', f'Non-regular source: {p}')
     return files
 
 
-def snapshot(source, dest):
+def snapshot(source, dest, *, exclude_git=False):
     """Copy original bytes once, compare both sides after copying, keep provenance."""
     source, dest = Path(source).absolute(), Path(dest)
     credential_roots = [Path.home() / '.claude', Path.home() / '.atrex', Path.home() / '.codex',
@@ -95,7 +100,7 @@ def snapshot(source, dest):
     if any(actual == p.resolve() or actual.is_relative_to(p.resolve()) or
            (source.is_dir() and p.resolve().is_relative_to(actual)) for p in credential_roots):
         raise Problem('needs_input', 'A material path would expose a CLI/authentication directory')
-    before = inventory(source)
+    before = inventory(source, exclude_git=exclude_git)
     if not before:
         raise Problem('needs_input', f'Empty input: {source}')
     dest.mkdir(parents=True, exist_ok=False)
@@ -104,7 +109,7 @@ def snapshot(source, dest):
         p = dest / name
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(regular(root / name))
-    if inventory(source) != before or inventory(dest) != before:
+    if inventory(source, exclude_git=exclude_git) != before or inventory(dest) != before:
         raise Problem('input_changed', f'Input changed during snapshot: {source}')
     return {'origin': str(source), 'files': before, 'sha256': digest(before)}
 
@@ -230,26 +235,31 @@ def template():
 
 def schema_view(source, target):
     api = template()
-    source = Path(source)
+    source = Path(source).absolute()
     directory = source if source.is_dir() else source.parent
-    notices = []
-    # Validate original repository locators before copying into a detached snapshot.
-    api.validate_directory(directory, notices=notices)
-    resolved = api.resolve_directory(directory)
-    info = snapshot(directory, target)
-    copied = api.resolve_directory(target)
-    if copied.source_hashes != resolved.source_hashes:
-        raise Problem('input_changed', 'Schema changed while fixing effective sources')
-    views = {node: {'effective_document': resolved.effective_document(node),
-                    'effective_yaml': api.effective_yaml(resolved, node),
+    entry = directory / 'dispatch.yaml' if source.is_dir() else source
+    notices, checked = [], {}
+    files = {p.name: sha(regular(p)) for p in api.directory_files(directory).values()}
+    _, resolved = api.validate_resolved_file(entry, notices=notices, source_hashes=checked)
+    names = {key: path.name for key, path in resolved.source_files.items()}
+    names['dispatch'] = 'dispatch.yaml'
+    expected = {names[key]: value for key, value in checked.items()}
+    info = snapshot(directory, target, exclude_git=True)
+    if expected != files:
+        raise Problem('input_changed', f'Schema changed before validation: {directory}')
+    for location in (directory, target):
+        try:
+            actual = {path.name: sha(regular(path)) for path in api.directory_files(location).values()}
+        except (OSError, api.SchemaError) as exc:
+            raise Problem('input_changed', f'Validated Schema files changed at {location}: {exc}') from exc
+        if actual != expected or any(info['files'].get(name) != value for name, value in expected.items()):
+            raise Problem('input_changed', f'Schema differs from the validated inputs: {location}')
+    views = {node: {'effective_yaml': api.effective_yaml(resolved, node),
                     'source_manifest': resolved.source_manifest(node),
                     'origins': resolved.origins_dict(node),
                     'effective_identity': resolved.effective_identity(node)}
              for node in resolved.raw_task}
-    # Decimal values are represented by the exact YAML text, not coerced JSON floats.
-    for v in views.values():
-        del v['effective_document']
-    return info, views, notices
+    return info, views, notices, resolved.raw_task['root']['CONTRACT']['Hardware_specification']
 
 
 def freeze_feedback(source, dest):

@@ -46,11 +46,11 @@
 ## R4 · 已有实现与设计
 
 - **Sota.Kernel · QSA Prefill FIT v3** → `wiki/sota/kernel/qsa-prefill-fit-v3.md`。**会改变的决定**　在 BF16 分页稀疏 GQA 中，预处理先合并一块 query 行的有效 KV 选择，保留逐行成员位。主核共享读取并按位恢复各行的 softmax 域。比较完整算子必须计入预处理与主核两个 launch。**固定来源与状态**　原选定实现 `fc30f74`，沿 [Model.forward][qentry] → [run][qop] → [QSAPreprocessUnion][qpre] / [QSAForward][qmain] 可读。2026-10-21 的 L20D eager 配对复验 `dv_17b5efef6a3b`，4/4 个固定形状、16/16 例通过，atol=3.2e−5、rtol=0.02。**不能推出什么**　结果只覆盖原题拟合索引分布；主机每次推进的 ticket 基数在 Graph replay 下需另行适配。整条路径的配对结果不能拆成预处理单项的收益。[原版说明][qreadme] · [复验范围][qprofile] · [正确性][qvalidate] · [逐次 launch][qlaunch]
-- **Sota.Schema · FP8 scaled grouped GEMM** → `wiki/sota/schema/fp8-scaled-grouped-gemm.md`。**会改变的决定**　Blackwell 的 root（128×128）与 wide（128×256）适用域重叠。N 可被 256 整除只打开宽块的第一道门，还要检查非空组、K 块数和工作量。形状 0 的 N=4096 仍在 CSV 中走 engine 0。engine 2 的整块写回属于 wide 的局部变体，直接启动失败会回 engine 1。**固定来源与状态**　当前 [dispatch.yaml][sdispatch] 的 SHA-256 为 `dc473957e66abdd15c576ef8470639c662bd20aec9a689edd1babdd1203a68e5`，链接 [root v6][sroot]、[wide v3][swide]，与 [sched_policy 源码][sel]、[六组选路条件][sfacts] 及[形状 0 报告][ncsv] 可交叉核对。**不能推出什么**　[current.json][scurrent]（SHA-256 前缀 `98dc209a07803d32`）绑定人工迁移字节，离线检查通过，`skip_hardware=true`、`runner_p6_receipt=false`，独立审阅待绑定。既有采样与该索引均不保证全域正确或 wide 总是更快。
+- **Sota.Schema · FP8 scaled grouped GEMM** → `wiki/sota/schema/fp8-scaled-grouped-gemm.md`。**会改变的决定**　Blackwell 的 root（128×128）与 wide（128×256）适用域重叠。N 可被 256 整除只打开宽块的第一道门，还要检查非空组、K 块数和工作量。形状 0 的 N=4096 仍在 CSV 中走 engine 0。engine 2 的整块写回属于 wide 的局部变体，直接启动失败会回 engine 1。**固定来源与状态**　算子索引 [dispatch.yaml][sdispatch] 登记 [root v6][sroot]、[wide v3][swide]，与 [sched_policy 源码][sel] 及[形状 0 报告][ncsv] 可交叉核对。**不能推出什么**　[current.json][scurrent]（SHA-256 前缀 `98dc209a07803d32`）绑定人工迁移字节，离线检查通过，`skip_hardware=true`、`runner_p6_receipt=false`，独立审阅待绑定。既有采样与该索引均不保证全域正确或 wide 总是更快。
 
 [doc2]: ../../../../schema_docs/2.contract.hardware_specification.md
 [task]: ../../../../schema_workflow/examples/vector_add/task.md
-[vdispatch]: ../../../../schema_workflow/examples/vector_add/schema/dispatch.md
+[vdispatch]: ../../../../schema_workflow/examples/vector_add/schema/dispatch.yaml
 [env]: ../../../../schema_workflow/examples/vector_add/environment.json
 [triton]: ../../../../schema_workflow/examples/vector_add/triton_3_7_1_language.json
 [shapes]: ../../../../schema_workflow/examples/vector_add/eval/shapes.json
@@ -76,5 +76,4 @@
 [sroot]: ../../../../schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/root.yaml
 [swide]: ../../../../schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/wide.yaml
 [sel]: ../../../../kernel_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/candidate/fp8gg_umma.cu
-[sfacts]: ../../../../schema_discussion/dispatch_format_20261203/manual_migration/facts/fp8_scaled_grouped_gemm.md
 [scurrent]: ../../../../schema_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/.extraction/current.json

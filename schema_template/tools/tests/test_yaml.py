@@ -504,3 +504,36 @@ class YamlTests(TaskCase):
         after = yaml_source.loads(yaml_format.format_document(document), 'root')
         self.assertEqual(after.value['META_DATA']['Describe'], 'Copy a scalar')
         self.assertEqual(after.value['CONTRACT']['Hardware_specification']['Feature']['other'], 'Ordinary hardware prose')
+
+    def test_index_layout_preserves_order_merge_aliases_decoded_types_and_scalar_list_shapes(self):
+        text = """coverage: [{details: &sentence 'Keep the period.'}, {details: [*sentence]}]
+designs:
+    root: &root {workload: !!str 123, method: *sentence}
+    child: {<<: *root, workload: 'false'}
+changes:
+    width: {details: [*sentence], type: parameter, baselines: {root: x}}
+"""
+        doc = yaml_source.loads(text.replace('\n', '\r\n'), 'dispatch')
+        encoded = yaml_format.format_document(doc)
+        result = yaml_source.loads(encoded, 'dispatch')
+        self.assertNotIn('\r', encoded)
+        self.assertEqual(yaml_format.format_document(result), encoded)
+        self.assertEqual(result.value, doc.value)
+        self.assertEqual(list(result.value), ['coverage', 'designs', 'changes'])
+        self.assertEqual(list(result.value['designs']['root']), ['workload', 'method'])
+        self.assertEqual(list(result.value['changes']['width']), ['details', 'type', 'baselines'])
+        self.assertEqual(result.value['coverage'], [{'details': 'Keep the period.'}, {'details': ['Keep the period.']}])
+        self.assertEqual(result.value['designs']['root']['workload'], '123')
+        self.assertEqual(result.value['designs']['child']['workload'], 'false')
+        self.assertEqual(list(result.anchors), list(doc.anchors))
+        self.assertEqual([u.alias for u in result.occurrences if u.alias], [u.alias for u in doc.occurrences if u.alias])
+        self.assertIn('<<: *root', encoded)
+
+    def test_index_text_api_checks_expanded_aliases_without_node_prose_cleanup(self):
+        text = "designs: {root: {method: &m '%s', workload: *m}}" % ('a' * 151)
+        doc = yaml_source.loads(text, 'dispatch')
+        errors = text_policy.check_document(doc)
+        self.assertEqual([e.path for e in errors], ['dispatch.designs.root.method', 'dispatch.designs.root.workload'])
+        self.assertEqual(errors, text_policy.check_values(doc.value, 'dispatch', scope='dispatch'))
+        valid = yaml_source.loads(text.replace('a' * 151, 'Use the input.'), 'dispatch')
+        self.assertFalse(text_policy.check_document(valid))

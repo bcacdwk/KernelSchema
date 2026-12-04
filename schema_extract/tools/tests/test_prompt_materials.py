@@ -85,6 +85,10 @@ class PromptMaterialsTests(unittest.TestCase):
         checked = self.check(attempt)
         self.assertTrue(checked['preview_passed'], checked)
         self.assertEqual(checked['check']['selection'], 'awaiting_proposal')
+        self.assertEqual(checked['check']['directory']['registered_nodes'], ['planned', 'root'])
+        self.assertIn('schema_template/dispatch.yaml', self.flow.lock['rules']['files'])
+        rule_materials = {item['path'] for item in attempt['materials']['rules']}
+        self.assertIn(str(rules_root(self.flow.lock) / 'schema_template/dispatch.yaml'), rule_materials)
         self.assertFalse(checked['raw_passed'])
         self.flow.accept(attempt)
         self.flow.step(stage='P2', role='reviewer')

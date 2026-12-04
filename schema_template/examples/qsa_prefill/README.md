@@ -1,6 +1,6 @@
 # QSA prefill
 
-[root.yaml](root.yaml) 收录行块 hash union 预处理与基于 ticket 动态调度的持久稀疏 attention；[dispatch.md](dispatch.md) 说明承担范围与两槽分数环局部变化，[root.png](root.png) 展示代表 worker 的局部事件依赖。
+[root.yaml](root.yaml) 定义行块 hash union 预处理与 ticket 动态调度的持久稀疏 attention。适用范围和两槽分数环见 [dispatch.yaml](dispatch.yaml)，代表 worker 的事件依赖见 [root.png](root.png)。
 
 固定来源为 `KernelSchema@3d64ad35900a0e6a66d6f93da34108fbceba0daf:kernel_wiki/aka-four-problems-20261019/qsa_prefill/aka_solution`，BF16 FIT v3 `fc30f74`。主要入口是 [operator.py](../../../kernel_wiki/aka-four-problems-20261019/qsa_prefill/aka_solution/qwen38_core_qsa_cutedsl/operator.py)、[预处理](../../../kernel_wiki/aka-four-problems-20261019/qsa_prefill/aka_solution/qwen38_core_qsa_cutedsl/qsa_preprocess.py)、[主 kernel](../../../kernel_wiki/aka-four-problems-20261019/qsa_prefill/aka_solution/qwen38_core_qsa_cutedsl/qsa_kernel.py) 和 [reference.py](../../../kernel_wiki/aka-four-problems-20261019/qsa_prefill/reference.py)。
 

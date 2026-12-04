@@ -65,10 +65,10 @@ def schema_files(chain=False):
             node["DESIGN"] = {region: {"from": provider} for region in root["DESIGN"]}
             nodes[name] = node
     files = [{"path": name + ".yaml", "content": yaml.safe_dump(node, sort_keys=False)} for name, node in nodes.items()]
-    dispatch = "# Pair addition\n\n## 范围\n\n合成协议任务，所有标量对；重叠时选择 root\n\n## 完整设计\n\n"
-    dispatch += "| 设计 | 具体机制与保留理由 | 关系 |\n| --- | --- | --- |\n"
-    dispatch += "".join(f"| [{name}]({name}.yaml) | 标量加法 | 完整共享设计 |\n" for name in nodes)
-    return files + [{"path": "dispatch.md", "content": dispatch}]
+    index = {"designs": {name: {"method": "Sum both operands with one worker",
+                                "workload": "All legal FP32 scalar pairs"} for name in nodes}}
+    return files + [{"path": "dispatch.yaml", "content": yaml.safe_dump(index, sort_keys=False)}]
+
 
 
 class DesignTests(unittest.TestCase):
@@ -130,6 +130,37 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(json.loads((out / "drafts/01.json").read_text())["structured_output"]["files"], ["../escape.yaml"])
         self.assertIn("../escape.yaml", self.prompts[1])
         self.assertIn("HOST DIAGNOSTIC", self.prompts[1])
+
+    def test_single_root_when_retains_an_uncovered_domain(self):
+        import yaml
+        self.task.write_text("Design the x >= 0 case for scalar FP32 addition. Record the uncovered x < 0 case.")
+        files = schema_files()
+        node = yaml.safe_load(files[0]["content"])
+        node["META_DATA"]["Dispatch"] = {"when": "x >= 0"}
+        files[0]["content"] = yaml.safe_dump(node, sort_keys=False)
+        files[1]["content"] = ("designs:\n  root:\n    method: Direct scalar addition\n"
+                               "    workload: Nonnegative first operand\ncoverage:\n"
+                               "  - details: Negative first operands have no applicable design\n")
+        code, out, result = self.run_design([{"files": files, "notes": "Task limits this delivery to x >= 0", "missing": []}])
+        self.assertEqual(code, 0, (out / "notes.md").read_text())
+        from schema_template.tools.schema import validate_resolved_file
+        _, checked = validate_resolved_file(out / result["schema"] / "dispatch.yaml")
+        self.assertEqual(checked.raw_task["root"]["META_DATA"]["Dispatch"], {"when": "x >= 0"})
+
+    def test_index_changed_between_selection_and_reference_copy_is_rejected(self):
+        source = self.base / "neighbor"
+        source.mkdir()
+        for item in schema_files():
+            (source / item["path"]).write_text(item["content"])
+        run = SimpleNamespace(inputs=r.Inputs(self.base), args=SimpleNamespace(reference=[source / "root.yaml"]), notes=[])
+        with patch.object(r, "CHECKOUT", self.base):
+            found = r.discover(run)
+        original = Path(found[0]["dispatch"]).read_bytes()
+        (source / "dispatch.yaml").write_bytes(original.replace(b"Sum both", b"Add both"))
+        with self.assertRaises(r.Failure) as caught:
+            run.inputs.schema(source, "selected")
+        self.assertEqual(caught.exception.reason, "input_changed")
+        self.assertEqual(Path(found[0]["dispatch"]).read_bytes(), original)
 
     def test_no_actual_doc_read_cannot_be_accepted(self):
         code, out, result = self.run_design([{"files": schema_files(), "notes": "unread", "missing": []}], reads=False)
@@ -193,7 +224,7 @@ class DesignTests(unittest.TestCase):
         written = {"files": schema_files(), "notes": "Borrowed scheduling with local math", "missing": []}
         out = self.base / "selected"
         def discovered(run):
-            self.selection_description = str(run.inputs.file(source / "dispatch.md"))
+            self.selection_description = str(run.inputs.file(source / "dispatch.yaml"))
             return [{"id": str(source), "description": self.selection_description, "dispatch": self.selection_description}]
         with patch.object(r, "native_call", self.fake([selected, written])), patch.object(r, "discover", side_effect=discovered), redirect_stdout(StringIO()), redirect_stderr(StringIO()):
             code = r.main(["--task", str(self.task), "--out", str(out), "--max-calls", "3"])

@@ -2,10 +2,10 @@ META_DATA:
   Name: fp8_scaled_grouped_gemm
   Describe: Grouped GEMM of m_indptr-segmented fp8_e4m3 activation rows, dequantized by stored fp32 scales, with per-group fp8_e4m3 weights into bf16 out
   Source: KernelSchema@24d2b3d3ca9d4907c4e7efd9607cf78cfb1a52b2:kernel_wiki/aka-cuda-operators-20261030/operators/gemm/grouped/fp8_scaled_grouped_gemm/candidate/solution.py::Model.forward
-  Version: 5
+  Version: 6
   Dispatch:
     when: >-
-      The shared Contract shape domain with a positive host-supplied sm count, valid tensor maps and 232448 bytes of opt-in dynamic shared memory per worker. Cached launches require unchanged tensor storage and metadata while an identity entry is reused. This structural range overlaps wide; it is not a full-domain numerical or residency guarantee. The source selector and evidence limits are recorded in dispatch.md
+      The shared Contract shape domain with a positive host-supplied sm count, valid tensor maps and 232448 bytes of opt-in dynamic shared memory per worker. Cached launches require unchanged tensor storage and metadata while an identity entry is reused. This structural range overlaps wide; it is not a full-domain numerical or residency guarantee. The source selector and evidence limits are recorded in dispatch.yaml
 CONTRACT:
   Algorithm_requirement:
     Constant: {scale_block: {value: 128, meaning: Elements along k (and n for b) sharing one scale}}
@@ -320,7 +320,7 @@ REALIZATION:
       Reason: The producer's first three stage waits and the issuer's first two accumulator waits have no predecessor arrival, and the 128-arrival count is what makes signal:acc_free cover every epilogue thread
     - Item: DESIGN.Tile_pipeline::MAIN
       Choice: 256 threads per worker and 232448 bytes of opt-in dynamic shared memory laid out as the operand rings, staging, the 2 KiB scale ring and a 1 KiB tail for the barriers, the tensor-memory base and sched_table
-      Reason: Idle lanes still join preparation and exit; the tail uses 68+8*(group_count+1) bytes, at most 588. This launch needs resource support; the sampled one-CTA residency is recorded in dispatch.md
+      Reason: Idle lanes still join preparation and exit; the tail uses 68+8*(group_count+1) bytes, at most 588. This launch needs resource support; the sampled one-CTA residency is recorded in dispatch.yaml
     - Item: DESIGN.Tile_pipeline::MAIN.Storage.drain_regs
       Choice: Within one CTA, blk(n,u) denotes worktile t block 2*j+u for u=0,1; drain(n,c) holds 32 columns with c=4*u+floor(i/32). Keep scales, row_acc and both drain batches thread-local through their consumers
       Reason: These capacities include replicated prefetch values but do not prove compiler register allocation, peak liveness or absence of spills; the fixed source provides no such whole-domain guarantee

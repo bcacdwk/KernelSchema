@@ -28,6 +28,15 @@ def selection(*nodes):
     return [{"id": node, "instance": "kernel.py::copy(instance=" + node + ")"} for node in nodes]
 
 
+def write_scalar_index(directory, nodes, *, selector=None):
+    rows = ["designs:"]
+    for node in nodes:
+        rows.extend([f"  {node}:", f"    method: Copy the scalar with {node}", "    workload: One scalar input"])
+    if selector:
+        rows += ["code_selects:", "  - details: " + selector]
+    (directory / "dispatch.yaml").write_text("\n".join(rows) + "\n")
+
+
 class ArtifactTransactions(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -47,19 +56,11 @@ class ArtifactTransactions(unittest.TestCase):
         nodes = nodes or {"root": self.base}
         for node, value in nodes.items():
             write_yaml(directory / (node + ".yaml"), value, parser_root=REPO)
-        self.index(directory, set(nodes) | set(planned), planned=planned)
+        write_scalar_index(directory, sorted(set(nodes) | set(planned)))
         normalized = schema_for(REPO).normalize_directory(directory, skip_hardware=True)
         for node, text in normalized.candidates.items():
             (directory / (node + ".yaml")).write_text(text)
         return directory
-
-    def index(self, directory, nodes, *, planned=()):
-        rows = ["# 标量复制", "", "## 范围", "", "合成验证材料", "", "## 完整设计", "",
-                "| 设计 | 具体机制与保留理由 | 关系 |", "| --- | --- | --- |"]
-        for node in sorted(nodes, key=lambda node: (node != "root", node)):
-            label = f"`{node}.yaml`（仅计划）" if node in planned else f"[{node}]({node}.yaml)"
-            rows.append(f"| {label} | 合成完整方案，用于行为检查 | 明确登记 |")
-        (directory / "dispatch.md").write_text("\n".join(rows) + "\n")
 
     def branch(self, node):
         value = deepcopy(self.base)
@@ -76,6 +77,8 @@ class ArtifactTransactions(unittest.TestCase):
         selected = selection("root", "tile", "split")
         signature = validate_plan("P2", selected, parser_root=REPO)
         self.assertEqual(signature, validate_plan("P2", list(reversed(selected)), parser_root=REPO))
+        with self.assertRaisesRegex(ExtractError, "reserved"):
+            validate_plan("P2", selection("root", "dispatch"), parser_root=REPO)
         plan = [{"id": "tile", "wait_for": []}, {"id": "split", "wait_for": ["root", "tile"]}]
         validate_plan("P4", plan, parser_root=REPO, selected_designs=selected)
         validate_plan("P4", [], parser_root=REPO, selected_designs=selection("root"))
@@ -324,9 +327,9 @@ class ArtifactTransactions(unittest.TestCase):
                     shutil.copyfile(before / "root.yaml", external)
                     os.link(external, candidate / "root.yaml")
                 elif kind == "protected":
-                    (candidate / "dispatch.md").write_text("unpermitted content")
+                    (candidate / "dispatch.yaml").write_text("unpermitted content")
                 else:
-                    (candidate / "dispatch.md").unlink()
+                    (candidate / "dispatch.yaml").unlink()
                 try:
                     read_bytes = Path.read_bytes
                     def guarded_read(path):
@@ -373,12 +376,12 @@ class ArtifactTransactions(unittest.TestCase):
         self.assertEqual(design_context(state, attempt, directory, parser_root=REPO)["provider_reopen_targets"], {})
         final = check_stage_snapshot(directory, parser_root=REPO, stage="P6", selected_designs=selected)
         self.assertNotEqual(final["exit_code"], 0)
-        self.index(directory, {item["id"] for item in selected})
+        write_scalar_index(directory, sorted(item["id"] for item in selected))
         final = check_stage_snapshot(directory, parser_root=REPO, stage="P6", selected_designs=selected)
         self.assertNotEqual(final["exit_code"], 0)
         (directory / "future.yaml").unlink()
         selected = selected[:-1]
-        self.index(directory, {item["id"] for item in selected})
+        write_scalar_index(directory, sorted(item["id"] for item in selected))
         self.assertEqual(check_stage_snapshot(directory, parser_root=REPO, stage="P6", selected_designs=selected)["exit_code"], 0)
         helper = load_yaml(directory, "helper.yaml", parser_root=REPO)
         helper["DESIGN"]["Work_schedule"] = {"from": "consumer"}
@@ -461,24 +464,75 @@ class ArtifactTransactions(unittest.TestCase):
         for stage in ("P2", "P3", "P4"):
             checked = check_stage_snapshot(directory, parser_root=REPO, stage=stage, selected_designs=selected)
             self.assertEqual(checked["exit_code"], 0, checked)
-        self.index(directory, {"root", "future"})
+        write_scalar_index(directory, ["root", "unselected"])
         with self.assertRaises(ExtractError):
             validate_index(directory, selected, parser_root=REPO)
         (directory / "future.yaml").write_text("placeholder: forbidden\n")
         with self.assertRaises(ExtractError):
             validate_index(directory, selection("root"), parser_root=REPO)
 
+    def test_new_final_directory_requires_the_canonical_index_and_accepts_real_node_suffixes(self):
+        directory = self.task("delivery")
+        selected = selection("root")
+        (directory / "root.yaml").rename(directory / "root.yml")
+        self.assertEqual(check_stage_snapshot(directory, parser_root=REPO, stage="P6", selected_designs=selected)["exit_code"], 0)
+        index = directory / "dispatch.yaml"
+        for old in ("dispatch.md", "dispatch.yml"):
+            index.rename(directory / old)
+            self.assertNotEqual(check_stage_snapshot(directory, parser_root=REPO, stage="P6",
+                                                    selected_designs=selected)["exit_code"], 0)
+            (directory / old).rename(index)
+
+    def test_index_candidate_preserves_rule_alias_and_final_bytes(self):
+        before = self.task("initial")
+        raw = self.copy(before, "p4-original")
+        (raw / "dispatch.yaml").write_text(
+            "designs: {root: {method: Copy one scalar., workload: One scalar per call}}\n"
+            "code_selects: [{details: &route Nonzero inputs return x}]\n"
+            "coverage: [{details: [*route, The remaining case returns zero]}]\n")
+        original = manifest(raw)
+        landed = self.directory / "p4-canonical"
+        accepted = normalize_candidate(before, raw, landed, STARTER, stage="P4", role="worker", decision="complete",
+                                       selected_designs=selection("root"))
+        final = check_stage_snapshot(landed, parser_root=REPO, stage="P6", selected_designs=selection("root"))
+        self.assertEqual(final["exit_code"], 0, final)
+        text = (landed / "dispatch.yaml").read_text()
+        for value in ("Nonzero inputs return x", "&route", "*route", "Copy one scalar."):
+            self.assertIn(value, text)
+        self.assertEqual(manifest(raw), original)
+        self.assertEqual(final["directory"]["index_sha256"], accepted["artifact_digests"]["dispatch.yaml"])
+        self.assertEqual(accepted["artifact_digests"]["root.yaml"], manifest(before)["root.yaml"])
+        self.assertNotEqual(original["dispatch.yaml"], accepted["artifact_digests"]["dispatch.yaml"])
+
+    def test_p5_reports_provisional_branch_object_for_strict_final_repair(self):
+        selected = selection("root", "branch")
+        directory = self.task("renamed", {"root": self.base, "branch": self.branch("branch")})
+        path = directory / "dispatch.yaml"
+        draft = path.read_text() + ("changes:\n  assignment:\n    type: local\n    baselines:\n"
+                                         "      branch: DESIGN.Work_schedule::UNWRITTEN\n"
+                                         "    details: Vary the worker assignment for this copy\n")
+        path.write_text(draft)
+        check = check_stage_snapshot(directory, parser_root=REPO, stage="P5", selected_designs=selected, node="branch")
+        self.assertEqual(check["exit_code"], 0, check)
+        self.assertIn("UNWRITTEN", " ".join(check["directory"]["pending_object_checks"]))
+        check = check_stage_snapshot(directory, parser_root=REPO, stage="P6", selected_designs=selected)
+        self.assertEqual(check["exit_code"], 1, check)
+        self.assertIn("UNWRITTEN", " ".join(check["diagnostics"]))
+        path.write_text(draft.replace("UNWRITTEN", "MAIN.Mapping.Worker_count"))
+        check = check_stage_snapshot(directory, parser_root=REPO, stage="P6", selected_designs=selected)
+        self.assertEqual(check["exit_code"], 0, check)
+
     def test_p6_retained_scope_covers_unchanged_artifacts(self):
         before = self.task("before", {"root": self.base, "branch": self.branch("branch")})
         after = self.copy(before, "after")
-        scope = [{"path": "dispatch.md", "fields": ["*"]},
+        scope = [{"path": "dispatch.yaml", "fields": ["*"]},
                  {"path": "branch.yaml", "fields": ["DESIGN.Math_reshape"]}]
         reviewed = validate_artifacts("P6", "reviewer", before, after, STARTER, revision_scope=scope)
         self.assertEqual(reviewed["changed_files"], [])
-        with (after / "dispatch.md").open("a") as stream:
+        with (after / "dispatch.yaml").open("a") as stream:
             stream.write("\nAn updated directory note.\n")
         changed = validate_artifacts("P6", "worker", before, after, STARTER, revision_scope=scope)
-        self.assertEqual(changed["changed_files"], ["dispatch.md"])
+        self.assertEqual(changed["changed_files"], ["dispatch.yaml"])
         with self.assertRaisesRegex(ExtractError, "outside stage scope"):
             validate_artifacts("P6", "reviewer", before, after, STARTER, revision_scope=scope)
         for denied in ({"path": "missing.yaml", "fields": ["DESIGN"]},

@@ -95,7 +95,7 @@ class WritingMaterialTests(unittest.TestCase):
                 method = run.inputs.root / f"{mode.upper()}_SCHEMA.md"
                 self.assertTrue((method.parent / "schema_template/starter.yaml").is_file())
                 example_source = runner.CHECKOUT / "schema_template/examples/qsa_prefill"
-                for name in ("README.md", "root.yaml", "dispatch.md"):
+                for name in ("README.md", "root.yaml", "dispatch.yaml"):
                     record = run.inputs.records[str(example_source / name)]
                     fixed = run.out / record["snapshot"]
                     self.assertEqual(fixed.read_bytes(), (example_source / name).read_bytes())

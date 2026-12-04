@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import rules, text_policy, yaml_source
-from .design_resolution import (RegionOrigin, ResolvedTask, effective_yaml, read_directory,
+from .design_resolution import (RegionOrigin, ResolvedTask, directory_files, effective_yaml, read_directory,
                                 resolve_directory, resolve_documents, task_files)
 from .diagnostics import format_diagnostics
 from .errors import SchemaError, ToolError, bounded
@@ -22,7 +22,7 @@ def normalize_directory(directory: str | Path, *, skip_hardware: bool = False) -
     Call ``validate_documents`` on the resulting documents to check that snapshot;
     filesystem checks remain separate. Existing ``validate_*`` APIs stay strict.
     """
-    files = task_files(Path(directory).expanduser().resolve())
+    files = directory_files(Path(directory).expanduser().resolve())
     documents = {}
     for name, path in files.items():
         try:
@@ -48,26 +48,17 @@ def _text_diagnostics(files, documents, notices, skip_hardware):
     return [item for item in diagnostics if item.severity != "warning"]
 
 
-def validate_dispatch(files: dict[str, Path]) -> None:
-    """Read the task index once; never interpret its prose as YAML changes."""
-    directory = files["root"].parent
-    path = directory / "dispatch.md"
-    try:
-        content = path.read_text(encoding="utf-8")
-    except FileNotFoundError as error:
-        raise SchemaError(f"{path}: required task index is missing") from error
-    except UnicodeError as error:
-        raise SchemaError(f"{path}: expected UTF-8 Markdown") from error
-    except OSError as error:
-        raise ToolError(f"{path}: cannot read task index: {error}") from error
-    errors = dispatch.validate(content, files)
+def validate_dispatch(document, selected, effective=None):
+    """Check the selected design IDs and the objects defined in available nodes."""
+    errors = dispatch.validate(document, selected, effective)
     if errors:
-        raise SchemaError("\n".join(f"{directory / item.path}: {item.message}" for item in errors))
+        raise SchemaError(format_diagnostics(errors, {document.name: document.path}, {document.name: document}))
 
 
 def validate_local_repositories(files: dict[str, Path], documents: dict, *, skip_hardware=False) -> None:
     """Check locators against identifiable local revisions without reloading YAML."""
-    errors = values.local_repository_errors(files, documents, skip_hardware=skip_hardware)
+    nodes = {name: path for name, path in files.items() if name != "dispatch"}
+    errors = values.local_repository_errors(nodes, documents, skip_hardware=skip_hardware)
     if errors:
         raise SchemaError(format_diagnostics(errors, files, documents))
 
@@ -81,10 +72,15 @@ def validate_documents(files: dict, documents: dict, *, notices: list[str] | Non
     No implicit recovery or normalization occurs. Opt-in callers can first use
     ``normalize_documents`` and label those candidates as previews. The CLI uses
     actual reread documents after writing. Text budgets count raw definitions
-    once; dispatch and local repositories are separate file checks.
+    once. A supplied index is checked against effective nodes. File APIs also
+    check locally available node repository paths.
     """
     if files.keys() != documents.keys():
         raise ToolError("source files and parsed documents must name the same snapshot nodes")
+    index = documents.get("dispatch")
+    if index is not None:
+        files = {name: path for name, path in files.items() if name != "dispatch"}
+        documents = {name: documents[name] for name in files}
     _hardware_notice(notices, skip_hardware)
     task = {name: document.value for name, document in documents.items()}
     errors = rules.validate_structure(task, skip_hardware=skip_hardware, allow_from=True)
@@ -103,19 +99,26 @@ def validate_documents(files: dict, documents: dict, *, notices: list[str] | Non
                 format_diagnostics(errors, files, documents, resolved=resolved)]
     if any(messages):
         raise SchemaError("\n\n".join(message for message in messages if message))
+    if index is not None:
+        errors = dispatch.validate(index, files, resolved.effective_task)
+        if errors:
+            raise SchemaError(format_diagnostics(errors, {"dispatch": index.path}, {"dispatch": index}))
     if source_hashes is not None:
         source_hashes.clear()
         source_hashes.update(resolved.source_hashes)
+        if index is not None:
+            source_hashes["dispatch"] = index.source_sha256
     return resolved
 
 
 def _validate_resolved_directory(directory: Path, *, notices=None, source_hashes=None,
                                  skip_hardware=False) -> ResolvedTask:
-    files, documents = read_directory(directory)
-    resolved = validate_documents(files, documents, notices=notices, source_hashes=source_hashes,
-                                  skip_hardware=skip_hardware)
+    files, documents = read_directory(directory, include_dispatch=True)
+    resolved = validate_documents(files, documents, notices=notices, skip_hardware=skip_hardware)
     validate_local_repositories(files, documents, skip_hardware=skip_hardware)
-    validate_dispatch(files)
+    if source_hashes is not None:
+        source_hashes.clear()
+        source_hashes.update((name, doc.source_sha256) for name, doc in documents.items())
     return resolved
 
 
@@ -155,6 +158,8 @@ def validate_standalone_file(filename: str | Path, *, notices: list[str] | None 
     entry = Path(filename).expanduser().absolute()
     if entry.suffix not in {".yaml", ".yml"} or not entry.is_file():
         raise ToolError(f"{entry}: pass one existing standalone .yaml or .yml file")
+    if entry.stem == "dispatch":
+        raise ToolError(f"{entry}: standalone requires an actual design node, such as root.yaml")
     label = entry.stem
     try:
         document = yaml_source.load(entry, label)
@@ -174,6 +179,8 @@ def validate_standalone_file(filename: str | Path, *, notices: list[str] | None 
         raise SchemaError(format_diagnostics(text_errors + errors, files, documents))
     validate_local_repositories(files, documents, skip_hardware=skip_hardware)
     identity = original["META_DATA"].get("Dispatch", {}).get("id", "root")
+    if identity == "dispatch":
+        raise SchemaError(f"{entry}: META_DATA.Dispatch.id dispatch is reserved for the task index")
     if source_hashes is not None:
         source_hashes.clear()
         source_hashes[identity] = document.source_sha256

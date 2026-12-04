@@ -123,7 +123,7 @@ def test_three_starts_complete_and_do_not_replay(setup,start,capsys):
     assert capsys.readouterr().out.splitlines()==[str(base/'run/result.json')]*2
 
 
-@pytest.mark.parametrize('changed', ['environment.json', 'neighbor/dispatch.md'])
+@pytest.mark.parametrize('changed', ['environment.json', 'neighbor/dispatch.yaml'])
 @pytest.mark.parametrize('neighbor_entry', ['neighbor', 'neighbor/root.yaml'])
 def test_references_reach_design_and_only_materials_reach_implement(setup, monkeypatch, changed, neighbor_entry):
     base,plan,launch=setup
@@ -132,7 +132,7 @@ def test_references_reach_design_and_only_materials_reach_implement(setup, monke
     neighbor=base/'neighbor'
     neighbor.mkdir()
     (neighbor/'root.yaml').write_text('reference schema')
-    (neighbor/'dispatch.md').write_text('reference dispatch')
+    (neighbor/'dispatch.yaml').write_text('reference dispatch')
     monkeypatch.chdir(base)
     code,_=launch([{'module':'design'},I(),O()],start='task',
                   extra=['--reference','environment.json','--reference',neighbor_entry])
@@ -143,7 +143,8 @@ def test_references_reach_design_and_only_materials_reach_implement(setup, monke
     assert [args[index+1] for index,key in enumerate(args) if key=='--reference']==expected
     implement_args=events[1]['argv']
     assert [implement_args[index+1] for index,key in enumerate(implement_args) if key=='--reference']==[str(reference)]
-    assert '--feedback' not in implement_args and '--reference' not in events[2]['argv']
+    assert implement_args[implement_args.index('--feedback')+1] == str(base/'run/design/notes.md')
+    assert '--reference' not in events[2]['argv']
     state=w.read(base/'run/state.json')
     assert state['config']['reference']==expected
     assert str(reference) in state['inputs'] and str(neighbor) in state['inputs']
@@ -163,6 +164,42 @@ def test_reference_requires_the_design_start(setup,start):
         launch([],start=start,extra=['--reference',str(base/'feedback.json')])
     assert error.value.code==2
     assert not (base/'run').exists()
+
+
+@pytest.mark.parametrize('indexes', [('dispatch.md',), ('dispatch.yml',), ('dispatch.yaml', 'dispatch.md')])
+def test_legacy_or_ambiguous_reference_cannot_be_passed_as_ordinary_material(setup, indexes):
+    base, _, launch = setup
+    neighbor = base/'neighbor'
+    neighbor.mkdir()
+    for name in ('root.yml', *indexes):
+        (neighbor/name).write_text('ambiguous reference fixture')
+    with pytest.raises(SystemExit) as rejected:
+        launch([], start='task', extra=['--reference', str(neighbor/'root.yml')])
+    assert rejected.value.code == 2 and not (base/'run').exists()
+
+
+def test_missing_sibling_cannot_stand_in_for_a_schema_reference(setup):
+    base, _, launch = setup
+    neighbor = base/'schema'
+    (neighbor/'dispatch.yaml').write_text('fixture index')
+    with pytest.raises(SystemExit) as rejected:
+        launch([], start='task', extra=['--reference', str(neighbor/'absent.yml')])
+    assert rejected.value.code == 2 and not (base/'run').exists()
+
+
+def test_resume_detects_a_changed_reference_boundary_even_with_same_file_bytes(setup):
+    base, plan, launch = setup
+    material = base/'ordinary'
+    material.mkdir()
+    reference = material/'facts.json'
+    reference.write_text('{"fact":"fixture"}')
+    assert launch([{'module':'design'}, I(), O()], start='task', extra=['--reference', str(reference)])[0] == 0
+    before = w.read(plan)
+    for name in ('root.yml', 'dispatch.yaml'):
+        (material/name).write_text('new sibling')
+    assert w.main(['--resume', str(base/'run')]) == 1
+    assert w.read(base/'run/result.json')['stop_reason'] == 'input_changed'
+    assert w.read(plan) == before
 
 
 def test_resume_cannot_replace_references(setup):
@@ -252,10 +289,10 @@ def test_fixed_materials_reach_each_new_version_without_readding_on_repair(setup
     neighbor=base/'neighbor'
     neighbor.mkdir()
     (neighbor/'root.yml').write_text('Schema reference')
-    (neighbor/'dispatch.md').write_text('reference boundary')
+    (neighbor/'dispatch.yaml').write_text('reference boundary')
     code,_=launch([{'module':'design'},I(),O(decision='repair',required=True),I(calls=2),
                    O(decision='revise'),I(),O()],start='task',
-                  extra=['--reference',str(reference),'--reference',str(neighbor/'dispatch.md')])
+                  extra=['--reference',str(reference),'--reference',str(neighbor/'dispatch.yaml')])
     assert code==0
     attempts=[event['argv'] for event in w.read(plan)['events'] if event['module']=='implement']
     for args in (attempts[0],attempts[2]):
@@ -499,3 +536,295 @@ def test_recover_committed_child_without_relaunch_or_double_count(setup):
     events=w.read(plan)['events']
     assert events[:len(before)]==before and len(events)==len(before)+1
     assert w.read(base/'run/state.json')['versions'][0]['implementation']['calls_used']==1
+
+
+def publish_scalar_neighbor(tmp_path, repo, nodes):
+    """Publish a real, P6-approved Extract delivery using its offline worker/reviewer."""
+    from schema_extract.tools.inputs import SourceTree
+    from schema_extract.tools.runner import DEFAULT_CONFIG, run
+    from schema_extract.tools.snapshots import freeze_inputs
+    from schema_extract.tools.store import Store
+    from schema_extract.tools.tests.test_stage_flow import FixtureBackend
+
+    copy = {'path': 'kernel.py', 'symbol': 'copy'}
+    bindings = {'format': 'schema_extract.source.v2', 'id': 'scalar_copy', 'directory': '.',
+                'entrypoint': copy, 'host': copy, 'input': copy, 'io': [copy], 'acceptance': [copy],
+                'scope': [copy], 'reference': {'path': 'kernel.py', 'symbol': 'reference'}}
+    tree = SourceTree(repo)
+    tree.commit = tree.git('rev-parse', 'HEAD').decode().strip()
+    store = Store(tmp_path/'extract')
+    store.initialize()
+    lock = freeze_inputs(store.root, tree, bindings, ['kernel.py'], {**DEFAULT_CONFIG, 'agent_binary': '/usr/bin/true'})
+    neighbor = tmp_path/'reviewed-scalar'
+    state = store.create(lock, neighbor)
+    class ScalarBackend(FixtureBackend):
+        def index(self, workspace, *, final=False):
+            from schema_extract.tools.tests.test_artifact_transactions import write_scalar_index
+            rule = 'Negative inputs take the alternate copy and all remaining inputs return directly'
+            write_scalar_index(workspace, nodes, selector=rule if final else None)
+
+        def write(self, attempt):
+            if attempt['stage'] in ('P2', 'P4'):
+                import yaml
+                from schema_extract.tools.common import source_root
+                page = self.rules/'schema_template/dispatch.yaml'
+                body = (source_root(self.lock)/'kernel.py').read_bytes()
+                assert hashlib.sha256(body).hexdigest() == self.lock['source']['files']['kernel.py']
+                assert b'alternate(x) if x < 0 else x' in body
+                assert set(yaml.safe_load(page.read_bytes())['designs']['root']) == {'method', 'workload'}
+                assert hashlib.sha256(page.read_bytes()).hexdigest() == self.lock['rules']['files']['schema_template/dispatch.yaml']
+            super().write(attempt)
+
+    backend = ScalarBackend(lock, [{'id': node, 'instance': 'kernel.py::' + ('copy' if node == 'root' else node)}
+                                   for node in nodes], [{'id': node, 'wait_for': []} for node in nodes[1:]])
+    backend.missing_selector = True
+    state = run(store, state['run_id'], transport=backend)
+    assert state['published'], state.get('reason')
+    roles = [call['role'] for call in backend.calls if call['stage'] == 'P6']
+    assert roles == ['reviewer', 'worker', 'reviewer']
+    proof = w.read(neighbor/'.extraction/receipt.json')
+    assert set(proof['files']) == {'dispatch.yaml', *(node+'.yaml' for node in nodes)}
+    assert proof['files']['dispatch.yaml'] == hashlib.sha256((neighbor/'dispatch.yaml').read_bytes()).hexdigest()
+    return neighbor, proof
+
+
+def scalar_model_subprocess():
+    """Offline claude replacement. Read material only from the scopes passed by each real CLI."""
+    import yaml
+    prompt = sys.stdin.read()
+    out = Path.cwd()
+    scopes = [Path(sys.argv[i+1]) for i, arg in enumerate(sys.argv) if arg == '--add-dir']
+    reply_fields = json.loads(sys.argv[sys.argv.index('--json-schema')+1])['properties']
+    reads = []
+
+    def read(path):
+        assert any(path.is_relative_to(scope) for scope in scopes), (path, scopes)
+        value = path.read_text()
+        assert value.strip()
+        reads.append(path)
+        tool_id = str(len(reads))
+        print(json.dumps({'type': 'assistant', 'message': {'content': [
+            {'type': 'tool_use', 'name': 'Read', 'input': {'file_path': str(path)}, 'id': tool_id}]}}))
+        print(json.dumps({'type': 'user', 'message': {'content': [
+            {'type': 'tool_result', 'tool_use_id': tool_id, 'content': value[:100]}]}}))
+        return value
+
+    def check_index(path):
+        body = read(path)
+        parsed = yaml.safe_load(body)
+        fact = parsed['code_selects'][0]
+        assert fact == {'details': 'Negative inputs take the alternate copy and all remaining inputs return directly'}
+        return parsed, hashlib.sha256(body.encode()).hexdigest()
+
+    if 'entry_point' in reply_fields:
+        assert sys.argv[sys.argv.index('--tools')+1] == 'Read,Glob,Grep'
+        index, checksum = check_index(out/'inputs/schema/dispatch.yaml')
+        template = read(out/'inputs/rules/schema_template__dispatch.yaml/dispatch.yaml')
+        assert 'One worker copies' in template
+        effective = json.loads(read(out/'inputs/effective.json'))['nodes']
+        root = yaml.safe_load(read(out/'inputs/schema/root.yml'))
+        assert root['CONTRACT']['Hardware_specification']['Device'] == 'Scalar fixture device'
+        assert 'One worker produces' in effective['root']['effective_yaml']
+        if 'alternate' in index['designs']:
+            raw = yaml.safe_load(read(out/'inputs/schema/alternate.yml'))
+            assert raw['DESIGN']['Math_reshape'] == {'from': 'root'}
+            assert effective['alternate']['origins']['Math_reshape']['provider'] == 'root'
+            assert set(effective['alternate']['source_manifest']) == {'root.yml', 'alternate.yml'}
+        assert index['changes']['second_copy']['baselines'].keys() == index['designs'].keys()
+        note = read(next((out/'inputs/feedback').rglob('notes.md')))
+        assert ('not selected' if 'v001' in out.parts else 'Received index') in note
+        assert all(str(p) in prompt for p in [out/'inputs/schema/dispatch.yaml', out/'inputs/effective.json'])
+        code = ('class Model:\n    def forward(self, x):\n'
+                '        return x.clone() if x < 0 else x\n')
+        answer = {'files': [{'path': 'model.py', 'content': code}], 'entry_point': 'model.py',
+                  'notes': 'Negative values take alternate. Optional second copy not selected. Index ' + checksum, 'gaps': []}
+        for guide in (out/'inputs/reference').rglob('ABI.md'):
+            answer['notes'] += ' Read ' + read(guide).strip() + ' ' + hashlib.sha256(read(guide.parent/'kernel.py').encode()).hexdigest()
+    else:
+        inputs = out/'input'
+        manifest = json.loads(read(inputs/'manifest.json'))
+        rows = manifest['files']
+        bindings = manifest['bindings']
+        if 'references' in reply_fields:
+            selected = [item for item in bindings['discovered_references'] if item['title'] == 'reviewed-scalar']
+            checksums = [check_index(Path(item['dispatch']))[1] for item in selected]
+            answer = {'references': [{'id': item['id'], 'purpose': 'Compare the negative-input alternate copy'}
+                                     for item in selected], 'notes': 'Read reviewed scalar index ' + ' '.join(checksums)}
+        else:
+            read(inputs/'schema_docs/3.design.math_reshape.md')
+            template = read(inputs/'schema_template/dispatch.yaml')
+            assert 'One worker copies' in template and template in prompt
+            key = 'schema' if 'decision' in reply_fields else 'reference_1'
+            fixed = out/bindings[key]['snapshot']
+            index, checksum = check_index(fixed/'dispatch.yaml')
+            assert (fixed/'dispatch.yaml').read_text() in prompt
+            if key == 'schema':
+                if 'alternate' in index['designs']:
+                    assert 'from: root' in read(fixed/'alternate.yml')
+                    assert bindings[key]['nodes']['alternate']['origins']['Math_reshape']['provider'] == 'root'
+                feedback = next(json.loads(read(out/row['snapshot'])) for row in rows
+                                if Path(row['source']).name == 'feedback.json')
+                assert checksum in feedback['implementation_notes'] and feedback['cases'][0]['passed']
+                assert feedback['schema']['files']['dispatch.yaml'] == checksum
+                assert any('hardware.json' in m['files'] for m in feedback['materials'])
+                answer = {'decision': 'keep', 'required_fix': False, 'files': [], 'missing': [],
+                          'notes': 'Received index ' + checksum + ' and the checked scalar case'}
+                if 'v001' in out.parts:
+                    root = yaml.safe_load(read(fixed/'root.yml'))
+                    root['DESIGN']['Work_schedule']['Thesis'] = 'One worker produces each scalar directly'
+                    index['coverage'] = [{'details': 'The revised one-worker schedule covers one scalar'}]
+                    candidate = Path(prompt.split('CANDIDATE DIRECTORY (the only writable location): ')[1].splitlines()[0])
+                    names = ['dispatch.yaml', *(node+'.yml' for node in index['designs'])]
+                    for name in names:
+                        if name == 'alternate.yml':
+                            body = read(fixed/name)
+                        else:
+                            body = yaml.safe_dump(root if name == 'root.yml' else index, sort_keys=False, width=220)
+                        (candidate/name).write_text(body)
+                    answer.update(decision='revise', files=names)
+            else:
+                hardware = json.loads(read(out/next(row['snapshot'] for row in rows
+                                                    if Path(row['source']).name == 'hardware.json')))
+                assert 'Python 3.13' in prompt and 'effective_yaml' in prompt
+                root = yaml.safe_load(read(fixed/'root.yaml'))
+                root['CONTRACT']['Hardware_specification'] = hardware
+                index['changes'] = {'second_copy': {'type': 'local', 'baselines': {
+                    node: 'DESIGN.Work_schedule::MAIN.Mapping.Worker_count' for node in index['designs']},
+                    'details': 'The single worker could copy twice while retaining only its final result. Verify equality and the extra cost before use'}}
+                candidate = Path(prompt.split('CANDIDATE DIRECTORY (the only writable location): ')[1].splitlines()[0])
+                settings = json.loads(sys.argv[sys.argv.index('--settings')+1])
+                assert 'Write(/' + str(candidate) + '/*.yaml)' in settings['permissions']['allow']
+                files = {'root.yml': root, 'dispatch.yaml': index}
+                if 'alternate' in index['designs']:
+                    alt = yaml.safe_load(read(fixed/'alternate.yaml'))
+                    alt['DESIGN']['Math_reshape'] = {'from': 'root'}
+                    files['alternate.yml'] = alt
+                for filename, value in files.items():
+                    (candidate/filename).write_text(yaml.safe_dump(value, sort_keys=False, width=220))
+                answer = {'files': list(files), 'missing': [],
+                          'notes': 'Use alternate for negative inputs. Second copy not selected. Read source index ' + checksum}
+    print(json.dumps({'type': 'result', 'subtype': 'success', 'is_error': False,
+                      'result': answer['notes'], 'structured_output': answer}))
+
+
+@pytest.mark.parametrize('nodes', [('root',), ('root', 'alternate')])
+def test_reviewed_extract_to_workflow_reads_same_index_and_real_nodes(tmp_path, monkeypatch, nodes):
+    import os
+    import shutil
+    import subprocess
+    import yaml
+    from schema_template.tools import schema as template
+
+    checkout = MODULE.parents[1]
+    repo = tmp_path/'scalar-source'
+    repo.mkdir()
+    body = ('def copy(x): return alternate(x) if x < 0 else x\n\n'
+            'def reference(x): return x\n\ndef alternate(x): return x\n')
+    (repo/'kernel.py').write_text(body)
+    def git(*args):
+        return subprocess.check_output(['git', '-C', str(repo), '-c', 'user.name=Offline',
+                                       '-c', 'user.email=offline@example.invalid', *args], text=True).strip()
+    git('init', '-q')
+    git('add', 'kernel.py')
+    git('commit', '-qm', 'Scalar wrapper and reference')
+    revision = git('rev-parse', 'HEAD')
+    published, proof = publish_scalar_neighbor(tmp_path, repo, nodes)
+    neighbor = tmp_path/'detached'/'reviewed-scalar'
+    shutil.copytree(published, neighbor, ignore=shutil.ignore_patterns('.extraction'))
+    shutil.rmtree(repo)
+    published.rename(tmp_path/'original-delivery')
+    (tmp_path/'extract').rename(tmp_path/'archived-extract')
+    # Each node can also be opened through its alternative YAML extension.
+    renamed = tmp_path/'renamed'
+    renamed.mkdir()
+    for name in proof['files']:
+        filename = name if name == 'dispatch.yaml' else Path(name).with_suffix('.yml').name
+        shutil.copyfile(neighbor/name, renamed/filename)
+    from schema_design.tools.runner import Inputs
+    reader = Inputs(tmp_path)
+    copied, reviewed = reader.schema(renamed/(nodes[-1]+'.yml'), 'renamed')
+    assert (copied/'dispatch.yaml').read_bytes() == (neighbor/'dispatch.yaml').read_bytes()
+    assert reviewed.source_hashes == {Path(name).stem: sha for name, sha in proof['files'].items() if name != 'dispatch.yaml'}
+    task_dir = tmp_path/'task-material'
+    task_dir.mkdir()
+    task = task_dir/'task.md'
+    task.write_text('Copy one FP32 scalar on the Scalar fixture device with Python 3.13. '
+                    'For x<0 implement alternate, otherwise use root. Return exactly x. '
+                    'Use the fixed [reference](eval/reference.py) and [cases](eval/shapes.json).')
+    evaluate = task_dir/'eval'
+    evaluate.mkdir()
+    (evaluate/'reference.py').write_text('class Model:\n    def forward(self, x): return x\n')
+    (evaluate/'input.py').write_text('def _make_inputs(x): return (x,)\n')
+    (evaluate/'shapes.json').write_text(json.dumps({str(i): {'init_kwargs': {}, 'input_kwargs': {'x': x}}
+                                                   for i, x in enumerate([-1, 0, 1])}))
+    config = w.read(MODULE.parent/'examples/vector_add/eval/eval.json')
+    config.update(operator='scalar_copy', languages=['python'])
+    config['options'].update(atol=0, rtol=0)
+    (evaluate/'eval.json').write_text(json.dumps(config))
+    hardware = yaml.safe_load((checkout/'schema_template/tools/tests/fixtures/minimal/root.yaml').read_text())['CONTRACT']['Hardware_specification']
+    location = f'{repo.name}@{revision}:kernel.py'
+    hardware.update(Device='Scalar fixture device', Stack={'Language': 'Python 3.13', 'Toolchain': 'CPython 3.13'},
+                    Wiki={'Hardware': location, 'Programming': {'Language': location}, 'Microbench': location,
+                          'Sota': {'Kernel': location, 'Schema': location}, 'Profile': location})
+    ordinary = task_dir/'hardware.json'
+    ordinary.write_text(json.dumps(hardware))
+    executable = tmp_path/'claude'
+    executable.write_text(f'#!{sys.executable}\nimport sys\nsys.path.insert(0, {str(checkout)!r})\n'
+                          'from schema_workflow.tools.tests.test_workflow import scalar_model_subprocess\nscalar_model_subprocess()\n')
+    executable.chmod(0o755)
+    monkeypatch.setenv('PATH', str(tmp_path) + os.pathsep + os.environ['PATH'])
+    monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setenv('CLAUDE_CONFIG_DIR', str(tmp_path/'offline-auth'))
+    implement = tmp_path/'implement.py'
+    implement.write_text(f'import sys\nsys.path.insert(0, {str(checkout)!r})\n'
+                         'from schema_implement.tools.tests.test_implement import impl, FakeClient\n'
+                         f'_, ref = impl.agate.load_eval({str(evaluate)!r})\n'
+                         'impl.agate.connect = lambda _: (FakeClient(ref), "offline")\nraise SystemExit(impl.main())\n')
+    monkeypatch.setitem(w.SCRIPTS, 'implement', implement)
+    with pytest.raises(template.SchemaError, match='Hardware_specification'):
+        template.validate_directory(neighbor)
+    gap = tmp_path/'unbound'
+    missing = subprocess.run([sys.executable, str(implement), '--task', str(task), '--schema', str(neighbor/'dispatch.yaml'),
+                              '--eval-task', str(evaluate), '--gpu', 'Scalar', '--out', str(gap)], capture_output=True)
+    assert missing.returncode == 1 and w.read(gap/'result.json')['stop_reason'] == 'design_gap'
+    assert w.read(gap/'result.json')['calls_used'] == 0
+    out = tmp_path/'workflow'
+    manual = task_dir/'ABI examples'
+    manual.mkdir()
+    (manual/'ABI.md').write_text('The ordinary scalar ABI is a single FP32 value.')
+    (manual/'kernel.py').write_text('def illustration(): return 7\n')
+    args = ['--task', str(task), '--reference', str(neighbor/(nodes[-1]+'.yaml')), '--reference', str(ordinary),
+            '--reference', str(manual), '--eval-task', str(evaluate), '--gpu', 'Scalar', '--out', str(out)]
+    assert w.main(args) == 0
+    d, i, o = out/'design', out/'v001/implement', out/'v001/optimize/01'
+    assert proof['files']['dispatch.yaml'] in w.read(d/'drafts/01.json')['structured_output']['notes']
+    neighbor_record = w.read(d/'input/manifest.json')['bindings']['reference_1']
+    assert neighbor_record['files'] == proof['files']
+    index = d/'schema/dispatch.yaml'
+    checksum = hashlib.sha256(index.read_bytes()).hexdigest()
+    assert checksum != proof['files']['dispatch.yaml']
+    for fixed in [i/'inputs/schema', o/'input/schema']:
+        assert w.digest(fixed) == w.digest(d/'schema')
+        assert (fixed/'dispatch.yaml').read_bytes() == index.read_bytes()
+    feedback = w.read(i/'attempts/01/feedback.json')
+    assert feedback['schema']['sha256'] == w.digest(d/'schema')
+    assert checksum in feedback['implementation_notes'] and checksum in (o/'notes.md').read_text()
+    assert set(feedback['schema']['effective_identity']) == set(nodes)
+    assert w.read(o/'result.json')['decision'] == 'revise'
+    revised = o/'schema'
+    assert w.digest(revised) != w.digest(d/'schema')
+    assert w.read(out/'v002/optimize/01/result.json')['decision'] == 'keep'
+    for fixed in (out/'v002/implement/inputs/schema', out/'v002/optimize/01/input/schema'):
+        assert w.digest(fixed) == w.digest(revised)
+    assert w.read(out/'state.json')['config']['material_references'] == [str(ordinary), str(manual)]
+    for version in ('v001', 'v002'):
+        impl = out/version/'implement'
+        guide, = (impl/'inputs/reference').rglob('ABI.md')
+        copy = guide.parent/'kernel.py'
+        assert guide.read_bytes() == (manual/'ABI.md').read_bytes()
+        assert copy.read_bytes() == (manual/'kernel.py').read_bytes()
+        notes = w.read(impl/'attempts/01/feedback.json')['implementation_notes']
+        assert 'Read ' + guide.read_text() + ' ' + hashlib.sha256(copy.read_bytes()).hexdigest() in notes
+    assert w.main(['--resume', str(out)]) == 0
+    (neighbor/'dispatch.yaml').write_bytes((neighbor/'dispatch.yaml').read_bytes() + b'\n')
+    assert w.main(['--resume', str(out)]) == 1 and w.read(out/'result.json')['stop_reason'] == 'input_changed'

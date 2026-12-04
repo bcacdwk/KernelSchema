@@ -8,6 +8,7 @@ import shutil
 import time
 from uuid import uuid4
 
+from .artifacts import is_node_file
 from .common import ExtractError, StaleResult, copy_artifacts, digest, manifest, read_json, write_json
 from .stages import scope_for
 
@@ -67,9 +68,9 @@ def _validate_tasks(state: dict, tasks) -> list[dict]:
             values = entry["fields"]
             if not isinstance(values, list) or not values or any(not isinstance(value, str) for value in values) or len(set(values)) != len(values):
                 raise ExtractError("maintenance fields must be a nonempty unique list")
-            if entry["path"] == "dispatch.md":
+            if entry["path"] == "dispatch.yaml":
                 if values != ["*"]:
-                    raise ExtractError("dispatch.md uses fields ['*']")
+                    raise ExtractError("dispatch.yaml uses fields ['*']")
             elif any(not any(value == prefix or value.startswith(prefix + ".") for prefix in allowed_fields[stage])
                      or any(not part or part == "*" for part in value.split(".")) for value in values):
                 raise ExtractError("maintenance field is outside its defining stage")
@@ -327,18 +328,18 @@ def prepare_workspace(store, state: dict, call: dict) -> None:
             task.update(draft_checkpoint=source_id, prepared=True)
         return
     source, info = store.verify_checkpoint(state, source_id)
-    if set(info["files"]) <= {"root.yaml", "dispatch.md"}:
+    if set(info["files"]) <= {"root.yaml", "dispatch.yaml"}:
         if task:
             task.update(draft_checkpoint=source_id, prepared=True)
         return
     temporary = store.run_dir(state["run_id"]) / (".maintaining-" + uuid4().hex)
     temporary.mkdir()
     try:
-        for name in ("root.yaml", "dispatch.md"):
+        for name in ("root.yaml", "dispatch.yaml"):
             if (source / name).is_file():
                 copy_artifacts(source / name, temporary / name)
         checkpoint = store.checkpoint(state, temporary, attempt_id=None, stage=call["stage"], node=call["node"],
-                                     parent=source_id, call=call, expected_files=set(info["files"]) & {"root.yaml", "dispatch.md"})
+                                     parent=source_id, call=call, expected_files=set(info["files"]) & {"root.yaml", "dispatch.yaml"})
     finally:
         shutil.rmtree(temporary)
     if task:
@@ -358,19 +359,19 @@ def merge_upstream(store, state: dict, attempt: dict, workspace: Path, destinati
     for path in destination.iterdir():
         path.chmod(0o644)
     destination.chmod(0o755)
-    for name in ("root.yaml", "dispatch.md"):
+    for name in ("root.yaml", "dispatch.yaml"):
         if (workspace / name).is_file():
             copy_artifacts(workspace / name, destination / name)
     if attempt["stage"] == "P1":
         # P1's worker could write only root. The candidate transaction derived
         # these shared fields before review; merging must never regenerate them.
         for name in manifest(workspace):
-            if name.endswith(".yaml") and name != "root.yaml":
+            if is_node_file(name) and name != "root.yaml":
                 copy_artifacts(workspace / name, destination / name)
     if selected is not None:
         planned = {entry["id"] + ".yaml" for entry in selected}
         for name in manifest(destination):
-            if name.endswith(".yaml") and name not in planned:
+            if is_node_file(name) and name not in planned:
                 (destination / name).unlink()
     return destination
 

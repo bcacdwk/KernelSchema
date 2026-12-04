@@ -38,7 +38,7 @@ class ExecutorRepairTests(unittest.TestCase):
             if attempt["stage"] == "P6":
                 workspace = Path(attempt["workspace"])
                 value = load_yaml(workspace, self.p6_node + ".yaml", parser_root=f.backend.rules)
-                value["DESIGN"]["Tile_pipeline"]["Thesis"] += " Current P6 candidate."
+                value["DESIGN"]["Tile_pipeline"]["Thesis"] += " The worker reads the input before publishing the output."
                 value["META_DATA"]["Version"] += 1
                 write_yaml(workspace / (self.p6_node + ".yaml"), value, parser_root=f.backend.rules)
 
@@ -48,9 +48,12 @@ class ExecutorRepairTests(unittest.TestCase):
                 value["affected_nodes"] = [self.p6_node]
                 if attempt["role"] == "worker":
                     value["decision"] = decision
-                if value["decision"] == "revise":
-                    value["revision_scope"].append({"path": self.p6_node + ".yaml", "fields": ["DESIGN.Tile_pipeline.Thesis"]})
-                elif value["decision"] == "approve":
+                elif "reads the input before publishing the output" not in (Path(attempt["workspace"]) / (self.p6_node + ".yaml")).read_text():
+                    value.update(decision="revise", revision_scope=[{"path": self.p6_node + ".yaml",
+                        "fields": ["DESIGN.Tile_pipeline.Thesis"]}], issues=[{"kind": "schema_conformance",
+                        "scope": self.p6_node + ".yaml", "detail": "Describe the pipeline handoff for this copy instance",
+                        "evidence": [0], "recovery_condition": "The branch thesis describes the handoff"}])
+                if value["decision"] == "approve":
                     value["revision_scope"] = []
             return value
 
@@ -248,8 +251,16 @@ print(json.dumps({"attempt_id":f.state["attempts"][-1]}))
         attempts = [read_json(f.store.run_dir(state["run_id"])/"attempts"/aid/"attempt.json") for aid in state["attempts"]]
         self.assertEqual(attempts[0], original_attempt)
         self.assertEqual([a.get("execution_binding") for a in attempts], [None, first_binding, state["execution_binding"]])
+        from schema_extract.tools.audit import _frozen_receipts, _receipt_response
         for attempt in attempts:
             verify_execution(f.store, state, attempt=attempt)
+            context = f.store.context(state, attempt)
+            executor = context["executor_lock"]
+            protocol = _frozen_receipts(executor["snapshot"], executor["rules"]["id"])
+            directory = Path(attempt["directory"])
+            self.assertTrue(Path(protocol.__file__).is_relative_to(rules_root(executor)))
+            _receipt_response(read_json(directory / "result.json"), read_json(directory / "receipt.json"), attempt,
+                              lock=context["source_lock"], artifacts=directory / "original", protocol=protocol)
         self.assertEqual(state["stages"]["P1"]["calls"], 2)
         self.assertEqual(state["stages"]["P2"]["calls"], 1)
         self.assertTrue(all(a["session_id"] is None for a in attempts[1:]))

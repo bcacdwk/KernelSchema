@@ -27,6 +27,7 @@ from schema_extract.tools.snapshots import freeze_inputs
 from schema_extract.tools.stages import (affected_nodes, effective_nodes, next_calls, required_conclusions,
                                         scope_key, selection_signature, settle)
 from schema_extract.tools.store import Store
+from schema_extract.tools.tests.test_artifact_transactions import write_scalar_index
 
 
 REPO = Path(__file__).resolve().parents[3]
@@ -39,6 +40,7 @@ class FixtureBackend:
         self.rules = rules_root(lock)
         self.selected = deepcopy(selected)
         self.writing = deepcopy(writing)
+        self.missing_selector = False
         self.sessions = {}
         self.calls = []
         self.base = load_yaml(FIXTURE, "root.yaml", parser_root=REPO)
@@ -52,13 +54,8 @@ class FixtureBackend:
         self.base["CONTRACT"]["Algorithm_requirement"]["Golden_reference"]["Source"] = self.reference
 
     def index(self, workspace, *, final=False):
-        rows = ["# 标量复制", "", "## 范围", "", "临时机器行为验证材料", "", "## 完整设计", "",
-                "| 设计 | 具体机制与保留理由 | 关系 |", "| --- | --- | --- |"]
-        for entry in self.selected:
-            node = entry["id"]
-            label = f"[{node}]({node}.yaml)" if final or node == "root" else f"`{node}.yaml`（仅计划）"
-            rows.append(f"| {label} | 合成验证实例 {node} | 以实际整区引用为准 |")
-        (workspace / "dispatch.md").write_text("\n".join(rows) + "\n")
+        selector = "Negative inputs take the alternate copy in the wrapper" if final and self.missing_selector else None
+        write_scalar_index(workspace, (entry["id"] for entry in self.selected), selector=selector)
 
     def write(self, attempt):
         directory, stage = Path(attempt["workspace"]), attempt["stage"]
@@ -112,7 +109,7 @@ class FixtureBackend:
                     artifacts.append(self.anchor(node + ".yaml", line))
         decision = "complete" if attempt["role"] == "worker" else "approve"
         revise_directory = (attempt["stage"] == "P6" and attempt["role"] == "reviewer" and
-                            "仅计划" in (workspace / "dispatch.md").read_text())
+                            self.missing_selector and "code_selects:" not in (workspace / "dispatch.yaml").read_text())
         if revise_directory:
             decision = "revise"
         value = {"format": "schema_extract.proposal.v1", "attempt_id": attempt["attempt_id"],
@@ -131,10 +128,12 @@ class FixtureBackend:
         if attempt["stage"] == "P6":
             value.update(affected_nodes=[], revision_scope=attempt["revision_scope"])
             if revise_directory:
-                value["revision_scope"] = [{"path": "dispatch.md", "fields": ["*"]}]
-                value["issues"] = [{"kind": "schema_conformance", "scope": "dispatch.md",
-                                    "detail": "Final directory must register all now completed YAML files",
+                value["revision_scope"] = [{"path": "dispatch.yaml", "fields": ["*"]}]
+                value["issues"] = [{"kind": "schema_conformance", "scope": "dispatch.yaml",
+                                    "detail": "The wrapper branches on negative inputs but its selector is missing",
                                     "evidence": [0], "recovery_condition": "Update the explicit directory scope"}]
+        if attempt["stage"] == "P5" and self.missing_selector:
+            value["handoff"] = "kernel.py::copy takes alternate for negative inputs; the final index lacks this selector."
         return value
 
     def run(self, *, attempt, prompt, schema, cancel_event=None):
@@ -231,15 +230,119 @@ class StageFlowTests(unittest.TestCase):
                 self.store.verify_approval(self.state, self.state["stages"]["P6"]["approval"])
                 self.assertEqual(manifest(final), final_hashes)
 
+    def test_kda_two_published_designs_pass_first_final_review(self):
+        from schema_extract.tools.comparators import declarations
+        from schema_extract.tools.inputs import resolve_request
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from schema_extract.tools import cli
+
+        operator = "kda_raw_prefill_state_bf16"
+        _, bindings, names = resolve_request(REPO, operator_id=operator)
+        revision = "484902855fe7be82a74fe7c394503d1d7d222dbb"
+        tree = SourceTree(REPO, revision)
+        self.store = Store(self.directory / "state-kda")
+        self.store.initialize()
+        self.lock = freeze_inputs(self.store.root, tree, bindings, [name for name in names if tree.exists(name)],
+                                  {**DEFAULT_CONFIG, "agent_binary": "/usr/bin/true"})
+        output = self.directory / "kda"
+        self.state = self.store.create(self.lock, output)
+        source = self.lock["source"]
+        prefix = source["repository_id"] + "@" + source["ref"] + ":"
+        implementation = bindings["entrypoint"]["path"]
+        folder = REPO / "schema_wiki" / Path(bindings["directory"]).relative_to("kernel_wiki")
+        nodes = {key: load_yaml(folder, key + ".yaml") for key in ("root", "prepare_chain")}
+        selected = [{"id": node, "instance": implementation + "::Model.forward(" + path + ")"}
+                    for node, path in (("root", "engine"), ("prepare_chain", "prepare/chain"))]
+        index = ("designs:\n  root:\n    method: Fuse request metadata and state recurrence in the engine\n"
+                 "    workload: Engine-selected packed KDA inputs with at least 32 tokens\n"
+                 "  prepare_chain:\n    method: Write global chunk factors then advance the state in the chain kernel\n"
+                 "    workload: Packed requests outside the engine selection\n")
+        facts = ("changes:\n  request_order:\n    type: parameter\n    baselines:\n"
+                 "      root: DESIGN.Work_schedule::MAIN.Decomposition.Partition.task\n"
+                 "    details: sort_by_length selects length ordering or input order for the engine request mapping\n"
+                 "code_selects:\n"
+                 "  - details: With cadence divisible by 32 select engine for 2*states>sms or for 3*states>sms with at most 4096 tokens and zero cadence; otherwise select prepare/chain\n"
+                 "coverage:\n"
+                 "  - details: Engine-selected inputs below 32 tokens fail the beta TMA box check\n")
+        class KdaFixture(FixtureBackend):
+            def write(self, attempt):
+                workspace, stage = Path(attempt["workspace"]), attempt["stage"]
+                node = attempt["node"]
+                path = workspace / (node + ".yaml")
+                raw = load_yaml(workspace, path.name, parser_root=self.rules)
+                actual = nodes[node]
+                if stage == "P1":
+                    raw["META_DATA"].update({key: actual["META_DATA"][key] for key in ("Name", "Describe")})
+                    raw["META_DATA"]["Source"] = prefix + implementation + "::Model.forward"
+                    raw["CONTRACT"] = deepcopy(actual["CONTRACT"])
+                    ref = bindings["reference"]
+                    raw["CONTRACT"]["Algorithm_requirement"]["Golden_reference"]["Source"] = prefix + ref["path"] + "::" + ref["symbol"]
+                elif stage == "P2":
+                    raw["META_DATA"].update(Version=2, Dispatch=actual["META_DATA"]["Dispatch"])
+                    (workspace / "dispatch.yaml").write_text(index)
+                elif stage in {"P3", "P5"}:
+                    raw.update({key: actual[key] for key in ("DESIGN", "REALIZATION")})
+                    raw["META_DATA"].update(Version=3 if stage == "P3" else 1, Dispatch=actual["META_DATA"]["Dispatch"],
+                                            Source=prefix + implementation + "::Model.forward")
+                elif stage == "P4":
+                    (workspace / "dispatch.yaml").write_text(index + facts)
+                    return
+                else:
+                    raise AssertionError("unexpected final worker")
+                write_yaml(path, raw, parser_root=self.rules)
+
+            def proposal(self, attempt):
+                response = super().proposal(attempt)
+                anchors = response["source_evidence"] = []
+                for category, key in (("implementation", "entrypoint"), ("host", "host"), ("io", "io"), ("input", "input"),
+                                      ("reference", "reference"), ("acceptance", "acceptance"), ("scope", "scope")):
+                    entries = bindings[key] if isinstance(bindings[key], list) else [bindings[key]]
+                    for entry in entries:
+                        line = 102 if entry["path"] == implementation else 1
+                        anchors.append({"category": category, **self.anchor(entry["path"], line)})
+                if attempt["stage"] == "P1":
+                    outputs = {"output[0]": "attention_output", "input.output": "attention_output",
+                               "output[1]": "final_state", "input.initial_state": "final_state",
+                               "output[2]": "checkpoint_states", "input.state_checkpoints": "checkpoint_states"}
+                    for rule in declarations(self.lock):
+                        location = rule["locations"][0]
+                        anchor = {"category": "acceptance", **self.anchor(rule["path"], location["line_start"])}
+                        anchor["line_end"] = location["line_end"]
+                        response["comparisons"].append({"source_output": rule["source_output"],
+                            "output": outputs[rule["source_output"]], "evidence": [len(anchors)]})
+                        anchors.append(anchor)
+                return response
+
+        self.backend = KdaFixture(self.lock, selected, [{"id": "prepare_chain", "wait_for": []}])
+        self.state = run(self.store, self.state["run_id"], transport=self.backend)
+        self.assertTrue(self.state["published"], self.state.get("reason"))
+        self.assertEqual([c["role"] for c in self.backend.calls if c["stage"] == "P6"], ["reviewer"])
+        proof = read_json(output / ".extraction/receipt.json")
+        self.assertEqual(set(proof["design_sources"]), set(nodes))
+        self.assertEqual(proof["files"]["dispatch.yaml"], manifest(output)["dispatch.yaml"])
+        self.assertEqual(self.state["stages"]["P4"]["approval"]["artifact_digests"]["dispatch.yaml"], proof["files"]["dispatch.yaml"])
+        printed = StringIO()
+        with redirect_stdout(printed):
+            status = cli.main(["standalone", str(output / "prepare_chain.yaml"), "--output", str(self.directory / "view"),
+                               "--repo", str(REPO), "--state-root", str(self.store.root)])
+        self.assertEqual(status, 0, printed.getvalue())
+        view = json.loads(printed.getvalue())
+        self.assertIn("dispatch.yaml", view["validated_directory_files"])
+        self.assertNotIn("dispatch.yaml", view["source_files"])
+
     def test_multiple_sources_and_late_unrelated_sibling_do_not_expire_review(self):
         nodes = ("root", "hidden", "math", "schedule", "consumer", "sibling")
         writing = [{"id": "hidden", "wait_for": []}, {"id": "math", "wait_for": ["hidden"]},
                    {"id": "schedule", "wait_for": ["root"]}, {"id": "consumer", "wait_for": ["math", "schedule"]},
                    {"id": "sibling", "wait_for": ["math"]}]
+        (self.source.root / "kernel.py").write_text(
+            "def copy(x): return alternate(x) if x < 0 else x\n\ndef reference(x): return x\n\ndef alternate(x): return x\n")
         self.create(nodes, writing=writing)
+        self.backend.missing_selector = True
         self.through_root()
         merged, _ = self.store.verify_checkpoint(self.state, self.state["merged_checkpoint"])
-        self.assertEqual(set(manifest(merged)), {"root.yaml", "dispatch.md"})
+        self.assertEqual(set(manifest(merged)), {"root.yaml", "dispatch.yaml"})
         self.assertEqual({call["node"] for call in next_calls(self.state)}, {"hidden", "schedule"})
         for node in ("hidden", "schedule", "math"):
             first = self.prepare(node=node, role="worker")
@@ -416,7 +519,7 @@ class StageFlowTests(unittest.TestCase):
         self.assertTrue(records)
         self.assertEqual(records[0]["instance_relation"], {"root": "pending_review"})
         result["response"].update(decision="revise", plan=[], issues=[{
-            "kind": "schema_conformance", "scope": "dispatch.md", "detail": "Clarify the real selection rationale",
+            "kind": "schema_conformance", "scope": "dispatch.yaml", "detail": "Clarify the real selection rationale",
             "evidence": [0], "recovery_condition": "Preserve the selected source instance and improve its rationale"}])
         self.accept(reviewer, result)
         self.assertEqual(self.state["role"], "worker")
@@ -512,7 +615,16 @@ class StageFlowTests(unittest.TestCase):
         invoke = self.backend.run
 
         def pause_started_call(**kwargs):
-            self.store.request_control(self.state["run_id"], "pause")
+            # The worker can enter while the Runner still holds its dispatch lock.
+            deadline = time.monotonic() + 5
+            while True:
+                try:
+                    self.store.request_control(self.state["run_id"], "pause")
+                    break
+                except SupervisorBusy:
+                    if time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.01)
             return invoke(**kwargs)
 
         with patch.object(self.backend, "run", side_effect=pause_started_call):

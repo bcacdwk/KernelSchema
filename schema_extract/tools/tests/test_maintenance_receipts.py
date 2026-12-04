@@ -63,7 +63,7 @@ print(json.dumps({'type': 'result', 'subtype': 'success', 'is_error': False,
         f = self.flow
         maintenance.submit_request(f.store, f.state["run_id"], issue_id="correct-current-receipt", tasks=[
             {"stage": "P2", "node": "root", "action": "patch" if patch else "review",
-             "fields": fields if fields is not None else [{"path": "dispatch.md", "fields": ["*"]}] if patch else [],
+             "fields": fields if fields is not None else [{"path": "dispatch.yaml", "fields": ["*"]}] if patch else [],
              "reason": "Independently review the completed current candidate"}])
         f.state = maintenance.consume_requests(f.store, f.state)
         f.state = maintenance.mark_drained(f.store, f.state)
@@ -75,8 +75,8 @@ print(json.dumps({'type': 'result', 'subtype': 'success', 'is_error': False,
             def run(self, *, attempt, prompt, schema, **kwargs):
                 test.calls.append(deepcopy(attempt))
                 if kind == "worker_shape":
-                    draft = Path(attempt["workspace"]) / "dispatch.md"
-                    draft.write_text(draft.read_text().replace("临时机器行为验证材料", "临时机器行为验证材料，保留本次合法说明"))
+                    draft = Path(attempt["workspace"]) / "dispatch.yaml"
+                    draft.write_text(draft.read_text().replace("Copy the scalar with root", "Copy the scalar with root after bounded review"))
                 proposal = f.backend.proposal(attempt)
                 proposal.pop("reopen", None)
                 if attempt.get("purpose") == "maintenance":
@@ -121,13 +121,13 @@ print(json.dumps({'type': 'result', 'subtype': 'success', 'is_error': False,
             return f.result(attempt)
 
     def test_empty_revise_reviews_the_installed_plan_and_preserves_real_feedback(self):
-        self.install(fields=[{"path": "dispatch.md", "fields": ["*"]}])
+        self.install(fields=[{"path": "dispatch.yaml", "fields": ["*"]}])
         f = self.flow
         attempt = f.prepare(stage="P2", role="reviewer")
         result = self.review_result(attempt)
         result["response"].pop("reopen", None)
         result["response"].update(decision="revise", plan=[], revision_scope=attempt["revision_scope"], issues=[{
-            "kind": "schema_conformance", "scope": "dispatch.md", "detail": "Clarify this candidate rationale",
+            "kind": "schema_conformance", "scope": "dispatch.yaml", "detail": "Clarify this candidate rationale",
             "evidence": [0], "recovery_condition": "Preserve the submitted source selection"}])
         f.accept(attempt, result)
         self.assertEqual(f.state["stages"]["P2"]["check_failures"], self.before["check_failures"])
@@ -149,7 +149,7 @@ print(json.dumps({'type': 'result', 'subtype': 'success', 'is_error': False,
         with self.assertRaisesRegex(ExtractError, "reviewer plan differs"):
             f.accept(attempt, result)
         result["response"]["plan"] = deepcopy(self.plan)
-        raw = Path(attempt["workspace"]) / "dispatch.md"
+        raw = Path(attempt["workspace"]) / "dispatch.yaml"
         raw.write_text(raw.read_text() + "\nUnreviewed mutation\n")
         with self.assertRaisesRegex(ExtractError, "read-only|outside stage scope"):
             f.accept(attempt, result)
@@ -289,7 +289,7 @@ print(json.dumps({'type': 'result', 'subtype': 'success', 'is_error': False,
         self.assertEqual(f.state["stages"]["P2"]["approval"]["attempt_id"], review["attempt_id"])
         self.assertEqual(self.task()["status"], "done")
         checkpoint, _ = f.store.verify_checkpoint(f.state)
-        self.assertIn("保留本次合法说明", (checkpoint / "dispatch.md").read_text())
+        self.assertIn("after bounded review", (checkpoint / "dispatch.yaml").read_text())
         self.assertEqual(f.state["stages"]["P2"]["calls"], self.before["calls"] + 3)
 
     def test_worker_retry_rejects_another_checkpoint_wrong_parent_bytes_and_repair_drift(self):
@@ -314,7 +314,7 @@ print(json.dumps({'type': 'result', 'subtype': 'success', 'is_error': False,
         with self.assertRaises(ExtractError):
             _resume_maintenance_receipts(f.store, deepcopy(state))
         write_json(repair_path, repair)
-        draft = artifacts / "dispatch.md"
+        draft = artifacts / "dispatch.yaml"
         draft.chmod(0o644)
         draft.write_text(draft.read_text() + "篡改\n")
         with self.assertRaises(ExtractError):

@@ -86,6 +86,7 @@ class Document:
     anchors: dict[str, object] = field(default_factory=dict)
     occurrences: tuple[SourceOccurrence, ...] = ()
     comments: tuple[Comment, ...] = ()
+    path: Path | str = "<memory>"
 
 
 @lru_cache(maxsize=1)
@@ -741,7 +742,7 @@ def loads(text: str, name: str, *, path: Path | str = "<memory>") -> Document:
         value = convert(node, name)
         return Document(value, positions, values, hashlib.sha256(source_bytes).hexdigest(),
                         name, text, node, dict(loader.source_anchors), tuple(occurrences),
-                        _comments(text, loader.source_tokens, occurrences, name))
+                        _comments(text, loader.source_tokens, occurrences, name), path)
     except yaml.YAMLError as error:
         message = (getattr(error, "problem", None) or str(error)) + _quote_hint(error, loader, text, name)
         failure = problem(message, getattr(error, "problem_mark", None))

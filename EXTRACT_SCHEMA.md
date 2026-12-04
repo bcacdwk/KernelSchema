@@ -15,7 +15,7 @@
 | [P5 其他完整设计](schema_extract/prompt/phases/05_branch.md) | 每次只写自身 YAML；相同整区引用已存在已审的实际来源，其他新事实通过既有交接汇集 | 独立审阅本节点有效全文和全部使用上下文；影响取舍或依赖的变化先返回对应阶段，无非 root 则跳过 |
 | [P6 全算子终审](schema_extract/prompt/phases/06_final.md) | 新 reviewer 审全部完整设计、目录与新事实去向；按需 worker 集中补记录或限域修稿 | 最终全目录检查和独立终审通过后达到 `ready`；无屏障时由 Runner 原子发布 |
 
-交付含 raw `root.yaml`、当前选定的其他完整 YAML、中文 `dispatch.md` 和 `.extraction/receipt.json`；含 root 最多十份完整设计，在保留关键知识前提下越少越好，每份须有独特完整价值。只有 root 也保留目录。共享 Contract 只在 root 定义，root Design 三区全本地，其他设计通过本地定义与实际整区 `from` 形成完整有效内容。参数、局部变化与已知组合按 [common 的唯一记录格式](schema_docs/0.common.md#选择条件与索引)整理，不因此逐条取得完整 YAML 身份。
+交付 raw `root.yaml`、其他选定节点、英文 `dispatch.yaml` 和 `.extraction/receipt.json`。含 root 最多十份设计，每份须有独特的完整价值；在保留关键知识的前提下尽量少选。单 root 也交索引。P2/P4 对照固定源码，写清各方案的实际改动、选择条件和执行去向，P5 各写本节点，P6 核对最终目录。唯一 Contract 和 root 的三个本地 Design 区均在 root，其他节点各区本地定义或整区 `from`。变化与选路见 [common 索引规则](schema_docs/0.common.md#选择条件与索引)。
 
 Supervisor 在授权目标内决定来源、输出、调用次数上限、恢复与限域维护请求；Runner 唯一写运行状态、调用结算、checkpoint、合入与原子发布。worker 只写本次许可产物，reviewer 始终只读，阶段调用均不委派子代理（见[角色与会话](schema_extract/README.md#角色与会话)）。中断恢复先用 `status RUN_UUID --full` 核实停止原因与在途调用结清（终止未确认保持 fence），保留原历史记录与已用调用次数；任务、固定来源或语义规则改变须另建运行，符合限定的 Extract 工具修复与未交付 run 的限域 `maintain`（仅限已选 P1–P5 显式 `fields` 范围，不替代未完成阶段与最终新的 P6）按[恢复与交付](schema_extract/README.md#恢复与交付)执行。
 

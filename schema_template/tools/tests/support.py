@@ -84,14 +84,14 @@ class TaskCase(unittest.TestCase):
         self.directory = Path(self.temp.name).resolve()
         self.addCleanup(self.temp.cleanup)
         (self.directory / 'root.yaml').write_text(self.source, encoding='utf-8')
-        (self.directory / 'dispatch.md').write_text((FIXTURE / 'dispatch.md').read_text(encoding='utf-8'), encoding='utf-8')
+        (self.directory / 'dispatch.yaml').write_text((FIXTURE / 'dispatch.yaml').read_text(encoding='utf-8'), encoding='utf-8')
 
     def write_index(self):
-        names = sorted(path.name for path in self.directory.iterdir() if path.suffix in {'.yaml', '.yml'})
-        content = '# 合成任务\n\n## 范围\n\n工具回归的合成标量任务\n\n## 完整设计\n\n'
-        content += '| 设计 | 具体机制与保留理由 | 关系 |\n| --- | --- | --- |\n'
-        content += ''.join(f'| [{Path(name).stem}]({name}) | 合成检查节点 | 当前完整基线 |\n' for name in names)
-        (self.directory / 'dispatch.md').write_text(content, encoding='utf-8')
+        names = sorted(path.stem for path in self.directory.iterdir()
+                       if path.suffix in {'.yaml', '.yml'} and path.stem != 'dispatch')
+        content = 'designs:\n' + ''.join(
+            f'  {name}:\n    method: Copy the input scalar\n    workload: One scalar per call\n' for name in names)
+        (self.directory / 'dispatch.yaml').write_text(content, encoding='utf-8')
 
     def write_task(self, data, *, canonical=False):
         from ..yaml_format import format_document

@@ -74,7 +74,7 @@ def _linked_rules(lock: dict, names) -> set[str]:
                 continue
             if relative in available and (relative.startswith(("schema_docs/", PROMPT_ROOT + "/")) or
                                           relative in {"README.md", "EXTRACT_SCHEMA.md", "schema_template/README.md",
-                                              "schema_template/tools/README.md", "schema_template/starter.yaml",
+                                              "schema_template/tools/README.md", "schema_template/starter.yaml", "schema_template/dispatch.yaml",
                                               "schema_extract/README.md", "schema_extract/REVIEW.md",
                                               "schema_extract/tools/README.md",
                                               "schema_extract/issues/README.md"}):

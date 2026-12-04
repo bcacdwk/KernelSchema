@@ -10,12 +10,10 @@ import hashlib
 import importlib.util
 import os
 from pathlib import Path
-import re
 import shutil
 import stat
 import sys
 import tempfile
-from urllib.parse import unquote, urlsplit
 
 from .common import (ExtractError, digest, fsync_directory, manifest, regular_file,
                      rules_root, sha256, sync_tree)
@@ -186,6 +184,8 @@ def validate_plan(stage: str, plan: list, *, parser_root: Path,
         values.node_id(entry["id"], "plan.id", errors)
         if errors:
             raise ExtractError(str(errors[0]))
+        if entry["id"] == "dispatch":
+            raise ExtractError("dispatch is reserved for the index")
         if entry["id"] in entries:
             raise ExtractError("plan IDs must be unique")
         entries[entry["id"]] = entry
@@ -233,11 +233,13 @@ def artifact_inventory(directory: Path, *, expected=None, additions=()) -> set[s
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
             raise ExtractError("artifact must be an ordinary file without links: " + path.name)
         names.add(path.name)
-    unexpected = names - {"dispatch.md"} - {name for name in names if name.endswith(".yaml")}
+    unexpected = {name for name in names if not is_node_file(name) and name != "dispatch.yaml"}
+    if "dispatch.yml" in names:
+        unexpected.add("dispatch.yml")
     if unexpected:
         raise ExtractError("unexpected artifact files: " + ", ".join(sorted(unexpected)))
-    if "root.yaml" not in names:
-        raise ExtractError("artifact directory requires root.yaml")
+    if not names & {"root.yaml", "root.yml"}:
+        raise ExtractError("artifact directory requires a root node")
     if expected is not None:
         unexpected = names - set(expected) - set(additions)
         missing = set(expected) - names
@@ -254,9 +256,16 @@ def artifact_manifest(directory: Path, *, expected=None, additions=()) -> dict[s
     return {name: sha256(regular_file(directory, name).read_bytes()) for name in sorted(names)}
 
 
+def is_node_file(name: str) -> bool:
+    return name != "dispatch.yaml" and Path(name).suffix in {".yaml", ".yml"}
+
+
 def _yaml_files(directory: Path) -> dict[str, Path]:
-    files = artifact_inventory(directory)
-    return {Path(name).stem: directory / name for name in files if name.endswith(".yaml")}
+    files = [name for name in artifact_inventory(directory) if name != "dispatch.yaml"]
+    nodes = {Path(name).stem: directory / name for name in files}
+    if len(nodes) != len(files):
+        raise ExtractError("duplicate node ID across YAML file suffixes")
+    return nodes
 
 
 def _references(document, *, parser_root: Path, normalizing=False) -> dict[str, str]:
@@ -415,7 +424,7 @@ def validate_artifact_sources(directory: Path, lock: dict, *, decision: str,
                               parser_root: Path | None = None, nodes=None, completed_nodes=None) -> None:
     parser_root = parser_root or rules_root(lock)
     files = _yaml_files(directory)
-    root = load_root(directory, parser_root=parser_root)
+    root = load_root(directory, files["root"].name, parser_root=parser_root)
     algorithm = root["CONTRACT"].get("Algorithm_requirement")
     golden = algorithm.get("Golden_reference") if isinstance(algorithm, dict) else None
     reference = golden.get("Source") if isinstance(golden, dict) else None
@@ -427,48 +436,51 @@ def validate_artifact_sources(directory: Path, lock: dict, *, decision: str,
             validate_source_reference(value, lock, role="implementation")
 
 
-def validate_index(directory: Path, selected_designs: list, *, parser_root: Path, final=False) -> dict:
-    """Check the real inventory independently of the completed Design snapshot."""
-    validate_plan("P2", selected_designs, parser_root=parser_root)
+def validate_index(directory: Path, selected_designs: list | None, *, parser_root: Path, final=False,
+                   effective=None, p5=False) -> dict:
+    """Bind the stage selection and visible definitions to one strict index document."""
     files = _yaml_files(directory)
-    selected = {entry["id"] for entry in selected_designs}
-    if not set(files) <= selected or final and set(files) != selected:
-        raise ExtractError("YAML inventory differs from the selected designs")
-    dispatch = _module(parser_root, "rules.dispatch")
-    text = regular_file(directory, "dispatch.md").read_text(encoding="utf-8")
-    lines = list(dispatch._visible(text))
-    registered, planned = set(), set()
-    names = {path.name: node for node, path in files.items()}
-    for _, target in dispatch._links(lines):
-        parsed = urlsplit(target)
-        if not parsed.scheme and not parsed.netloc:
-            name = str(Path(unquote(parsed.path)))
-            if name in names:
-                registered.add(names[name])
-    design_lines, in_design = [], False
-    for number, line in lines:
-        heading = dispatch._HEADING.fullmatch(line)
-        if heading and len(heading[1]) <= 2:
-            in_design = len(heading[1]) == 2 and heading[2] == "完整设计"
-        elif in_design:
-            design_lines.append((number, line))
-    for number, cell in dispatch._design_rows(design_lines)[1]:
-        if "仅计划" not in cell:
-            continue
-        mentions = set(re.findall(r"(?<![\w./-])([a-z_][a-z0-9_]*)\.yaml(?![\w./-])", cell))
-        if len(mentions) != 1 or not mentions <= selected or mentions & planned:
-            raise ExtractError(f"dispatch.md:{number}: planned row needs one unique selected <id>.yaml")
-        planned.update(mentions)
-    if "root" not in registered or planned & registered or registered | planned != selected:
-        raise ExtractError("dispatch must link root and register every selected design, with future files marked 仅计划 and no links")
-    if final and planned:
-        raise ExtractError("final dispatch still contains planned designs")
-    checked_files = files if final else {node: path for node, path in files.items() if node in registered}
-    errors = dispatch.validate(text, checked_files)
-    if errors:
-        raise ExtractError("; ".join(map(str, errors)))
-    return {"kind": "final_directory" if final else "stage_directory", "yaml_files": sorted(path.name for path in files.values()),
-            "registered_nodes": sorted(registered), "planned_nodes": sorted(planned), "missing_nodes": sorted(selected - set(files))}
+    schema, parser = schema_for(parser_root), parser_for(str(parser_root))
+    path = regular_file(directory, "dispatch.yaml")
+    try:
+        document = parser.load(path, "dispatch")
+        if selected_designs is None and not final:
+            # A P2 author preview has no signed selection yet.
+            designs = document.value.get("designs") if isinstance(document.value, dict) else None
+            selected = set(designs) if isinstance(designs, dict) else set()
+        else:
+            validate_plan("P2", selected_designs, parser_root=parser_root)
+            selected = {entry["id"] for entry in selected_designs}
+        if not files.keys() <= selected or final and files.keys() != selected:
+            raise ExtractError("YAML inventory differs from the selected designs")
+        if final and effective is None:
+            effective = resolve_workspace(directory, parser_root=parser_root).effective_task
+        if not final and effective is not None and isinstance(document.value, dict):
+            changes = document.value.get("changes")
+            if isinstance(changes, dict):
+                referenced = {node for row in changes.values() if isinstance(row, dict) and isinstance(row.get("baselines"), dict)
+                              for node in row["baselines"]}
+                other = (referenced & files.keys()) - effective.keys()
+                if other:
+                    visible = resolve_workspace(directory, parser_root=parser_root, nodes=other)
+                    effective = {**effective, **visible.effective_task}
+        pending_objects = []
+        try:
+            schema.validate_dispatch(document, selected, effective)
+        except schema.SchemaError as exc:
+            if not p5 or not effective:
+                raise
+            # P5 can finish an independently valid node with a different object
+            # name from P4. Only that index binding belongs to the P6 writer.
+            # Recheck the same document with root-only objects.
+            schema.validate_dispatch(document, selected, {"root": effective["root"]})
+            pending_objects.append(str(exc))
+    except (parser.ReadError, parser.CapacityError, parser.DependencyError, schema.SchemaError, schema.ToolError) as exc:
+        raise ExtractError(f"dispatch.yaml: {exc}") from exc
+    return {"kind": "final_directory" if final else "stage_directory", "index_sha256": document.source_sha256,
+            "yaml_files": sorted(path.name for path in files.values()), "registered_nodes": sorted(selected),
+            "available_nodes": sorted(files), "pending_nodes": sorted(selected - (effective or {}).keys()),
+            "pending_object_checks": pending_objects}
 
 
 def validate_revision_scope(scopes: list, selected_designs: list) -> None:
@@ -480,14 +492,14 @@ def validate_revision_scope(scopes: list, selected_designs: list) -> None:
         if not isinstance(item, dict) or set(item) != {"path", "fields"}:
             raise ExtractError("P6 revision scope needs path and fields")
         path, fields = item["path"], item["fields"]
-        if (not isinstance(path, str) or path in seen or path not in files | {"dispatch.md"}
+        if (not isinstance(path, str) or path in seen or path not in files | {"dispatch.yaml"}
                 or not isinstance(fields, list) or not fields or any(not isinstance(field, str) for field in fields)
                 or len(set(fields)) != len(fields)):
             raise ExtractError("P6 revision scope requires unique selected files and explicit fields")
         seen.add(path)
-        if path == "dispatch.md":
+        if path == "dispatch.yaml":
             if fields != ["*"]:
-                raise ExtractError("dispatch.md revision scope uses fields ['*']")
+                raise ExtractError("dispatch.yaml revision scope uses fields ['*']")
             continue
         if path == "root.yaml":
             raise UpstreamRequired("P3", "P6 root changes belong to their defining stage")
@@ -534,7 +546,7 @@ def _versions(old: dict, new: dict, *, first_draft=False) -> None:
 
 
 def _file_scope(stage, role, old_files, new_files, *, node_entry=None, revision_scope=None, synchronized=()):
-    writes = {"P1": {"root.yaml"}, "P2": {"root.yaml", "dispatch.md"}, "P3": {"root.yaml"}, "P4": {"dispatch.md"},
+    writes = {"P1": {"root.yaml"}, "P2": {"root.yaml", "dispatch.yaml"}, "P3": {"root.yaml"}, "P4": {"dispatch.yaml"},
               "P5": {node_entry["id"] + ".yaml"} if node_entry else set(),
               "P6": {entry["path"] for entry in revision_scope or []}}
     if stage not in writes or role not in {"worker", "reviewer", "runner"}:
@@ -548,7 +560,7 @@ def _file_scope(stage, role, old_files, new_files, *, node_entry=None, revision_
     if set(changed) - allowed or not set(old_files) <= set(new_files):
         raise ExtractError("write outside stage scope or deleted artifact: " + ", ".join(changed))
     additions = set(new_files) - set(old_files)
-    if additions - ({"dispatch.md"} if stage == "P2" else set()):
+    if additions - ({"dispatch.yaml"} if stage == "P2" else set()):
         raise ExtractError("Runner must create artifact files before the invocation")
     return changed
 
@@ -596,10 +608,10 @@ def _validate_scope(stage, role, old_files, new_files, old, new, template, *, no
     if stage == "P6":
         # Retained scope includes unchanged files omitted from parsed documents.
         validate_revision_scope(revision_scope or [],
-                                [{"id": Path(name).stem} for name in new_files if name.endswith(".yaml")])
+                                [{"id": Path(name).stem} for name in new_files if is_node_file(name)])
         scopes = {item["path"]: item["fields"] for item in revision_scope or []}
         for name in changed:
-            if name == "dispatch.md":
+            if name == "dispatch.yaml":
                 continue
             node = Path(name).stem
             if not _same(_erase_fields(old[node], scopes[name]), _erase_fields(new[node], scopes[name])):
@@ -612,7 +624,7 @@ def _validate_scope(stage, role, old_files, new_files, old, new, template, *, no
                 continue  # Derived only from the already scoped root fields.
             if name not in scopes:
                 raise ExtractError("maintenance changed a file outside its scope: " + name)
-            if name.endswith(".yaml") and scopes[name] != ["*"]:
+            if is_node_file(name) and scopes[name] != ["*"]:
                 node = Path(name).stem
                 if not _same(_erase_fields(old[node], scopes[name]), _erase_fields(new[node], scopes[name])):
                     raise ExtractError("maintenance changed fields outside its scope: " + name)
@@ -637,9 +649,9 @@ def validate_artifacts(stage: str, role: str, before: Path, after: Path, starter
         raise ExtractError("artifact invocation must be worker or reviewer")
     old_files = artifact_manifest(before)
     new_files = artifact_manifest(after, expected=old_files,
-                                  additions={"dispatch.md"} if stage == "P2" and role == "worker" else ())
+                                  additions={"dispatch.yaml"} if stage == "P2" and role == "worker" else ())
     changed = _file_scope(stage, role, old_files, new_files, node_entry=node_entry, revision_scope=revision_scope)
-    nodes = {"root"} | {Path(name).stem for name in changed if name.endswith(".yaml")}
+    nodes = {"root"} | {Path(name).stem for name in changed if is_node_file(name)}
     if stage == "P1":
         nodes.update(_yaml_files(after))
     if node_entry:
@@ -687,8 +699,15 @@ def check_stage_snapshot(directory: Path, *, parser_root: Path, stage: str,
         available = _yaml_files(directory)
         if node not in available or stage in {"P1", "P2", "P3", "P4"} and node != "root":
             raise ExtractError("checked node is outside the stage snapshot")
+        resolved = None
+        expected_files = None
         if stage != "P1":
-            result["directory"] = validate_index(directory, selected_designs, parser_root=parser_root, final=stage == "P6")
+            validate_plan("P2", selected_designs, parser_root=parser_root)
+            selected = {entry["id"] for entry in selected_designs}
+            if not available.keys() <= selected or stage == "P6" and available.keys() != selected:
+                raise ExtractError("YAML inventory differs from the selected designs")
+            expected_files = {"dispatch.yaml", *(p.name for p in available.values())}
+        initial = artifact_manifest(directory, expected=expected_files)
         if stage in {"P3", "P4", "P5"} and len(selected_designs) > 1:
             root = load_root(directory, parser_root=parser_root)
             if not root["META_DATA"].get("Dispatch", {}).get("when"):
@@ -712,7 +731,8 @@ def check_stage_snapshot(directory: Path, *, parser_root: Path, stage: str,
             result["checked_nodes"] = ["root"]
         elif stage == "P6":
             notices = []
-            _, resolved = schema.validate_resolved_file(directory / (node + ".yaml"), notices=notices, skip_hardware=True)
+            _, resolved = schema.validate_resolved_file(available[node], notices=notices, skip_hardware=True,
+                                                       source_hashes=(checked_hashes := {}))
             result.update(checked_nodes=sorted(resolved.raw_task), notices=notices,
                           design_resolution=_resolved_context(resolved, strict=True))
         else:
@@ -723,6 +743,16 @@ def check_stage_snapshot(directory: Path, *, parser_root: Path, stage: str,
             schema.validate_local_repositories(files, documents, skip_hardware=True)
             result.update(checked_nodes=sorted(files), notices=notices,
                           design_resolution=_resolved_context(resolved, strict=True))
+        if stage != "P1":
+            result["directory"] = validate_index(directory, selected_designs, parser_root=parser_root, final=stage == "P6",
+                effective=resolved.effective_task if resolved else None, p5=stage == "P5")
+            if result["directory"]["index_sha256"] != initial["dispatch.yaml"]:
+                raise ExtractError("index changed during snapshot validation")
+        if stage == "P6" and {("dispatch.yaml" if key == "dispatch" else available[key].name): checksum
+                              for key, checksum in checked_hashes.items()} != initial:
+            raise ExtractError("strict directory read differs from the captured bytes")
+        if artifact_manifest(directory, expected=initial) != initial:
+            raise ExtractError("artifacts changed during snapshot validation")
         result["excluded_nodes"] = sorted(set(available) - set(result["checked_nodes"]))
         result["exit_code"] = 0
     except (ExtractError, schema.SchemaError, schema.ToolError, OSError, UnicodeError) as exc:
@@ -900,7 +930,7 @@ def normalize_candidate(before: Path, original: Path, destination: Path, starter
     try:
         before_hashes = artifact_manifest(before)
         originals = artifact_manifest(original, expected=before_hashes,
-                                      additions={"dispatch.md"} if stage == "P2" and role in {"worker", "runner"} else ())
+                                      additions={"dispatch.yaml"} if stage == "P2" and role in {"worker", "runner"} else ())
         validation.update(original_artifact_digests=originals, baseline_artifact_digests=before_hashes)
         if role == "runner":
             _verify_adjudication_patch(before, original, adjudication)
@@ -918,7 +948,7 @@ def normalize_candidate(before: Path, original: Path, destination: Path, starter
         changed = _file_scope(stage, role, before_hashes, originals, node_entry=node_entry, revision_scope=revision_scope)
         validation["original_changed_files"] = changed
         wanted = (set(checked_nodes or ()) if stage != "P1" else set()) | {"root"}
-        wanted.update(Path(name).stem for name in changed if name.endswith(".yaml"))
+        wanted.update(Path(name).stem for name in changed if is_node_file(name))
         if node_entry:
             wanted.add(node_entry["id"])
         if stage == "P6":
@@ -941,11 +971,32 @@ def normalize_candidate(before: Path, original: Path, destination: Path, starter
                           candidate_digests={preview.files[node].name: document.source_sha256 for node, document in preview.documents.items()},
                           corrections=[asdict(item) for item in preview.corrections],
                           normalized_files=sorted(preview.files[node].name for node in preview.candidates))
+        index_candidate = None
+        if "dispatch.yaml" in changed:
+            parser = parser_for(str(parser_root))
+            formatter = _module(parser_root, "yaml_format")
+            try:
+                path = regular_file(original, "dispatch.yaml")
+                document = parser.load(path, "dispatch")
+                if document.source_sha256 != originals[path.name]:
+                    raise ExtractError("index changed during normalization")
+                index_corrections = []
+                index_candidate = formatter.format_document(document, corrections=index_corrections).encode("utf-8")
+                validation["corrections"].extend(asdict(item) for item in index_corrections)
+            except (parser.ReadError, parser.DependencyError, parser.CapacityError, ValueError) as exc:
+                raise ExtractError(f"dispatch.yaml: {exc}") from exc
+            validation["source_hashes"][path.name] = document.source_sha256
+            index_digest = sha256(index_candidate)
+            validation["candidate_digests"][path.name] = index_digest
+            if index_digest != document.source_sha256:
+                validation["normalized_files"].append(path.name)
         final_hashes = {**originals, **validation["candidate_digests"]}
         destination.parent.mkdir(parents=True, exist_ok=True)
         temporary = Path(tempfile.mkdtemp(prefix=".normalize-", dir=destination.parent))
         for name in originals:
             (temporary / name).write_bytes(regular_file(original, name).read_bytes())
+        if index_candidate is not None:
+            (temporary / "dispatch.yaml").write_bytes(index_candidate)
         for node, text in preview.candidates.items():
             (temporary / preview.files[node].name).write_text(text, encoding="utf-8")
         old = {node: doc.value for node, doc in baseline.documents.items()}

@@ -61,6 +61,9 @@ class ReviewEvaluationTests(unittest.TestCase):
                 test.assertEqual(schema['properties']['attempt_id']['enum'],[attempt['attempt_id']])
                 test.assertIn(attempt['workspace'], prompt)
                 test.assertIn('provided_documents',prompt)
+                index = Path(attempt['workspace']) / 'dispatch.yaml'
+                test.assertEqual(index.read_bytes(), (REPO / 'schema_template/dispatch.yaml').read_bytes())
+                test.assertFalse(index.with_suffix('.md').exists())
                 decision = 'approve' if attempt['node']=='scalar_copy' else 'revise'
                 return {'outcome':'completed','backend':attempt['backend'],
                         'response':test.response(attempt['attempt_id'],decision=decision),

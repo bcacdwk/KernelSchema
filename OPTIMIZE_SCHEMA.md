@@ -10,7 +10,7 @@ Contract 是已有前提，不随优化选择改变。字段语义、权限和�
 python3 schema_optimize/optimize_schema.py --task path/to/task.md --schema path/to/schema --kernel path/to/kernel --feedback path/to/feedback.json --out path/to/new-optimize
 ```
 
-`--schema` 接完整目录或任一节点 YAML，读取总是覆盖整个任务。`--kernel` 接全部源码目录或真正自足文件，包括必要 wrapper/dispatcher/helper/构建源码；`--feedback` 可重复，保留原文并从原位置追读相对引用。Implement 的 result 只是入口，还会固定其指向的完整源码、落实说明与原 request/response。仅真实 Implement `design_gap`、尚无源码且有具体诊断时可以省略 kernel，不用空文件替代。
+`--schema` 接完整目录、`dispatch.yaml` 或任一实际节点 YAML，读取总是覆盖整个任务。`--kernel` 接全部源码目录或真正自足文件，包括必要 wrapper/dispatcher/helper/构建源码；`--feedback` 可重复，保留原文并从原位置追读相对引用。Implement 的 result 只是入口，还会固定其指向的完整源码、落实说明与原 request/response。仅真实 Implement `design_gap`、尚无源码且有具体诊断时可以省略 kernel，不用空文件替代。
 
 默认 Claude CLI、`qwen3.8-max[1m]`、effort `max`；可覆盖 `--model/--effort`，`--max-calls` 默认 2，`--timeout-s` 默认 3600 秒，可用正有限值覆盖。模型用 Read/Glob/Grep 查阅材料；写作另用 Write/Edit 逐层保存本次候选目录直属的 YAML/dispatch 文件，最终 JSON 只交文件名、说明与决定；host 提供 DOC0、本方法、完整输入和 raw/effective/from，DOC1–6 与 Template 可实际读取。保留现有 Qwen 连接和登录来源，同时禁用 hooks/MCP/插件；不保存凭据。host 在规范化前后按解析值核对完整 root CONTRACT，漂移留稿拒收，不静默回填。
 
@@ -22,7 +22,7 @@ python3 schema_optimize/optimize_schema.py --task path/to/task.md --schema path/
 
 ## 1 接手设计，判断反馈
 
-先用 `dispatch.md` 定位目标节点、收录范围与相关变体记录，读取 `root` 的共享 Contract、目标节点的完整有效 Design（沿 [common 整区规则](schema_docs/0.common.md#design-整区引用)解析 `from` 并在当前节点上下文绑定）及本地 `REALIZATION` 和 `when`（来源的 `when` 和 `REALIZATION` 不随引用带入）。从原任务说明及上一轮交接记录确认当前采用的代表性 workload、优先 shape、优化目标、比较对象与计量范围（不在 `CONTRACT` 中自增字段）；若基线来自提取产物且 `Golden_reference.Tolerance` 仅为未给完整公式的[验收来源记录](schema_docs/1.contract.algorithm_requirement.md#固定实现提取中的验收记录)，改变数值路径或使用误差预算前先向任务方确认完整判据。区分必须覆盖的有效域、优先优化输入与已有实验样本（样本的数值、布局或分布规律可支持性能判断，不能自动成为 Contract 限制）；需要核实实现行为或测量口径时，沿引用查看源码与实验。
+先用 `dispatch.yaml` 定位目标节点、收录范围与相关变体记录，读取 `root` 的共享 Contract、目标节点的完整有效 Design（沿 [common 整区规则](schema_docs/0.common.md#design-整区引用)解析 `from` 并在当前节点上下文绑定）及本地 `REALIZATION` 和 `when`（来源的 `when` 和 `REALIZATION` 不随引用带入）。从原任务说明及上一轮交接记录确认当前采用的代表性 workload、优先 shape、优化目标、比较对象与计量范围（不在 `CONTRACT` 中自增字段）；若基线来自提取产物且 `Golden_reference.Tolerance` 仅为未给完整公式的[验收来源记录](schema_docs/1.contract.algorithm_requirement.md#固定实现提取中的验收记录)，改变数值路径或使用误差预算前先向任务方确认完整判据。区分必须覆盖的有效域、优先优化输入与已有实验样本（样本的数值、布局或分布规律可支持性能判断，不能自动成为 Contract 限制）；需要核实实现行为或测量口径时，沿引用查看源码与实验。
 
 固定本轮规则和全部实际来源：保留各 raw 文件版本，以及覆盖 `root`、自身与三区实际引用链（含中间节点与最终本地 `provider`）的 `source_files` 清单、`origins` 与 `effective_identity`（见[有效视图入口](schema_template/README.md#4-检查与处理反馈)）。同一仓库的固定 `ref` 可锁定整个来源闭包；中间来源变化仍可改变有效设计，版本号相同不证明设计未变。原文用于修订与证据定位，有效视图用于理解和比较本节点设计，不混用不同规则或来源时点的原文和展开片段。
 
@@ -86,7 +86,7 @@ python3 schema_optimize/optimize_schema.py --task path/to/task.md --schema path/
 
 沿修改范围核对符号、shape、dtype、step、role、动作、资源及交接引用，按 [DOC 6](schema_docs/6.realization.md#先做删除测试再判断强度)更新必要的 `REALIZATION`（含原语保证、实际启动规模与资源预算条件）。重新核对规则与完整来源身份（`source_files / origins / effective_identity`），结合输入、环境和参数判断旧[替代反馈](schema_docs/6.realization.md#有证据的替代反馈)是否仍适用并保留真实实验记录；不将无实验依据的候选写成 `Feedback[]`，也不将旧证据自动视为新设计已通过验证。
 
-同一设计的演进修订原节点；其他参数取值、局部探索和已知组合按 [common](schema_docs/0.common.md#选择条件与索引)在 `dispatch.md` 记录一次。仅在具有独特完整设计价值且确需并存时另建节点（含 `root` 至多十份，相同 workload 也可并列；不以节点保存优化历史或仅因来源组合不同而新建）。按[模板说明](schema_template/README.md#2-创建文件或进入已有任务)维护完整集合与目录，并[维护版本和来源](schema_template/README.md#3-填写与修订)。
+同一设计的演进修订原节点；参数、局部变化与组合在 `changes` 各记一次并定位各基线对象。重叠和缺口见 `coverage`，固定源码的判断与去向见 `code_selects`，本次实施选择写在任务或交接。[索引字段](schema_docs/0.common.md#选择条件与索引)仅修改索引、Version 或键序不足以判为 revise。仅在具有独特完整设计价值且确需并存时另建节点（含 `root` 至多十份，相同 workload 也可并列；不以节点保存优化历史或仅因来源组合不同而新建）。按[模板说明](schema_template/README.md#2-创建文件或进入已有任务)维护完整集合与目录，并[维护版本和来源](schema_template/README.md#3-填写与修订)。
 
 使用[统一入口检查整个任务](schema_template/README.md#4-检查与处理反馈)，再人工审阅改动层及受影响下游。按[校验边界](schema_template/README.md#校验边界)解释结果；有遗留问题或检查受阻时，区分原有问题、本轮引入的问题和未执行的检查，不把“无新增报错”称为通过。中间稿可以暂未接通，必要决定或下游适配未完成时，交付须明确为草稿及其缺口。
 

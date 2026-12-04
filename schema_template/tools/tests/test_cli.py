@@ -20,7 +20,7 @@ class CliTests(TaskCase):
         before = self.snapshot()
         code, out, error = self.cli(node='branch.yaml')
         self.assertEqual(code, 0, error)
-        self.assertIn('Normalization completed: 2 YAML; 2 changed', out)
+        self.assertIn('Normalization completed: 3 YAML; 2 changed', out)
         self.assertNotEqual(before['root.yaml'][0], self.snapshot()['root.yaml'][0])
         self.assertEqual(child.stat().st_mode & 0o777, 0o640)
         self.assertEqual(yaml_source.load(child, 'branch').value, data['branch'])
@@ -35,7 +35,7 @@ class CliTests(TaskCase):
         before = self.snapshot()
         code, out, error = self.cli('--read-only', '--all')
         self.assertEqual(code, 1)
-        self.assertIn('Normalization preview: 2 YAML; 2 would change', out)
+        self.assertIn('Normalization preview: 3 YAML; 2 would change', out)
         self.assertIn('warning: planned', error)
         self.assertNotIn('warning: applied', error)
         self.assertIn('Schema checked:', out)
@@ -66,7 +66,7 @@ class CliTests(TaskCase):
         self.assertEqual(plan.candidates, {'root': expected})
         code, out, error = self.cli('--read-only', node='branch.yaml')
         self.assertEqual(code, 1, error)
-        self.assertIn('Normalization preview: 2 YAML; 1 would change', out)
+        self.assertIn('Normalization preview: 3 YAML; 1 would change', out)
         self.assertIn('normalization preview; not written', error)
         self.assertIn('layout', error)
         self.assertEqual(before, self.snapshot())
@@ -134,11 +134,11 @@ class CliTests(TaskCase):
         self.write_task(data, canonical=True)
         at(data, ALGO)['Golden_reference']['Tolerance'] = {'missing': 'exact'}
         self.write_task(data, canonical=True)
-        (self.directory / 'dispatch.md').write_text('## 范围\nOnly a scope\n', encoding='utf-8')
+        (self.directory / 'dispatch.yaml').write_text('designs: {root: {method: Copy x, workload: All inputs}}\n', encoding='utf-8')
         code, _, error = self.cli('--read-only', '--graph', 'check', node='branch.yaml')
         self.assertEqual(code, 1)
         self.assertIn('root.yaml', error)
-        self.assertIn('required section', error)
+        self.assertIn('design IDs must match', error)
         self.assertIn('Graph not run', error)
 
     def test_argument_conflicts_and_bad_samples_do_not_write(self):
@@ -154,7 +154,7 @@ class CliTests(TaskCase):
 
     def test_standalone_and_draft_view_are_read_only_special_requests(self):
         (self.directory / 'broken.yaml').write_text('x: [', encoding='utf-8')
-        (self.directory / 'dispatch.md').unlink()
+        (self.directory / 'dispatch.yaml').unlink()
         before = self.snapshot()
         self.assertEqual(self.cli('--standalone')[0], 0)
         self.assertEqual(before, self.snapshot())
@@ -162,7 +162,7 @@ class CliTests(TaskCase):
         data = deepcopy(self.base)
         data['root']['DESIGN']['Math_reshape'] = {'Thesis': None}
         self.write_task(data)
-        (self.directory / 'dispatch.md').unlink()
+        (self.directory / 'dispatch.yaml').unlink()
         before = self.snapshot()
         code, out, error = self.cli('--show-effective')
         self.assertEqual(code, 0, error)
@@ -188,7 +188,7 @@ class CliTests(TaskCase):
         self.write_task(data)
         code, out, error = self.cli('--graph', 'check', node='branch.yaml')
         self.assertEqual(code, 0, error)
-        self.assertIn('Normalization completed: 2 YAML; 2 changed', out)
+        self.assertIn('Normalization completed: 3 YAML; 2 changed', out)
         self.assertIn('Graph checked: branch/MAIN', out)
         self.assertNotIn('Graph checked: root/', out)
         before = self.snapshot()
@@ -297,3 +297,65 @@ class CliTests(TaskCase):
         self.assertEqual(code, 2)
         self.assertIn('not owned', error)
         self.assertEqual(before, self.snapshot())
+
+    def test_index_or_node_entry_checks_whole_task_and_only_designs_can_be_rendered(self):
+        data = deepcopy(self.base)
+        for n in range(9):
+            add_child(data, 'node_' + str(n), source='root')
+        self.write_task(data, canonical=True)
+        (self.directory / 'node_0.yaml').rename(self.directory / 'node_0.yml')
+        before = self.snapshot()
+        for entry in ('dispatch.yaml', 'root.yaml', 'node_0.yml'):
+            code, out, error = self.cli('--read-only', node=entry)
+            self.assertEqual(code, 0, error)
+            self.assertIn('10 design YAML', out)
+            self.assertIn('Dispatch checked:', out)
+        for args in (('--standalone',), ('--show-effective',), ('--graph', 'check'), ('--graph', 'png', '--all')):
+            code, _, error = self.cli(*args, node='dispatch.yaml')
+            self.assertEqual(code, 2)
+            self.assertIn('actual design node', error)
+        self.assertEqual(before, self.snapshot())
+        with patch.object(output, 'graphviz', return_value=tiny_png()):
+            code, out, error = self.cli('--graph', 'png', '--all', node='node_0.yml')
+        self.assertEqual(code, 0, error)
+        self.assertEqual(out.count('Graph checked:'), 10)
+        self.assertEqual({p.stem for p in self.directory.glob('*.png')}, set(data))
+
+    def test_invalid_index_source_aborts_writes_without_node_type_recovery(self):
+        path = self.directory / 'dispatch.yaml'
+        for text, message in [
+            ('designs: {root: {method: false, workload: One}}', 'expected a string'),
+            ('Designs: {root: {method: A, workload: B}}', 'field not allowed'),
+            ('designs: {root: {method: A, method: B, workload: W}}', 'duplicate'),
+            ('designs: {root: {method: A, workload: B}} # explanation', 'comments'),
+            ('designs: &a {root: *a}', 'recursive'),
+            ('designs: {}\n---\ndesigns: {}', 'exactly one YAML'),
+            ('designs: {root: {method: !tag A, workload: B}}', 'tag'),
+            ('designs:\n  root:\n    method: A: B\n    workload: One', 'mapping'),
+        ]:
+            with self.subTest(text=text):
+                path.write_text(text)
+                before = self.snapshot()
+                code, _, error = self.cli(node='dispatch.yaml')
+                self.assertEqual(code, 1, error)
+                self.assertIn(message, error)
+                self.assertEqual(before, self.snapshot())
+
+    def test_graph_checks_index_drift_and_handles_unwritten_index_in_node_diagnostics(self):
+        from .. import pipeline
+        self.canonicalize()
+        index = self.directory / 'dispatch.yaml'
+        analyze = pipeline.analyze
+        def drift(*args, **kwargs):
+            result = analyze(*args, **kwargs)
+            index.write_bytes(index.read_bytes() + b'\n')
+            return result
+        with patch.object(pipeline, 'analyze', side_effect=drift), patch.object(output, 'graphviz') as renderer:
+            code, _, error = self.cli('--graph', 'png')
+        self.assertEqual(code, 2, error)
+        self.assertIn('source changed after reading', error)
+        renderer.assert_not_called()
+        with patch.object(pipeline, 'analyze', side_effect=pipeline.ExpansionError('missing sample')):
+            code, _, error = self.cli('--read-only', '--graph', 'check')
+        self.assertEqual(code, 2, error)
+        self.assertIn('Graph not completed', error)

@@ -50,10 +50,10 @@ class StandaloneTests(unittest.TestCase):
             {"Item": "x.dtype", "Choice": "Keep fp32", "Reason": "Consumer precision"}]}
         for node, value in self.documents.items():
             write_yaml(self.task / (node + (".yml" if node == "provider" else ".yaml")), value)
-        rows = ["# 标量复制", "", "## 范围", "", "临时合成检查材料", "", "## 完整设计", "",
-                "| 设计 | 具体机制与保留理由 | 关系 |", "| --- | --- | --- |"]
-        rows.extend(f"| [{path.stem}]({path.name}) | 临时合成设计 | 实际整区引用 |" for path in sorted(self.task.iterdir()))
-        (self.task / "dispatch.md").write_text("\n".join(rows) + "\n")
+        rows = ["designs:"]
+        for node in self.documents:
+            rows.extend([f"  {node}:", "    method: Copy one scalar", "    workload: One scalar per call"])
+        (self.task / "dispatch.yaml").write_text("\n".join(rows) + "\n")
         self.original = manifest(self.task)
         self.schema = schema_for(REPO, cache_identity=digest(standalone._template_files(REPO)))
 
@@ -76,7 +76,7 @@ class StandaloneTests(unittest.TestCase):
         self.schema.validate_standalone_file(output / "child.yaml", skip_hardware=True)
 
     def test_complete_source_rechecked_at_validation_generation_and_commit(self):
-        for name in ("root.yaml", "provider.yml", "middle.yaml", "child.yaml", "hidden.yaml", "dispatch.md"):
+        for name in ("root.yaml", "provider.yml", "middle.yaml", "child.yaml", "hidden.yaml", "dispatch.yaml"):
             for boundary in ("validated", "generated", "synced"):
                 with self.subTest(source=name, boundary=boundary):
                     source, output = self.task / name, self.root / (name + boundary)
@@ -107,7 +107,7 @@ class StandaloneTests(unittest.TestCase):
                     original = None
                     path.write_text("unfinished: [")
                 elif case == "dispatch":
-                    path = self.task / "dispatch.md"
+                    path = self.task / "dispatch.yaml"
                     original = path.read_bytes()
                     path.write_text("# 目录\n没有完整设计登记\n")
                 else:

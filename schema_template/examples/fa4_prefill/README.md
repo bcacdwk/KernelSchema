@@ -1,6 +1,6 @@
 # FA4 prefill
 
-本目录收录三份完整设计，范围与变体见 [dispatch.md](dispatch.md)：[root.yaml](root.yaml) 采用 compact static 每 CTA pair 单工作调度，[packed_persistent.yaml](packed_persistent.yaml) 保留跨工作连续环与提前输出释放，[split_kv.yaml](split_kv.yaml) 固定五路 KV 切分与独立 combine。唯一共享 Contract 在 `root`；`packed_persistent` 的 `Math_reshape` 通过 `{from: root}` 整区复用。
+三份完整设计共用 [root.yaml](root.yaml) 的 Contract。root 以 compact static 方式每 CTA pair 处理一项工作，[packed_persistent.yaml](packed_persistent.yaml) 用 `{from: root}` 共享数学区，保留跨工作连续环并提前释放输出。[split_kv.yaml](split_kv.yaml) 五路切分 KV 后独立 combine。适用范围与变体见 [dispatch.yaml](dispatch.yaml)。
 
 固定来源为 `KernelSchema@3d64ad35900a0e6a66d6f93da34108fbceba0daf:kernel_wiki/aka-four-problems-20261019/fa4_prefill/aka_solution`（v37 延续树，v43 包标签），入口链为 `solution.py:Model.forward` → `flash_attn/cute/interface.py:_flash_attn_fwd`，主核与归并分别为 `sm100_hd256_2cta_fmha_forward.py` 和 `flash_fwd_combine.py`。公开 Contract 的批量上界 `16` 取自 `shape_train.json` 的显式 domain；硬件与实现栈记录 L20D/SM103 与 CuTe DSL 4.6.1，`Wiki` 保留 DOC2 占位。
 

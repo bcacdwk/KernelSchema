@@ -70,6 +70,8 @@ def validate_args(p, args):
     for path in [args.task,args.eval_task,args.schema,args.kernel,*args.feedback,*args.reference]:
         if path:
             source = path.resolve()
+            if path == args.schema and source.is_file():
+                source = source.parent
             if source == out_resolved or source.is_relative_to(out_resolved) or (source.is_dir() and out_resolved.is_relative_to(source)):
                 p.error('--out cannot contain or overwrite inputs, or lie within an input directory')
     return out_resolved
@@ -161,8 +163,8 @@ def initialize(run, args, state):
     for p, info in linked.items():
         state['manifest'][rel(run,p)] = info
     try:
-        info, views, notices = coder.schema_view(args.schema, run / 'inputs/schema')
-    except coder.template().SchemaError as e:
+        info, views, notices, hardware = coder.schema_view(args.schema, run / 'inputs/schema')
+    except (coder.template().SchemaError, coder.template().ToolError) as e:
         raise Problem('design_gap', 'Template rejected the fixed Schema: ' + str(e)) from e
     state['schema'] = info
     state['manifest']['inputs/schema'] = info
@@ -171,8 +173,6 @@ def initialize(run, args, state):
     state['manifest']['inputs/effective.json'] = {'files':coder.inventory(run / 'inputs/effective.json')}
     capture(args.eval_task, 'inputs/eval')
     config, reference = agate.load_eval(run / 'inputs/eval')
-    contract = coder.template().resolve_directory(run / 'inputs/schema').effective_document('root')['CONTRACT']
-    hardware = contract['Hardware_specification']
     device = hardware['Device']
     if args.gpu.casefold() not in device.casefold():
         raise Problem('needs_input', 'Requested GPU conflicts with or is not bound by Schema Hardware.Device: ' + device)
@@ -190,7 +190,8 @@ def initialize(run, args, state):
     for name in ['IMPLEMENT_SCHEMA.md', 'schema_docs/0.common.md', 'schema_docs/1.contract.algorithm_requirement.md',
                  'schema_docs/2.contract.hardware_specification.md', 'schema_docs/3.design.math_reshape.md',
                  'schema_docs/4.design.work_schedule.md','schema_docs/5.design.tile_pipeline.md',
-                 'schema_docs/6.realization.md','schema_template/README.md','schema_template/starter.yaml']:
+                 'schema_docs/6.realization.md','schema_template/README.md','schema_template/starter.yaml',
+                 'schema_template/dispatch.yaml']:
         capture(coder.CHECKOUT / name, 'inputs/rules/' + name.replace('/','__'))
     add_feedback(run,state,args.feedback)
     state['initialized'] = True
@@ -208,9 +209,10 @@ def prompt(run, state, attempt):
         (ROOT / 'prompt/implement.md').read_text(), 'DOC0:\n' + common, 'Implement method:\n' + method,
         'Fixed task:\n' + (run / state['task']).read_text(),
         'Read the complete material tree below. Paths are absolute; original locations and hashes are in state.json.',
-        'RAW schema: ' + str(run / 'inputs/schema'), 'Effective schemas, complete from chains: ' + str(run / 'inputs/effective.json'),
+        'RAW schema: ' + str(run / 'inputs/schema'), 'Directory index: ' + str(run / 'inputs/schema/dispatch.yaml'), 'Effective schemas, complete from chains: ' + str(run / 'inputs/effective.json'),
         'Fixed eval (reference, input, all cases, tolerance/timing): ' + str(run / 'inputs/eval'),
-        'DOC1–6, Template README/starter: ' + str(rules),
+        'DOC1–6 and Template documents: ' + str(rules),
+        'Index template: ' + str(rules / 'schema_template__dispatch.yaml/dispatch.yaml'),
         'Task external bindings: ' + str(run / 'inputs/task_materials'),
         'Fixed supplementary references (read complete files, preserve source scope): ' +
             json.dumps([str(run / p) for p in state.get('reference_paths', [])]),

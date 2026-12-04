@@ -140,3 +140,55 @@ class ResolutionTests(TaskCase):
         path.write_text(encode_value(task['child']), encoding='utf-8')
         with self.assertRaisesRegex(schema.SchemaError, 'must be local'):
             schema.validate_standalone_file(path)
+
+    def test_directory_hashes_include_only_one_index_while_node_provenance_tracks_its_sources(self):
+        data = deepcopy(self.base)
+        add_child(data, 'dispatch_aux', source='root')
+        self.write_task(data)
+        index = self.directory / 'dispatch.yaml'
+        root = (self.directory / 'root.yaml').rename(self.directory / 'root.yml')
+        child = (self.directory / 'dispatch_aux.yaml').rename(self.directory / 'dispatch_aux.yml')
+        hashes = {}
+        directory, first = schema.validate_resolved_file(index, source_hashes=hashes)
+        self.assertEqual(schema.validate_file(root), (directory, first.effective_task))
+        self.assertEqual(schema.validate_file(child), (directory, first.effective_task))
+        self.assertEqual(set(schema.directory_files(directory)), {'root', 'dispatch_aux', 'dispatch'})
+        self.assertEqual(set(schema.task_files(directory)), {'root', 'dispatch_aux'})
+        self.assertEqual(set(hashes), {'root', 'dispatch_aux', 'dispatch'})
+        self.assertEqual(set(first.source_manifest('dispatch_aux')), {'root.yml', 'dispatch_aux.yml'})
+        self.assertEqual(set(first.source_hashes), {'root', 'dispatch_aux'})
+        before = hashes.copy()
+        index.write_bytes(index.read_bytes().replace(b'One scalar per call', b'One FP32 scalar per call'))
+        _, second = schema.validate_resolved_file(root, source_hashes=hashes)
+        self.assertNotEqual(before.pop('dispatch'), hashes.pop('dispatch'))
+        self.assertEqual(before, hashes)
+        self.assertEqual(first.effective_identity('dispatch_aux'), second.effective_identity('dispatch_aux'))
+        with self.assertRaisesRegex(schema.ToolError, 'actual design node'):
+            schema.effective_yaml(second, 'dispatch')
+        with self.assertRaisesRegex(schema.ToolError, 'actual design node'):
+            schema.validate_standalone_file(index)
+
+    def test_duplicate_suffixes_missing_index_and_mixed_old_directory_are_rejected(self):
+        root, index = self.directory / 'root.yaml', self.directory / 'dispatch.yaml'
+        root.with_suffix('.yml').write_bytes(root.read_bytes())
+        with self.assertRaisesRegex(schema.SchemaError, 'duplicate node ID'):
+            schema.validate_file(root)
+        root.with_suffix('.yml').unlink()
+        for stale in ('dispatch.md', 'dispatch.yml'):
+            path = self.directory / stale
+            path.write_bytes(b'old protocol')
+            with self.assertRaisesRegex(schema.SchemaError, 'current task index'):
+                schema.validate_directory(self.directory)
+            path.unlink()
+        index.unlink()
+        with self.assertRaisesRegex(schema.SchemaError, 'required task index'):
+            schema.validate_directory(self.directory)
+        self.assertEqual(schema.resolve_directory(self.directory).raw_task, self.base)
+
+    def test_standalone_embedded_id_cannot_claim_the_reserved_index(self):
+        data = deepcopy(self.base['root'])
+        data['META_DATA']['Dispatch'] = {'id': 'dispatch', 'when': 'All scalar inputs'}
+        view = self.directory / 'view.yaml'
+        view.write_text(encode_value(data))
+        with self.assertRaisesRegex(schema.SchemaError, 'reserved'):
+            schema.validate_standalone_file(view)

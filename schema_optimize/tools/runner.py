@@ -86,9 +86,12 @@ def input_path(value):
     return path
 
 
-def regular_files(directory):
+def regular_files(directory, *, exclude_git=False):
     files = []
     for current, dirs, names in os.walk(directory, followlinks=False):
+        if exclude_git:
+            dirs[:] = [name for name in dirs if name != ".git"]
+            names = [name for name in names if name != ".git"]
         for name in dirs + names:
             item = no_links(Path(current) / name)
             if item.is_file():
@@ -192,20 +195,20 @@ class Inputs:
         self.save()
         return destination
 
-    def tree(self, source, label):
+    def tree(self, source, label, *, exclude_git=False):
         source = input_path(source)
         destination = self.root / label
         if source.is_file():
             return self.file(source, destination / source.name)
-        files = regular_files(source)
+        files = regular_files(source, exclude_git=exclude_git)
         if not files:
             raise Failure("needs_input", f"Empty input directory: {source}")
         destination.mkdir(parents=True)
         before = {str(p.relative_to(source)): sha(p.read_bytes()) for p in files}
         for path in files:
             self.file(path, destination / path.relative_to(source))
-        after = {str(p.relative_to(source)): sha(p.read_bytes()) for p in regular_files(source)}
-        if before != after:
+        after = {str(p.relative_to(source)): sha(p.read_bytes()) for p in regular_files(source, exclude_git=exclude_git)}
+        if before != after or tree_hashes(destination) != before:
             raise Failure("input_changed", f"Directory changed while being fixed: {source}")
         return destination
 
@@ -218,7 +221,7 @@ class Inputs:
         seen.add(source)
         if source.is_dir():
             # Directory material includes all helpers and build sources.
-            for item in regular_files(source):
+            for item in regular_files(source, exclude_git=True):
                 self.closure(item, seen)
             return
         snapshot = self.file(source)
@@ -265,28 +268,24 @@ class Inputs:
         from schema_template.tools import schema as template
         source = input_path(source)
         directory = source if source.is_dir() else source.parent
-        files, documents = template.read_directory(directory)
-        resolved = template.resolve_documents(files, documents)
-        # Check identifiable repository locators before relocating their raw files.
+        files, documents = template.read_directory(directory, include_dispatch=True)
+        expected = {files[name].name: doc.source_sha256 for name, doc in documents.items()}
+        if source.is_file() and source not in files.values():
+            raise Failure("needs_input", f"--schema requires a node or its dispatch.yaml: {source}")
+        notices = []
+        resolved = template.validate_documents(files, documents, notices=notices)
         template.validate_local_repositories(files, documents)
-        dispatch = directory / "dispatch.md"
-        if not dispatch.is_file():
-            raise Failure("needs_input", f"Schema is missing dispatch.md: {directory}")
-        target = self.root / label
-        target.mkdir(parents=True)
-        for name, path in files.items():
-            fixed = self.file(path, target / path.name)
-            if sha(fixed.read_bytes()) != resolved.source_hashes[name]:
-                raise Failure("input_changed", f"Schema changed during resolution: {path}")
-        self.file(dispatch, target / "dispatch.md")
-        if set(template.task_files(directory)) != set(files):
-            raise Failure("input_changed", f"Schema nodes changed during resolution: {directory}")
+        target = self.tree(directory, label, exclude_git=True)
+        for location in (directory, target):
+            if schema_hashes(location) != expected:
+                raise Failure("input_changed", f"Schema changed while fixing the validated directory: {location}")
         views = {name: {"effective_yaml": template.effective_yaml(resolved, name),
                         "source_manifest": resolved.source_manifest(name), "origins": resolved.origins_dict(name),
-                        "effective_identity": resolved.effective_identity(name)} for name in files}
-        self.bindings[label] = {"source": str(directory), "snapshot": str(target.relative_to(self.out)), "nodes": views}
+                        "effective_identity": resolved.effective_identity(name)} for name in resolved.source_files}
+        self.bindings[label] = {"source": str(directory), "snapshot": str(target.relative_to(self.out)),
+                                "files": expected, "nodes": views}
         self.save()
-        return target, resolved
+        return target, resolved, notices
 
     def text(self, paths):
         sections = []
@@ -337,13 +336,15 @@ def connection_environment(effort):
 def command(args, output_schema, read_dirs, candidate=None):
     tools = ["Read", "Glob", "Grep"] + (["Write", "Edit"] if candidate else [])
     allowed = ["Read", "Glob", "Grep"]
+    denied = ["Bash", "Agent", "Task", "Skill", "WebFetch", "WebSearch"]
     if candidate:
         # Native // rules are absolute; a single * matches one path component.
         literal = re.sub(r"([\\*?\[\]{}()!,])", r"\\\1", str(candidate))
         allowed.extend(f"{tool}(/{literal}/{name})" for tool in ("Write", "Edit")
-                       for name in ("*.yaml", "*.yml", "dispatch.md"))
+                       for name in ("*.yaml", "*.yml"))
     settings = {"disableAllHooks": True, "permissions": {"allow": allowed}}
-    denied = ["Bash", "Agent", "Task", "Skill", "WebFetch", "WebSearch"]
+    if candidate:
+        settings["permissions"]["deny"] = [f"{tool}(/{literal}/dispatch.yml)" for tool in ("Write", "Edit")]
     if not candidate:
         denied += ["Edit", "Write"]
     result = ["claude", "-p", "--model", args.model, "--effort", args.effort,
@@ -565,7 +566,7 @@ WRITE_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["f
 def candidate_name(name):
     path = PurePosixPath(name)
     return (len(path.parts) == 1 and name == path.name and "\\" not in name
-            and (path.suffix in {".yaml", ".yml"} or name == "dispatch.md"))
+            and path.suffix in {".yaml", ".yml"} and name != "dispatch.yml")
 
 
 def candidate_files(directory):
@@ -587,20 +588,26 @@ def snapshot_hashes(directory):
     return {str(path.relative_to(directory)): sha(path.read_bytes()) for path in regular_files(directory)}
 
 
+def schema_hashes(directory):
+    from schema_template.tools import schema as template
+    try:
+        return {p.name: sha(p.read_bytes()) for p in template.directory_files(directory).values()}
+    except (OSError, template.SchemaError) as exc:
+        raise Failure("input_changed", f"Validated Schema files changed at {directory}: {exc}") from exc
+
+
 def accept_files(files, out, contract=None, source_context=None):
     from schema_template.tools import schema as template
     if not files:
         raise Failure("write_failed", "Response did not include complete Schema files")
     names = set()
     for item in files:
-        path = PurePosixPath(item["path"])
         name = item["path"]
-        if (path.is_absolute() or len(path.parts) != 1 or name != path.name or "\\" in name
-                or name in names or (path.suffix not in {".yaml", ".yml"} and name != "dispatch.md")):
-            raise Failure("write_failed", f"Expected distinct, direct YAML nodes and dispatch.md; rejected {name!r}")
+        if name in names or not candidate_name(name):
+            raise Failure("write_failed", f"Expected distinct direct YAML nodes and dispatch.yaml; rejected {name!r}")
         names.add(name)
-    if "dispatch.md" not in names or not {"root.yaml", "root.yml"} & names:
-        raise Failure("write_failed", "Complete delivery requires root YAML and dispatch.md")
+    if "dispatch.yaml" not in names or not {"root.yaml", "root.yml"} & names:
+        raise Failure("write_failed", "Complete delivery requires root YAML and dispatch.yaml")
     target = out / "schema"
     if target.exists():
         shutil.rmtree(target)
@@ -612,19 +619,27 @@ def accept_files(files, out, contract=None, source_context=None):
         if not exact_value(raw["root"].value.get("CONTRACT"), contract):
             raise Failure("write_failed", "CONTRACT parsed values changed before normalization")
     plan = template.normalize_directory(target)
+    offered = {item["path"]: sha(item["content"].encode("utf-8")) for item in files}
+    if {plan.files[name].name: digest for name, digest in plan.source_hashes.items()} != offered:
+        raise Failure("input_changed", "Candidate bytes differ from the collected delivery")
     for name, content in plan.candidates.items():
         path = plan.files[name]
         if sha(path.read_bytes()) != plan.source_hashes[name]:
             raise Failure("input_changed", "Candidate changed during normalization")
         path.write_text(content, encoding="utf-8")
-    _, documents = template.read_directory(target)
+    actual, documents = template.read_directory(target, include_dispatch=True)
     if contract is not None and not exact_value(documents["root"].value.get("CONTRACT"), contract):
         raise Failure("write_failed", "CONTRACT parsed values changed after normalization")
+    expected = {name: doc.source_sha256 for name, doc in plan.documents.items()}
+    if actual != plan.files or {name: doc.source_sha256 for name, doc in documents.items()} != expected:
+        raise Failure("input_changed", "Candidate differs from its normalized snapshot")
     notices = [f"{item.severity}: {item.path}: {item.message}" for item in plan.corrections]
-    template.validate_directory(target, notices=notices)
-    if source_context is not None:
-        template.validate_local_repositories({name: source_context / file.name for name, file in plan.files.items()}, documents)
-    return target, template.resolve_directory(target), notices
+    origin = target if source_context is None else source_context
+    resolved = template.validate_documents(actual, documents, notices=notices)
+    template.validate_local_repositories({name: origin / file.name for name, file in actual.items()}, documents)
+    if schema_hashes(target) != {path.name: expected[name] for name, path in actual.items()}:
+        raise Failure("input_changed", "Candidate changed during final validation")
+    return target, resolved, notices
 
 
 def exact_value(left, right):
@@ -668,16 +683,17 @@ class Run:
                 for name in DOC_NAMES]
         method = self.inputs.file(CHECKOUT / f"{self.mode.upper()}_SCHEMA.md", self.inputs.root / f"{self.mode.upper()}_SCHEMA.md")
         template_files = [self.inputs.file(CHECKOUT / "schema_template" / name,
-                                          self.inputs.root / "schema_template" / name) for name in ("README.md", "starter.yaml")]
+                                          self.inputs.root / "schema_template" / name) for name in ("README.md", "starter.yaml", "dispatch.yaml")]
         # A small, complete existing format example; never the target Task's answer.
         example = CHECKOUT / "schema_template" / "examples" / "qsa_prefill"
         example_files = [self.inputs.file(example / name,
                         self.inputs.root / "schema_template" / "examples" / example.name / name)
-                        for name in ("README.md", "root.yaml", "dispatch.md")]
+                        for name in ("README.md", "root.yaml", "dispatch.yaml")]
         prompt_file = CHECKOUT / f"schema_{self.mode}" / "prompt" / f"{self.mode}.md"
         prompt = self.inputs.file(prompt_file, self.inputs.root / "instructions.md")
         self.inline_reads = [str(path) for path in (docs[0], method, prompt, *task_materials)]
-        text = self.inputs.text([prompt, docs[0], method, *task_materials])
+        self.inline_reads.append(str(template_files[-1]))
+        text = self.inputs.text([prompt, docs[0], method, *task_materials, template_files[-1]])
         text += "\nREADABLE DOC1–6 and Template (read relevant sections with Read or numbered Grep content in this call):\n"
         text += "\n".join(map(str, [*docs[1:], *template_files]))
         text += "\nOPTIONAL complete Template format example (not current Task/device/stack evidence):\n"
@@ -721,7 +737,7 @@ class Run:
                     for item in candidate_files(previous):
                         (candidate / item["path"]).write_text(item["content"], encoding="utf-8")
             prompt += (f"\nCANDIDATE DIRECTORY (the only writable location): {candidate}\n"
-                       "Write only direct .yaml/.yml files and dispatch.md here; no subdirectories. "
+                       "Write dispatch.yaml and its direct .yaml/.yml design nodes here. "
                        "Choose meaningful node filenames. Write/Edit each file as decisions become concrete; do not hold the "
                        "whole collection for a final JSON message. Partial work is preserved but is not accepted. "
                        "Final files[] lists only the delivered filenames, never YAML content. "
@@ -889,7 +905,7 @@ def require_complete_kernel(path):
         raise Failure("needs_input", "Kernel has local includes; pass its complete source directory")
 
 
-def feedback_evidence(run, schema_source, resolved, kernel_source):
+def read_feedback(run):
     objects = []
     for path in run.args.feedback:
         run.inputs.closure(path)
@@ -902,6 +918,10 @@ def feedback_evidence(run, schema_source, resolved, kernel_source):
             continue
         if isinstance(value, dict):
             objects.append((Path(record["source"]), value))
+    return objects
+
+
+def feedback_evidence(objects, schema_source, resolved, kernel_source):
     schema_hashes = tree_hashes(schema_source)
     kernel_hashes = tree_hashes(kernel_source) if kernel_source else None
     for origin, value in objects:
@@ -935,7 +955,7 @@ def feedback_evidence(run, schema_source, resolved, kernel_source):
             raise Failure("needs_input", "Without --kernel, feedback must include an Implement design_gap result with no kernel and its concrete diagnosis")
 
 
-def substantively_changed(original, revised, original_dispatch, revised_dispatch):
+def substantively_changed(original, revised):
     def content(resolved):
         result = {}
         for name in resolved.source_files:
@@ -965,24 +985,26 @@ def check_task_identity(original, revised):
 def execute(run):
     prompt = run.preparation()
     source = run.args.schema if run.args.schema.is_dir() else run.args.schema.parent
-    directory, original = run.inputs.schema(source, "schema")
-    from schema_template.tools import schema as template
-    notices = []
+    feedback = read_feedback(run)
     try:
-        template.validate_directory(directory, notices=notices)
+        directory, original, notices = run.inputs.schema(run.args.schema, "schema")
+    except Failure:
+        raise
     except Exception as exc:
         raise Failure("needs_input", f"The existing Schema is not a complete valid input: {exc}") from exc
     run.notes.extend(notices)
     require_complete_kernel(run.args.kernel)
     kernel = run.inputs.tree(run.args.kernel, "kernel") if run.args.kernel else None
-    feedback_evidence(run, source, original, run.args.kernel)
-    paths = [directory / file.name for file in original.source_files.values()] + [directory / "dispatch.md"]
+    feedback_evidence(feedback, directory, original, kernel)
+    paths = [directory / file.name for file in original.source_files.values()] + [directory / "dispatch.yaml"]
     if kernel:
         paths += regular_files(kernel) if kernel.is_dir() else [kernel]
     excluded = {str(path) for path in paths} | set(run.inline_reads)
     excluded.update(str(run.inputs.root / "docs" / name) for name in DOC_NAMES)
     for record in run.inputs.records.values():
         path = run.out / record["snapshot"]
+        if path.is_relative_to(directory):
+            continue  # Schema attachments are preserved for keep; only index and node text are authoring inputs.
         if str(path) not in excluded and path.suffix not in {".png", ".jpg", ".jpeg", ".pdf", ".zip", ".gz", ".tar", ".whl"}:
             paths.append(path)
             excluded.add(str(path))
@@ -1018,7 +1040,7 @@ def execute(run):
             failed_revision = True
             target, revised, notices = accept_files(answer["files"], run.out, contract, source_context=source)
             check_task_identity(original, revised)
-            if not substantively_changed(original, revised, (directory / "dispatch.md").read_text(), (target / "dispatch.md").read_text()):
+            if not substantively_changed(original, revised):
                 raise Failure("write_failed", "revise has no substantive parsed Design/Realization/routing change")
             run.notes.extend(notices)
             return run.finish("complete", "done", answer["notes"], schema=str(target.relative_to(run.out)), decision="revise", required_fix=required)

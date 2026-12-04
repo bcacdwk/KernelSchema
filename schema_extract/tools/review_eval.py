@@ -171,10 +171,7 @@ def evaluate(suite_path: Path, output: Path, repo: Path, *, backend=DEFAULT_BACK
         value["META_DATA"]["Source"] = prefix + "::kernel"
         value["CONTRACT"]["Algorithm_requirement"]["Golden_reference"]["Source"] = prefix + "::reference"
         write_yaml(workspace / "root.yaml", value, parser_root=rules)
-        (workspace / "dispatch.md").write_text(
-            "# 标量复制\n\n## 范围\n\n合成的文档审阅材料。\n\n## 完整设计\n\n"
-            "| 设计 | 具体机制与保留理由 | 关系 |\n| --- | --- | --- |\n"
-            "| [root](root.yaml) | 完整标量复制设计 | 唯一方案 |\n", encoding="utf-8")
+        (workspace / "dispatch.yaml").write_bytes((rules / "schema_template/dispatch.yaml").read_bytes())
         normalized = checker.normalize_directory(workspace, skip_hardware=True)
         for node, text in normalized.candidates.items():
             (workspace / (node + ".yaml")).write_text(text, encoding="utf-8")

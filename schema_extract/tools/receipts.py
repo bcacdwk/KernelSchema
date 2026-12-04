@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from .common import ExtractError, regular_file, rules_root, source_root
-from .artifacts import (artifact_manifest, design_context, region_evidence_lines, resolve_workspace,
+from .artifacts import (is_node_file, artifact_manifest, design_context, region_evidence_lines, resolve_workspace,
                         validate_index, validate_plan, validate_revision_scope)
 from .comparators import validate_comparisons
 from .reading import EvidenceSelectionError, read_evidence
@@ -142,8 +142,8 @@ def required_artifact_evidence(state: dict, attempt: dict, files, *, resolution:
     if attempt["stage"] == "P6":
         return set(files)
     if attempt["stage"] == "P1":
-        return {name for name in files if name.endswith(".yaml")}
-    return {"root.yaml", "dispatch.md"}
+        return {name for name in files if is_node_file(name)}
+    return {"root.yaml", "dispatch.yaml"}
 
 
 def receipt_schema(attempt: dict) -> dict:
@@ -265,7 +265,7 @@ def normalize_response(value: dict, lock: dict, attempt: dict, artifacts: Path) 
     validate_shape(value, proposal_schema(attempt, source_files=lock["source"]["files"]), "proposal")
     fixed = _artifact_baseline(value, attempt)
     files = artifact_manifest(artifacts, expected=fixed,
-                              additions={"dispatch.md"} if (attempt["stage"], attempt["role"]) == ("P2", "worker") else ())
+                              additions={"dispatch.yaml"} if (attempt["stage"], attempt["role"]) == ("P2", "worker") else ())
     changed = sorted(name for name in files.keys() | fixed.keys() if files.get(name) != fixed.get(name))
     if attempt["role"] == "reviewer" and changed:
         raise ExtractError("reviewer proposal differs from its read-only checkpoint bytes")
@@ -433,7 +433,7 @@ def validate_receipt(value: dict, state: dict, lock: dict, attempt: dict,
     parser_root = rules_root(semantic)
     fixed = _artifact_baseline(value, attempt)
     files = artifact_manifest(artifacts, expected=fixed,
-                              additions={"dispatch.md"} if (attempt["stage"], attempt["role"]) == ("P2", "worker") else ())
+                              additions={"dispatch.yaml"} if (attempt["stage"], attempt["role"]) == ("P2", "worker") else ())
     if attempt["role"] == "reviewer" and artifact_manifest(semantic_artifacts, expected=fixed) != files:
         raise ExtractError("reviewer evidence and semantic check must refer to the same final raw bytes")
     if attempt["stage"] in {"P4", "P6"}:
@@ -510,7 +510,7 @@ def validate_receipt(value: dict, state: dict, lock: dict, attempt: dict,
                 artifact_subjects.update(DOCUMENT_CONCLUSIONS)
         if attempt["stage"] == "P6" and any(item["subject"] == "directory" and not item["evidence"]
                                              for item in value["conclusions"]):
-            planned_files = {entry["id"] + ".yaml" for entry in state["selected_designs"]} | {"dispatch.md"}
+            planned_files = {entry["id"] + ".yaml" for entry in state["selected_designs"]} | {"dispatch.yaml"}
             cited_files = {entry["path"] for entry in value["artifact_evidence"]}
             if planned_files == set(files) and planned_files <= cited_files:
                 validate_index(semantic_artifacts, state["selected_designs"], parser_root=parser_root, final=True)
@@ -559,7 +559,9 @@ def validate_receipt(value: dict, state: dict, lock: dict, attempt: dict,
         selected = state.get("selected_designs") if attempt["stage"] == "P4" else None
         signature = validate_plan(attempt["stage"], value["plan"], parser_root=parser_root, selected_designs=selected)
         if not (attempt.get("mode") == "adjudicate" and value["adjudication"]["action"] == "patch"):
-            validate_index(semantic_artifacts, selected if selected is not None else value["plan"], parser_root=parser_root)
+            validate_index(semantic_artifacts, selected if selected is not None else value["plan"], parser_root=parser_root,
+                           effective=resolve_workspace(semantic_artifacts, parser_root=parser_root, nodes=["root"]).effective_task
+                           if attempt["stage"] == "P4" else None)
         if attempt["role"] == "reviewer" and attempt.get("mode", "normal") != "adjudicate":
             draft_signature = validate_plan(attempt["stage"], state["plan_draft"], parser_root=parser_root, selected_designs=selected)
             if signature != draft_signature:
@@ -573,12 +575,12 @@ def validate_receipt(value: dict, state: dict, lock: dict, attempt: dict,
         if value["decision"] == "revise" and not value["revision_scope"]:
             raise ExtractError("P6 revision requires explicit files/fields")
         if value["decision"] == "revise" and not {
-                Path(item["path"]).stem for item in value["revision_scope"] if item["path"].endswith(".yaml")
+                Path(item["path"]).stem for item in value["revision_scope"] if is_node_file(item["path"])
                 } <= affected:
             raise ExtractError("P6 revision must identify every node within its requested scope")
         if attempt["role"] == "worker" and value["revision_scope"] != state["revision_scope"]:
             raise ExtractError("P6 worker must retain the reviewer's exact revision scope")
-        changed_nodes = {Path(name).stem for name in changed_files if name.endswith(".yaml")}
+        changed_nodes = {Path(name).stem for name in changed_files if is_node_file(name)}
         if not changed_nodes <= affected:
             raise ExtractError("P6 modification must identify every affected node")
         if value["decision"] == "approve" and not set(state["pending_rechecks"]) <= affected:

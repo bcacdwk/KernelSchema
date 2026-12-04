@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 from dataclasses import dataclass
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -15,13 +16,22 @@ SOURCE_FORMAT = "schema_extract.source.v2"
 IGNORED = {".git", ".schema_extract", "__pycache__", ".DS_Store"}
 
 
+def source_git_environment() -> dict[str, str]:
+    """Read the selected repository's local objects, including inside a Git hook."""
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env.update({"GIT_NO_REPLACE_OBJECTS": "1", "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": "",
+                "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"})
+    return env
+
+
 @dataclass
 class SourceTree:
     root: Path
     commit: str | None = None
 
     def git(self, *args: str) -> bytes:
-        result = subprocess.run(["git", "-C", str(self.root), *args], capture_output=True)
+        result = subprocess.run(["git", "--literal-pathspecs", "-C", str(self.root), *args],
+                                env=source_git_environment(), capture_output=True)
         if result.returncode:
             raise ExtractError(f"Git source lookup failed: {' '.join(args[:2])}: "
                                + result.stderr.decode(errors="replace").strip())

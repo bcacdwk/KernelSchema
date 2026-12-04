@@ -46,7 +46,7 @@ class DeliveryTests(unittest.TestCase):
             code = design.main(["--task", str(self.task), "--out", str(out), "--max-calls", "2"])
         self.assertEqual(code, 0, (out / "notes.md").read_text())
         self.assertEqual((seen[0] / root["path"]).read_text(), root["content"])
-        self.assertFalse((seen[0] / "dispatch.md").exists())
+        self.assertFalse((seen[0] / "dispatch.yaml").exists())
         self.assertEqual(json.loads((out / "result.json").read_text())["calls_used"], 2)
         final = json.loads((out / "drafts/02.json").read_text())
         self.assertEqual(final["structured_output"]["files"], [item["path"] for item in files])
@@ -88,11 +88,29 @@ class DeliveryTests(unittest.TestCase):
             command = runner.command(args, runner.WRITE_SCHEMA, [self.base / "input"], allowed)
             settings = json.loads(command[command.index("--settings") + 1])
             self.assertEqual(settings["permissions"]["allow"], ["Read", "Glob", "Grep"] + [
-                f"{tool}(/{allowed}/{name})" for tool in ("Write", "Edit") for name in ("*.yaml", "*.yml", "dispatch.md")])
+                f"{tool}(/{allowed}/{name})" for tool in ("Write", "Edit") for name in ("*.yaml", "*.yml")])
+            self.assertEqual(settings["permissions"]["deny"], [f"{tool}(/{allowed}/dispatch.yml)" for tool in ("Write", "Edit")])
+            for invalid in ("dispatch.md", "dispatch.yml"):
+                self.assertFalse(runner.candidate_name(invalid))
             self.assertNotIn("Bash", command[command.index("--tools") + 1].split(","))
             selection = runner.command(args, runner.WRITE_SCHEMA, [self.base / "input"])
             self.assertEqual(selection[selection.index("--tools") + 1], "Read,Glob,Grep")
             self.assertIn("Write", selection[selection.index("--disallowedTools") + 1].split(","))
+
+    def test_hashes_bind_returned_candidate_before_normalization(self):
+        from schema_template.tools import schema as template
+        normalize = template.normalize_directory
+        for mode in ("design", "optimize"):
+            runner = importlib.import_module(f"schema_{mode}.tools.runner")
+            target = self.base / mode
+            target.mkdir()
+            def drift(directory):
+                path = directory / "dispatch.yaml"
+                path.write_text(path.read_text().replace("Sum both operands", "Add both operands"))
+                return normalize(directory)
+            with patch.object(template, "normalize_directory", side_effect=drift), self.assertRaises(runner.Failure) as caught:
+                runner.accept_files(schema_files(), target)
+            self.assertEqual(caught.exception.reason, "input_changed")
 
     def test_public_errors_usage_and_write_paths_exclude_reasoning_and_file_payload(self):
         events = [

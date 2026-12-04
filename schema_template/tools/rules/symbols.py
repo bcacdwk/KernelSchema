@@ -407,6 +407,71 @@ def _published_path(check, value, target, path):
     return value
 
 
+def dispatch_object_count(reference, plan, contract):
+    """Count exact declarations or published paths; prose is never a declaration."""
+    owner, separator, target = reference.partition("::")
+    if not separator:
+        target, owner = owner, ""
+    regions = {**{"CONTRACT." + k: v for k, v in contract.items()},
+               **{"DESIGN." + k: v for k, v in plan.get("DESIGN", {}).items()}}
+    area = next((key for key in regions if owner == key or owner.startswith(key + ".")), None)
+    if separator and (area is None or not target or "::" in target):
+        return 0
+
+    def published(value, tail):
+        # Rewrite and Compute publish their Name, including spaces and dots.
+        # No list publishes a numeric index as an object identity.
+        if not tail:
+            return 0
+        if isinstance(value, dict):
+            items = value.items()
+        elif isinstance(value, list):
+            items = [(row["Name"], row) for row in value if isinstance(row, dict) and isinstance(row.get("Name"), str)]
+        else:
+            return 0
+        if exact := sum(key == tail for key, _ in items):
+            return exact
+        head = max((key for key, _ in items if tail.startswith(key + ".")), key=len, default=None)
+        return sum(published(obj, tail[len(key) + 1:]) for key, obj in items if key == head)
+
+    if area:
+        target = (owner[len(area) + 1:] + "." if owner != area else "") + target
+        region = regions[area]
+        if count := published(region, target):
+            return count
+        steps = region.get("Step", {}) if isinstance(region, dict) else {}
+        step, dot, rest = target.removeprefix("Step.").partition(".")
+        if step in steps:
+            if not dot:
+                return 1
+            if count := published(steps[step], rest):
+                return count
+            if area == "DESIGN.Tile_pipeline" and (count := published(steps[step].get("Role", {}), rest)):
+                return count
+
+    groups = {"Input", "Output", "Constant", "Symbol", "Execution", "Feature",
+              "Step", "Role", "Storage", "Index", "Event", "view", "Handoff",
+              "Partition", "Invariant", "Iteration", "Single_tile", "Refill"}
+    def declarations(value, group="", parent=""):
+        if isinstance(value, list):
+            for item in value:
+                if group in {"Rewrite", "Compute"} and isinstance(item, dict) and "Name" in item:
+                    yield item["Name"], item
+                yield from declarations(item)
+        elif isinstance(value, dict):
+            if group in groups or parent == "Using_verb":
+                yield from value.items()
+            for key, child in value.items():
+                yield from declarations(child, key, group)
+
+    names = [(name, obj) for key, region in regions.items() if not area or key == area
+             for name, obj in declarations(region)]
+    exact = sum(name == target for name, _ in names)
+    if exact:
+        return exact
+    return sum(published(obj, target[len(name) + 1:]) for name, obj in names if target.startswith(name + "."))
+
+
 def realization(check: CheckContext, plan: dict, algorithm: dict, hardware: dict | None, path: str) -> None:
     """Validate published paths and evidence forms; never establish evidence truth."""
     body = plan.get("REALIZATION", {})
