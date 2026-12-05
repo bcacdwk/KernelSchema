@@ -121,11 +121,13 @@ class OptimizeTests(unittest.TestCase):
             return value
         return call
 
-    def run_optimize(self, answers, kernel=True, feedback=None, count=1):
+    def run_optimize(self, answers, kernel=True, feedback=None, count=1, references=()):
         self.run_count += 1
         out = self.base / f"run{self.run_count}"
         argv = ["--task", str(self.task), "--schema", str(self.schema / "leaf.yaml"), "--feedback", str(feedback or self.feedback),
                 "--out", str(out), "--max-calls", str(count)]
+        for source in references:
+            argv += ["--reference", str(source)]
         if kernel:
             argv += ["--kernel", str(self.kernel if kernel is True else kernel)]
         stdout, stderr = StringIO(), StringIO()
@@ -321,6 +323,135 @@ class OptimizeTests(unittest.TestCase):
         code, out, result = self.run_optimize([], kernel=self.kernel / "model.py")
         self.assertEqual((code, result["stop_reason"], result["calls_used"]), (1, "needs_input", 0))
         self.assertIn("complete source directory", (out / "notes.md").read_text())
+
+    def attach(self, root, origin):
+        files = r.tree_hashes(root)
+        entry = {"path": str(root.relative_to(self.base)), "files": files,
+                 "sha256": r.files_digest(files), "origin": str(origin)}
+        value = json.loads(self.feedback.read_bytes())
+        value.setdefault("materials", []).append(entry)
+        self.feedback.write_text(json.dumps(value))
+        return entry
+
+    def test_material_groups_preserve_names_and_deduplicate_only_verified_copies(self):
+        import shutil
+        original = self.base / "source"
+        for name in ("a", "b"):
+            (original / name).mkdir(parents=True)
+            (original / name / "facts.txt").write_text("selected " + name)
+        (original / "index.md").write_text("[facts](a/facts.txt)")
+        frozen = self.base / "frozen"
+        shutil.copytree(original, frozen)
+        self.attach(frozen, original)
+        other = self.base / "other/a/facts.txt"
+        other.parent.mkdir(parents=True)
+        other.write_text("independent same name")
+        code, out, result = self.run_optimize([self.answer("keep")], references=[original, original, other])
+        self.assertEqual(code, 0, (out / "notes.md").read_text())
+        groups = json.loads((out / "input/manifest.json").read_bytes())["bindings"]["references"]
+        self.assertEqual(len(groups), 2)
+        group = next(item for item in groups if item["origin"] == str(original))
+        self.assertEqual(set(group["sources"]), {str(original), str(frozen)})
+        self.assertEqual(r.tree_hashes(out / group["snapshot"]), r.tree_hashes(original))
+        self.assertEqual(self.prompts[0].count("\nselected a\n"), 1)
+        self.assertIn("independent same name", self.prompts[0])
+        (frozen / "a/facts.txt").write_text("tampered")
+        code, out, result = self.run_optimize([], references=[original])
+        self.assertEqual((result["calls_used"], result["stop_reason"]), (0, "needs_input"))
+        self.assertIn("a/facts.txt", (out / "notes.md").read_text())
+
+    def test_declaration_can_join_two_already_explicit_verified_roots(self):
+        original = self.base / "paper.txt"
+        original.write_text("same bytes")
+        fixed = self.base / "sender"
+        fixed.mkdir()
+        (fixed / original.name).write_bytes(original.read_bytes())
+        independent = self.base / "independent" / original.name
+        independent.parent.mkdir()
+        independent.write_bytes(original.read_bytes())
+        self.attach(fixed, original)
+        for pair in ([original, fixed], [fixed, original]):
+            with self.subTest(pair=pair):
+                code, out, _ = self.run_optimize([self.answer("keep")], references=[*pair, independent])
+                self.assertEqual(code, 0, (out/"notes.md").read_text())
+                manifest = json.loads((out/"input/manifest.json").read_bytes())
+                groups = manifest["bindings"]["references"]
+                self.assertEqual(len(groups), 2)
+                self.assertEqual({g["origin"] for g in groups}, {str(original), str(independent)})
+                for group in groups:
+                    self.assertEqual(r.tree_hashes(out / group["snapshot"]), group["files"])
+                self.assertTrue(all((out / entry["snapshot"]).is_file() for entry in manifest["files"]))
+
+    def test_declared_packages_must_match_each_capture_before_the_writer(self):
+        import shutil
+        folder = self.base / "frozen"
+        for kind, marker in [("missing", "frozen"), ("removed", "b.txt"), ("extra", "new.txt"),
+                             ("changed", "a.txt"), ("digest", "SHA-256")]:
+            with self.subTest(kind=kind):
+                folder.mkdir()
+                for name in ("a.txt", "b.txt"):
+                    (folder / name).write_text(name)
+                self.feedback.write_text("{}")
+                entry = self.attach(folder, self.base / "archived-original")
+                if kind == "missing":
+                    shutil.rmtree(folder)
+                elif kind == "removed":
+                    (folder / "b.txt").unlink()
+                elif kind == "extra":
+                    (folder / "new.txt").write_text("new")
+                elif kind == "changed":
+                    (folder / "a.txt").write_text("changed")
+                else:
+                    entry["sha256"] = "0" * 64
+                    self.feedback.write_text(json.dumps({"materials": [entry]}))
+                code, out, result = self.run_optimize([])
+                self.assertEqual((code, result["calls_used"], result["stop_reason"], result["decision"]),
+                                 (1, 0, "needs_input", None))
+                note = (out / "notes.md").read_text()
+                self.assertIn(str(self.feedback), note)
+                self.assertIn(marker, note)
+                if folder.exists():
+                    shutil.rmtree(folder)
+
+    def test_current_result_directory_keeps_binary_material_and_omits_unselected_attempt(self):
+        sender = self.base / "prior-run"
+        folder = sender / "reference"
+        folder.mkdir(parents=True)
+        blob = folder / "raw.bin"
+        blob.write_bytes(b"\xff\0")
+        files = r.tree_hashes(folder)
+        (sender / "current.json").write_text(json.dumps({"materials": [
+            {"path": "reference", "files": files, "sha256": r.files_digest(files), "origin": "archived"}]}))
+        (sender / "result.json").write_text(json.dumps({"stop_reason": "done", "feedback": "current.json"}))
+        (sender / "older.json").write_text('{"materials":[{"path":"missing","sha256":"stale"}]}')
+        code, out, result = self.run_optimize([self.answer("keep")], feedback=sender)
+        self.assertEqual(code, 0, (out / "notes.md").read_text())
+        manifest = json.loads((out / "input/manifest.json").read_bytes())
+        group, = manifest["bindings"]["references"]
+        self.assertEqual((out / group["snapshot"] / "raw.bin").read_bytes(), blob.read_bytes())
+        self.assertNotIn(str(sender / "older.json"), {item["source"] for item in manifest["files"]})
+
+    def test_supplementary_json_and_task_links_cannot_supply_candidate_identity(self):
+        fake_result = self.base / "not-this-result.json"
+        fake_result.write_text(json.dumps({"stop_reason": "design_gap", "kernel": None, "feedback": "gap.json"}))
+        (self.base / "gap.json").write_text(json.dumps({"diagnosis": {"kind": "design_gap", "detail": "unrelated"}}))
+        self.task.write_text("[old run](not-this-result.json)")
+        self.feedback.write_text('{"path":"missing-optional.json"}')
+        code, out, result = self.run_optimize([], kernel=False)
+        self.assertEqual((code, result["stop_reason"], result["calls_used"]), (1, "needs_input", 0))
+        self.assertIn("Without --kernel", (out / "notes.md").read_text())
+        archive = self.base / "archive"
+        archive.mkdir()
+        (archive / "result.json").write_bytes(fake_result.read_bytes())
+        (archive / "gap.json").write_bytes((self.base / "gap.json").read_bytes())
+        self.task.write_text("Add two scalar inputs.")
+        code, out, result = self.run_optimize([], kernel=False, references=[archive])
+        self.assertEqual((code, result["stop_reason"], result["calls_used"]), (1, "needs_input", 0))
+        self.assertIn("Without --kernel", (out / "notes.md").read_text())
+        plain = self.base / "plain.json"
+        plain.write_text('{"diagnosis":{"kind":"design_gap","detail":"only historical"},"cases":[]}')
+        code, out, result = self.run_optimize([self.answer("keep")], references=[plain])
+        self.assertEqual(code, 0, (out / "notes.md").read_text())
 
     def test_help_from_other_cwd(self):
         process = subprocess.run([sys.executable, str(r.CHECKOUT / "schema_optimize/optimize_schema.py"), "--help"],

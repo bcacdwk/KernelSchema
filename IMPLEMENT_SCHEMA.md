@@ -2,7 +2,7 @@
 
 本入口供 KS 自有 Coder 根据既有 schema 从零实现，或按设计修复已有 kernel。目标是在任务已选环境中落实 Contract 与 Design，直接通过独立 Agate SDK 交付对应版本的代码、固定全案例的正确性与计时，以及有依据的实现反馈。
 
-独立入口是 `python3 schema_implement/implement_kernel.py --task T/task.md --eval-task T/eval --schema S --gpu L20D --out R`；沿原目录恢复使用 `--resume R`，可重复 `--feedback F` 补充同设计修复意见。首建可重复 `--reference M` 固定该 Schema 已绑定的环境、语言等补充资料，resume 不能更换；补充资料与修复反馈分别保存，资料不授予修改 Contract 的权限。可用 `--kernel K` 提供完整源码 seed。默认 `claude` CLI、`qwen3.8-max[1m]`、effort `max`；每次 coder 与每次远端等待的 `--timeout-s` 默认 3600 秒，首建可用正有限值覆盖，resume 沿用原配置，固定 `eval.options.timeout_s` 不变。CLI、依赖和结果见 [Implement 模块](schema_implement/README.md)。模型只读材料并交完整文件集，host 负责固定输入、落盘、提交和查询原 job。
+独立入口是 `python3 schema_implement/implement_kernel.py --task T/task.md --eval-task T/eval --schema S --gpu L20D --out R`；沿原目录恢复使用 `--resume R`，可重复 `--feedback F` 补充同设计修复意见。首建可重复 `--reference M` 固定已绑定的语言文档、环境记录或解释当前实现要求的原文，resume 不能更换；补充资料与修复反馈分别保存，资料不授予修改 Contract 的权限。可用 `--kernel K` 提供完整源码 seed。默认 `claude` CLI、`qwen3.8-max[1m]`、effort `max`；每次 coder 与每次远端等待的 `--timeout-s` 默认 3600 秒，首建可用正有限值覆盖，resume 沿用原配置，固定 `eval.options.timeout_s` 不变。CLI、依赖和结果见 [Implement 模块](schema_implement/README.md)。模型只读材料并交完整文件集，host 负责固定输入、落盘、提交和查询原 job。
 
 从任务的完整实例开始，遇到具体问题再查询下文链接，不需要先通读全部规范。字段语义与默认规则由 [common](schema_docs/0.common.md) 和 DOC 1–6 定义；Contract 与 Design 的[修改权限](README.md#2-schema-是什么)不因实现方便、性能更好或测试通过而改变。YAML 文件操作、版本维护和检查使用[模板说明](schema_template/README.md)。
 
@@ -17,6 +17,8 @@
 从 Contract 及原任务说明或本轮交接记录确认外部接口、全部输出与副作用、验收要求、实际 workload、优化目标与计时范围（不在 YAML 中自增字段），找到构建、测试和测量入口。区分必须覆盖的有效域、优先优化输入与已有测试样本；生成器或旧代码中的数值、布局与分布性质不自动成为输入限制。有参考或既有实现时，沿实际入口核对 wrapper、选路、辅助工作和输出写回。
 
 核对目标设备、已选实现栈、资料版本与本地构建运行环境。通过 `Wiki.Hardware / Wiki.Programming` 确认能力、容量及工具链支持；资料条件省略与尖括号占位按 [DOC 2](schema_docs/2.contract.hardware_specification.md#省略与占位)处理，不当作能力已知或本地环境可用。旧实现、案例和实验先核对来源、版本及覆盖范围后再参考，不自动证明当前设计或实现已通过验证。
+
+持有 checkout 时可按具体卡、编程栈或采集版查 GPU Wiki，将落实当前 Design 或 `Require` 所需的原文随首建交给 Coder。隔离 Coder 从请求的 `Fixed supplementary references` 读固定副本，对照有效设计核实来源与适用范围。若某项实现确实依赖缺失的条件，在 `gaps` 指明受阻对象和所缺依据。[GPU Wiki 入口](gpu_wiki/README.md) · [从 GPU Wiki 准备普通资料](schema_design/README.md#从-gpu-wiki-准备普通资料)
 
 检查结果未确认时，运行[模板检查入口](schema_template/README.md#4-检查与处理反馈)（只读预览加 `--read-only`，尚未应用的规范化差异同样返回退出码 `1`），按[校验边界](schema_template/README.md#校验边界)解释结果及提前结束时未执行的部分；结构通过后仍须辨别资料与设计缺口，发现问题按第 4 节处理并继续无关工作。
 

@@ -7,6 +7,7 @@ import fcntl
 import importlib.util
 import json
 import os
+import shutil
 from pathlib import Path
 import sys
 import uuid
@@ -132,14 +133,67 @@ def next_attempt(run, state):
     return path
 
 
+def reviewed_feedback(sources):
+    """Pin a co-supplied external result/diagnosis to the bytes just read by Optimize."""
+    expected = {}
+    if len(sources) < 2:
+        return expected
+    supplied = {str(Path(os.path.abspath(p))) for p in sources}
+    for folder in (path for path in sources if path.is_dir()):
+        supplied.update(str(Path(os.path.abspath(folder / name))) for name in ('result.json', 'feedback.json'))
+    for path in sources:
+        manifest = path.parent / 'input/manifest.json'
+        if path.name != 'result.json' or not path.is_file() or not manifest.is_file():
+            continue
+        try:
+            result_value = json.loads(coder.regular(path))
+        except (ValueError, UnicodeError):
+            continue
+        if (not isinstance(result_value, dict) or result_value.get('status') != 'complete'
+                or result_value.get('decision') not in ('keep', 'repair', 'revise')):
+            continue
+        prior = json.loads(coder.regular(manifest))
+        if not isinstance(prior, dict) or not isinstance(prior.get('bindings'), dict):
+            continue
+        bindings = prior['bindings']
+        records = {record['source']: record['sha256'] for record in prior['files']}
+        closures = bindings.get('feedback_closures')
+        if closures is None:
+            # Older manifests only pinned the directly identified result and diagnosis.
+            raw = bindings.get('feedback_files', [])
+            closures = {name: raw for name in raw}
+        for name in supplied & closures.keys():
+            hashes = {Path(member): records.get(member) for member in closures[name]}
+            review = (hashes, 'feedback_closures' in bindings)
+            if expected.setdefault(name, review) != review:
+                raise Problem('input_changed', f'Optimize feedback snapshots disagree: {name}')
+    return expected
+
+
 def add_feedback(run, state, sources):
+    reviewed = reviewed_feedback(sources)
     changed = False
     for source in sources:
+        if reviewed and source.is_dir() and os.path.abspath(source) not in reviewed:
+            # Use the reviewed current result when the caller supplied its enclosing run.
+            source = next((source / name for name in ('result.json', 'feedback.json')
+                           if os.path.abspath(source / name) in reviewed), source)
         identity = coder.digest({'origin':str(source.absolute()),'files':coder.inventory(source)})
         if identity in state['feedback_ids']:
             continue
         target = run / 'inputs/feedback' / f'{len(state["feedback_ids"]):03d}'
-        captured = coder.freeze_feedback(source, target)
+        # A rejected or interrupted addition may leave this unregistered slot.
+        if target.exists():
+            shutil.rmtree(target)
+        try:
+            hashes, complete = reviewed.get(os.path.abspath(source), ({}, False))
+            captured = coder.freeze_feedback(source, target, reviewed=hashes, complete_review=complete)
+            raw = captured[str(target / '000')]
+            if coder.digest({'origin':str(source.absolute()),'files':raw['files']}) != identity:
+                raise Problem('input_changed', f'Feedback changed while being fixed: {source}')
+        except (Exception, KeyboardInterrupt):
+            shutil.rmtree(target, ignore_errors=True)
+            raise
         for p, info in captured.items():
             state['manifest'][rel(run,p)] = info
         state['feedback_ids'].append(identity)
@@ -159,7 +213,7 @@ def initialize(run, args, state):
     capture(args.task, 'inputs/task')
     state['task'] = 'inputs/task/' + args.task.name
     # Task links are resolved at their actual origin, with original bytes and paths.
-    linked = coder.freeze_feedback(args.task, run / 'inputs/task_materials')
+    linked = coder.freeze_feedback(args.task, run / 'inputs/task_materials', candidate_feedback=False)
     for p, info in linked.items():
         state['manifest'][rel(run,p)] = info
     try:

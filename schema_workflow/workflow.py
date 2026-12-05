@@ -36,7 +36,11 @@ def read(path):
     return json.loads(path.read_text(encoding='utf-8'))
 
 
-def digest(path):
+def mapping_digest(files):
+    return hashlib.sha256(json.dumps(files, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def file_hashes(path):
     """Hash ordinary input bytes without interpreting Schema or evaluator data."""
     path = Path(path)
     if any(item.is_symlink() for item in (path, *path.parents)):
@@ -52,7 +56,11 @@ def digest(path):
             values[item.name if path.is_file() else item.relative_to(path).as_posix()] = hashlib.sha256(item.read_bytes()).hexdigest()
         elif not item.is_dir():
             raise Problem('needs_input', f'Not an ordinary input: {item}')
-    return hashlib.sha256(json.dumps(values, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    return values
+
+
+def digest(path):
+    return mapping_digest(file_hashes(path))
 
 
 def relative(run, path):
@@ -79,7 +87,7 @@ def parser():
     for name in ('task', 'eval-task', 'schema', 'kernel', 'out', 'resume'):
         p.add_argument('--' + name, type=Path)
     p.add_argument('--reference', action='append', type=Path, default=[],
-                   help='reference file/directory for the Task → Design start; ordinary materials also reach Implement')
+                   help='ordinary reference file/directory for any new run; Task → Design also accepts Schema neighbors')
     p.add_argument('--feedback', action='append', type=Path, default=[])
     p.add_argument('--gpu')
     p.add_argument('--model')
@@ -128,8 +136,6 @@ def arguments(p, args):
         return args.resume.resolve()
     if not args.task or not args.out:
         p.error('new runs require --task and --out')
-    if args.reference and args.schema:
-        p.error('--reference is only used by the Task → Design start without --schema')
     if args.kernel and (not args.schema or not args.feedback):
         p.error('--kernel requires --schema and --feedback')
     if args.feedback and not args.kernel:
@@ -162,6 +168,10 @@ def arguments(p, args):
         args.reference_directories = {path: schema_reference_directory(path) for path in args.reference}
     except Problem as exc:
         p.error(exc.detail)
+    if args.schema:
+        for path, neighbor in args.reference_directories.items():
+            if neighbor is not None:
+                p.error(f'Schema reference {path} is only used by the Task → Design start')
     for path in input_paths(args):
         source = path.resolve()
         if source == out or source.is_relative_to(out) or (source.is_dir() and out.is_relative_to(source)):
@@ -225,6 +235,14 @@ class Workflow:
         return ['--task', config['task'], '--model', config['model'], '--effort', config['effort'],
                 '--timeout-s', str(config['timeout_s'])]
 
+    def material_references(self):
+        config = self.state['config']
+        if 'external_references' in self.state:
+            return self.state['external_references']
+        if 'material_references' in config:
+            return config['material_references']
+        return [p for p in config.get('reference', []) if schema_reference_directory(p) is None]
+
     def implement(self, extra=(), *, recover_rejected=False):
         v = self.state['versions'][-1]
         out = self.run / f'v{len(self.state["versions"]):03d}/implement'
@@ -239,11 +257,7 @@ class Workflow:
                     args += ['--' + option.replace('_', '-'), self.state['config'][option]]
             if v['seed']:
                 args += ['--kernel', v['seed']]
-            config = self.state['config']
-            materials = config.get('material_references')
-            if materials is None:
-                materials = [p for p in config.get('reference', []) if schema_reference_directory(p) is None]
-            for path in materials:
+            for path in self.material_references():
                 args += ['--reference', path]
             feedback = list(dict.fromkeys([*v['feedback'], *extra]))
         for path in feedback:
@@ -262,6 +276,9 @@ class Workflow:
         feedback = v['feedback'] if external else [str(self.run / v['implement'])]
         kernel = v['seed'] if external else artifact(self.run / v['implement'], imp, 'kernel')
         args = self.common() + ['--schema', v['schema'], '--out', str(out), '--max-calls', str(1 if external else remaining)]
+        if external:
+            for path in self.material_references():
+                args += ['--reference', path]
         if kernel:
             args += ['--kernel', kernel]
         for path in feedback:
@@ -356,6 +373,31 @@ class Workflow:
                     raise Problem('write_failed', 'Invalid Optimize decision/required_fix')
         return value
 
+    def keep_external_references(self, out):
+        manifest = out / 'input/manifest.json'
+        if not manifest.is_file():
+            if self.material_references():
+                raise Problem('needs_input', f'Missing Optimize reference manifest: {manifest}')
+            return
+        manifest_hash = digest(manifest)
+        bindings = read(manifest)['bindings']
+        if 'references' not in bindings and 'feedback_closures' not in bindings:
+            return  # Older Optimize manifests had neither handoff binding.
+        artifacts = {}
+        for item in bindings.get('references', []):
+            name = Path(item['snapshot'])
+            root = out / name
+            if (name.is_absolute() or '..' in name.parts or not root.is_relative_to(out / 'input')
+                    or not root.is_dir() or mapping_digest(item['files']) != item['sha256']
+                    or digest(root) != item['sha256']):
+                raise Problem('input_changed', f'Optimize fixed reference differs: {root}')
+            artifacts[str(root)] = item['sha256']
+        if digest(manifest) != manifest_hash:
+            raise Problem('input_changed', f'Optimize manifest changed while reading: {manifest}')
+        self.state['external_references'] = list(artifacts)
+        self.state['artifacts'].update(artifacts)
+        self.state['artifacts'][str(manifest)] = manifest_hash
+
     def consume(self, value):
         action = self.state['action']
         module = action['module']
@@ -383,6 +425,7 @@ class Workflow:
             if value['status'] == 'complete':
                 self.state['last_usable'] = {key: relative(self.run, artifact(path, value, key))
                                               for key in ('schema', 'kernel', 'feedback')}
+                self.check_usable_materials()
                 self.state['required_fix'] = False
             elif value['stop_reason'] == 'design_gap':
                 self.state['last_usable'], self.state['required_fix'] = None, True
@@ -399,6 +442,8 @@ class Workflow:
             self.state['required_fix'], self.state['last_usable'] = True, None
         if value['status'] != 'complete':
             return self.finish('incomplete', value['stop_reason'])
+        if action['external']:
+            self.keep_external_references(path.parent)
         if action['verified']:
             self.state['verified_decision'] = relative(self.run, path)
         decision = value['decision']
@@ -421,6 +466,33 @@ class Workflow:
             self.implement()
         return None
 
+    def check_usable_materials(self):
+        pair = self.state.get('last_usable')
+        if not pair:
+            return
+        owner = self.run / pair['feedback']
+        try:
+            feedback = read(owner)
+        except (UnicodeError, ValueError):
+            return  # Older free-form diagnostics do not declare a file map.
+        if not isinstance(feedback, dict):
+            return
+        location = owner
+        try:
+            for entry in feedback.get('materials', []):
+                location = owner.parent / entry['path']
+                expected = entry['files']
+                actual = file_hashes(location)
+                if expected != actual:
+                    member = next(n for n in sorted(expected.keys() | actual.keys())
+                                  if n not in actual or n not in expected or expected[n] != actual[n])
+                    raise Problem('input_changed', f'Changed member {member}')
+                if mapping_digest(actual) != entry['sha256']:
+                    raise Problem('input_changed', 'File map SHA-256 differs')
+        except (Problem, OSError, KeyError, TypeError, AttributeError) as exc:
+            self.state['last_usable'] = None
+            raise Problem('input_changed', f'Material declared by {owner} changed: {location} ({exc})') from exc
+
     def check_inputs(self):
         config = self.state['config']
         if 'material_references' in config:
@@ -439,6 +511,7 @@ class Workflow:
             if not unchanged:
                 self.state['last_usable'] = None
                 raise Problem('input_changed', f'Original input changed: {path}')
+        self.check_usable_materials()
 
     def execute(self, *, recover_rejected=False):
         self.check_inputs()

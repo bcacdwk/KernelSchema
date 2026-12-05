@@ -106,7 +106,7 @@ def git_provenance(source, data):
     environment = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LANG": "C.UTF-8",
                    "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
                    "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_REPLACE_OBJECTS": "1",
-                   "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0"}
+                   "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0", "GIT_ALLOW_PROTOCOL": ""}
 
     def git(*arguments):
         try:
@@ -125,6 +125,16 @@ def git_provenance(source, data):
     commit = revision.decode("ascii").strip()
     relative = source.relative_to(root).as_posix()
     facts = {"repository": root.name, "commit": commit, "path": relative}
+    if root.name == "KernelSchema":
+        from schema_template.tools.rules.values import _matches_repository
+        config = git("config", "--null", "--show-scope", "--get-all", "remote.origin.url")
+        fields = (config or b"").split(b"\0")
+        origins = {}
+        for scope, url in zip(fields[::2], fields[1::2]):
+            origins.setdefault(scope, os.fsdecode(url))
+        origin = origins.get(b"worktree", origins.get(b"local"))
+        if not _matches_repository(root, origin, root.name):
+            del facts["repository"]
     tree = git("ls-tree", "-l", "-z", "--full-tree", commit, "--", relative)
     if tree is None:
         return {**facts, "status": "unavailable"}
@@ -143,7 +153,7 @@ def git_provenance(source, data):
         return {**facts, "status": "unavailable"}
     if committed != data:
         return {**facts, "status": "different_bytes"}
-    if not re.fullmatch(r"[^@<>:\s]+", root.name):
+    if "repository" not in facts or not re.fullmatch(r"[^@<>:\s]+", root.name):
         return {**facts, "status": "unusable_repository_identity"}
     return {**facts, "status": "verified", "locator": f"{root.name}@{commit}:{relative}"}
 

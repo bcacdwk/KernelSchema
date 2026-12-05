@@ -158,10 +158,11 @@ def test_references_reach_design_and_only_materials_reach_implement(setup, monke
 
 
 @pytest.mark.parametrize('start', ['schema','external'])
-def test_reference_requires_the_design_start(setup,start):
+def test_schema_neighbor_requires_the_design_start(setup,start):
     base,_,launch=setup
+    (base/'schema/dispatch.yaml').write_text('index')
     with pytest.raises(SystemExit) as error:
-        launch([],start=start,extra=['--reference',str(base/'feedback.json')])
+        launch([],start=start,extra=['--reference',str(base/'schema')])
     assert error.value.code==2
     assert not (base/'run').exists()
 
@@ -210,6 +211,23 @@ def test_resume_cannot_replace_references(setup):
         w.main(['--resume',str(base/'run'),'--reference',str(base/'task.md')])
     assert error.value.code==2
     assert w.read(plan)==before
+
+
+def test_older_state_reuses_ordinary_references_after_resume_and_revise(setup):
+    base, plan, launch = setup
+    ref = base / 'environment.txt'
+    ref.write_text('ordinary environment')
+    steps = [I(status='interrupted'), I(), O(decision='revise'), I(), O()]
+    assert launch(steps, extra=['--reference', str(ref)])[0] == 2
+    state_file = base / 'run/state.json'
+    state = w.read(state_file)
+    del state['config']['material_references']
+    w.save(state_file, state)
+    assert w.main(['--resume', str(base/'run')]) == 0
+    events = w.read(plan)['events']
+    assert '--reference' not in events[1]['argv']
+    new = events[3]['argv']
+    assert new[new.index('--reference') + 1] == str(ref)
 
 
 def test_reference_cannot_contain_output_directory(setup):
@@ -271,6 +289,44 @@ def test_external_repair_first_build_and_reserved_optimize(setup):
     assert code==0
     event=w.read(plan)['events'][1]
     assert '--out' in event['argv'] and '--resume' not in event['argv'] and '--kernel' in event['argv']
+
+
+def test_external_references_follow_first_optimize_snapshot_through_revise(setup, monkeypatch):
+    import shutil
+    base, plan, launch = setup
+    explicit = base / 'ordinary.txt'
+    explicit.write_text('caller-supplied bytes')
+    attached = base / 'prior.txt'
+    attached.write_text('bytes attached by the prior implementation')
+    fixed_roots = []
+    run_child = w.Workflow.child
+
+    def child_with_manifest(self):
+        value = run_child(self)
+        action = self.state['action']
+        if action.get('external'):
+            out = self.run / action['out']
+            entries = []
+            for index, source in enumerate([explicit, attached]):
+                root = out / 'input/reference' / str(index)
+                root.mkdir(parents=True)
+                shutil.copyfile(source, root / source.name)
+                fixed_roots.append(str(root))
+                files = {source.name: hashlib.sha256(source.read_bytes()).hexdigest()}
+                entries.append({'snapshot': str(root.relative_to(out)), 'files': files, 'sha256': w.digest(root)})
+            w.save(out/'input/manifest.json', {'bindings': {'references': entries}})
+        return value
+
+    monkeypatch.setattr(w.Workflow, 'child', child_with_manifest)
+    code, _ = launch([O(decision='repair', required=True), I(), O(decision='revise'), I(), O()],
+                     start='external', extra=['--reference', str(explicit)])
+    assert code == 0
+    refs = [[argv[i + 1] for i, option in enumerate(argv) if option == '--reference']
+            for argv in [event['argv'] for event in w.read(plan)['events']]]
+    assert refs == [[str(explicit)], fixed_roots, [], fixed_roots, []]
+    (Path(fixed_roots[1]) / attached.name).write_text('changed')
+    assert w.main(['--resume', str(base/'run')]) == 1
+    assert w.read(base/'run/result.json')['stop_reason'] == 'input_changed'
 
 
 def test_revise_new_version_retests_and_uses_latest_source(setup):
@@ -502,6 +558,15 @@ raise SystemExit(optimize.main())
     assert observed['record']['sha256']==hashlib.sha256(language.read_bytes()).hexdigest()
     assert len(w.read(run/'v001/implement/cpu_material_read.json'))==len(materials)
     assert {str(path):w.digest(path) for path in (example/'task.md',example/'eval',*materials)}==original
+
+    # The completed pair's Implement-owned copy is also an immutable delivery.
+    feedback = run / result['last_usable']['feedback']
+    attached = next(item for item in w.read(feedback)['materials'] if language.name in item['files'])
+    (feedback.parent / attached['path'] / language.name).write_bytes(b'changed after completion')
+    assert w.main(['--resume', str(run)]) == 1
+    resumed = w.read(run/'result.json')
+    assert resumed['last_usable'] is None and resumed['stop_reason'] == 'input_changed'
+    assert language.name in w.read(run/'state.json')['diagnostic']
 
 
 def test_workflow_recovery_interruption_then_queries_original_action(setup):

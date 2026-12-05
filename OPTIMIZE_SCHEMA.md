@@ -22,6 +22,8 @@ python3 schema_optimize/optimize_schema.py --task path/to/task.md --schema path/
 
 ## 1 接手设计，判断反馈
 
+需要查原文时，持有 checkout 的准备者按问题选择设备、编程栈或报告采集版入口，经可重复的 `--reference` 交给 Optimize。隔离作者从本次 `input/manifest.json` 的 `bindings.references` 找到固定目录。`files[].source` 标明来源，`snapshot` 定位可读字节。围绕当前判断核对适用条件，例如语言原语的栈版本与调用形式、布局约束的形状与步幅，或资源上限对应的设备配置。比较实测数值时，再核对该观察的工作负载、指标、单位和采集窗口。候选诊断和本轮计量须追到本次 `--feedback`、Schema、完整实现与对应案例。单项比较缺少同窗观测时，在 notes 写明具体缺口及影响，继续其他有独立证据的判断。[GPU Wiki](gpu_wiki/README.md) · [从 GPU Wiki 准备普通资料](schema_design/README.md#从-gpu-wiki-准备普通资料)
+
 先用 `dispatch.yaml` 定位目标节点、收录范围与相关变体记录，读取 `root` 的共享 Contract、目标节点的完整有效 Design（沿 [common 整区规则](schema_docs/0.common.md#design-整区引用)解析 `from` 并在当前节点上下文绑定）及本地 `REALIZATION` 和 `when`（来源的 `when` 和 `REALIZATION` 不随引用带入）。从原任务说明及上一轮交接记录确认当前采用的代表性 workload、优先 shape、优化目标、比较对象与计量范围（不在 `CONTRACT` 中自增字段）；若基线来自提取产物且 `Golden_reference.Tolerance` 仅为未给完整公式的[验收来源记录](schema_docs/1.contract.algorithm_requirement.md#固定实现提取中的验收记录)，改变数值路径或使用误差预算前先向任务方确认完整判据。区分必须覆盖的有效域、优先优化输入与已有实验样本（样本的数值、布局或分布规律可支持性能判断，不能自动成为 Contract 限制）；需要核实实现行为或测量口径时，沿引用查看源码与实验。
 
 固定本轮规则和全部实际来源：保留各 raw 文件版本，以及覆盖 `root`、自身与三区实际引用链（含中间节点与最终本地 `provider`）的 `source_files` 清单、`origins` 与 `effective_identity`（见[有效视图入口](schema_template/README.md#4-检查与处理反馈)）。同一仓库的固定 `ref` 可锁定整个来源闭包；中间来源变化仍可改变有效设计，版本号相同不证明设计未变。原文用于修订与证据定位，有效视图用于理解和比较本节点设计，不混用不同规则或来源时点的原文和展开片段。

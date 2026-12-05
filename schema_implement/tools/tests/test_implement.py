@@ -640,3 +640,67 @@ def test_task_links_and_schema_attachments_are_fixed_for_the_coder(tmp_path):
     assert next((run/'inputs/task_materials').rglob('choice.py')).read_bytes() == kernel.read_bytes()
     assert set(info['files']) == {'root.yaml', 'tiled.yaml', 'dispatch.yaml', 'attachment.txt'}
     assert info['files'] == coder.inventory(run/'inputs/schema')
+
+@pytest.mark.parametrize('edit', ['stable', 'replace-response', 'remove-notes', 'replace-member', 'add-member'])
+@pytest.mark.parametrize('with_reference', [False, True])
+def test_first_implement_receives_the_optimize_feedback_closure(tmp_path, monkeypatch, edit, with_reference):
+    from schema_optimize.tools import runner as optimize
+
+    source = tmp_path/'sender'
+    source.mkdir()
+    kernel = source/'entry.py'
+    kernel.write_text('class Model: pass')
+    attached = source/'records'
+    attached.mkdir()
+    member = attached/'trace.zip'
+    member.write_bytes(b'\xffabc')
+    (source/'request.json').write_text('{"evidence":"original request"}')
+    response = source/'response.json'
+    response.write_text('{"evidence":"original response"}')
+    note = source/'notes.md'
+    note.write_text('original notes')
+    (source/'feedback.json').write_text(json.dumps({'request':'request.json', 'response':'response.json',
+            'notes':'notes.md', 'archive':'records', 'path':'optional.json', 'cases':[], 'job':None}))
+    result = source/'result.json'
+    result.write_text(json.dumps({'stop_reason':'implementation_failed', 'feedback':'feedback.json'}))
+    out = tmp_path/'optimize'
+    args = ['--task',str(EXAMPLE/'task.md'),'--schema',str(EXAMPLE/'schema'),'--kernel',str(kernel),
+            '--feedback',str(result),'--out',str(out)]
+    if with_reference:
+        args.extend(['--reference',str(EXAMPLE/'environment.json')])
+    def decide(self, prompt, _schema, _phase):
+        assert 'original request' in prompt and 'original response' in prompt and 'original notes' in prompt
+        self.result['calls_used'] += 1
+        return {'decision':'repair','required_fix':True,'files':[],'missing':[],'notes':'CPU receipt'}
+    monkeypatch.setattr(optimize.Run, 'call', decide)
+    assert optimize.main(args) == 0
+    (source/'optional.json').write_text('never reviewed')
+    if edit == 'replace-response':
+        response.write_text('changed response')
+    elif edit == 'remove-notes':
+        note.unlink()
+    elif edit == 'replace-member':
+        member.write_bytes(b'changed member')
+    elif edit == 'add-member':
+        (attached/'new.txt').write_text('unreviewed')
+    delivered = tmp_path/'implement'
+    args = ['--task',str(EXAMPLE/'task.md'),'--schema',str(EXAMPLE/'schema'),'--kernel',str(kernel),
+            '--eval-task',str(EXAMPLE/'eval'),'--gpu','L20D','--max-calls','1','--out',str(delivered),
+            '--feedback',str(result),'--feedback',str(out/'result.json')]
+    for record in coder.read_json(out/'input/manifest.json')['bindings'].get('references', []):
+        args.extend(['--reference',str(out/record['snapshot'])])
+    def inspect(prompt, run, attempt, state, persist, dirs):
+        assert edit == 'stable'
+        received = run/'inputs/feedback'
+        assert next(received.rglob('response.json')).read_text() == response.read_text()
+        assert next(received.rglob('trace.zip')).read_bytes() == b'\xffabc'
+        assert not list(received.rglob('optional.json'))
+        return writer([{'files': [], 'entry_point':None,'notes':'receipt',
+                        'gaps':[{'kind':'design_gap','detail':'end of CPU inspection'}]}])(
+                            prompt, run, attempt, state, persist, dirs)
+    monkeypatch.setattr(coder,'invoke',inspect)
+    monkeypatch.setattr(agate,'connect',lambda _: (None,'offline'))
+    assert impl.main(args) == 1
+    terminal = coder.read_json(delivered/'result.json')
+    assert terminal['calls_used'] == (1 if edit == 'stable' else 0)
+    assert terminal['stop_reason'] == {'stable':'design_gap','remove-notes':'needs_input'}.get(edit, 'input_changed')

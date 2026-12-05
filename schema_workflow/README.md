@@ -10,17 +10,23 @@ python3 schema_workflow/workflow.py --task T/task.md --eval-task T/eval --gpu L2
 # 同一起点附带已有环境资料和 Schema 近邻
 python3 schema_workflow/workflow.py --task T/task.md --reference T/environment.json --reference S --eval-task T/eval --gpu L20D --out R
 # 已有完整 Schema → Implement → Optimize
-python3 schema_workflow/workflow.py --task T/task.md --eval-task T/eval --schema S --gpu L20D --out R
+python3 schema_workflow/workflow.py --task T/task.md --eval-task T/eval --schema S --reference T/environment.json --gpu L20D --out R
 # 已有 Schema、完整源码和反馈 → Optimize，再做本次 Implement 验证
-python3 schema_workflow/workflow.py --task T/task.md --eval-task T/eval --schema S --kernel K --feedback F --gpu L20D --out R
+python3 schema_workflow/workflow.py --task T/task.md --eval-task T/eval --schema S --kernel K --feedback F --reference T/environment.json --gpu L20D --out R
 python3 schema_workflow/workflow.py --resume R
 ```
 
 新运行必须给 Task 和全新 out；Schema 可以是目录或其中 YAML，kernel 可以是完整源码目录或自足文件，feedback 可重复。只有文字任务时可以先 Design，之后 Implement 具体报告缺少的固定 eval/GPU。外部成绩只作起始证据。
 
-`--reference` 可重复，接普通资料文件、完整资料目录或完整 Schema 目录，用于 Task 起点的初始 Design；与 `--schema` 同时使用会报参数错误。传 Schema 内文件时，凭实际 `root.yaml` 或 `root.yml` 与唯一 `dispatch.yaml` 识别并固定整目录摘要。此目录只作 Design 近邻。首版 Implement 通过 `--feedback` 接收 Design 选用的变化、重叠域取舍及未决项。其他资料在每个新版本第一次 Implement 时通过其 `--reference` 继续传递，后续 Optimize 沿 Implement 反馈的 `materials` 读取固定正文和原来源摘要。修复 resume 沿用该版本原快照，不重复加入资料。
+三个新建起点都可重复用 `--reference` 提供自足文件或保留相对路径的完整资料目录。仅 Task → Design 接收 Schema 近邻，凭直属的 `root.yaml` 或 `root.yml` 与唯一 `dispatch.yaml` 识别；传其中的文件也会固定整目录。首版 Implement 通过 Design 的 notes 接收选择与未决项，并单独收到普通资料。
 
-普通资料须自足，或由包含全部本地依赖的目录保留相对路径；Implement 初始化拒绝无法保全的缺失/绝对/逃逸链接和候选 Schema/kernel 摘要绑定，见 [Implement 资料边界](../schema_implement/README.md)。资料只提供依据，不覆盖固定 Task/Schema，也不充当本次实测。Workflow 不解析 Schema 语义、不自动查询环境或抓取 Wiki。
+外部结果起步时，首个 Optimize 同时收取显式资料和当前反馈已声明的 `materials`。它在反馈文件所在位置查找固定包，核对全部相对名、各文件 SHA-256 及文件映射总摘要，保留可按原目录关系读取的副本。之后每个新建 Implement 都收到已验普通件，同版修复保留自己的快照。后续 Optimize 随本次 Implement 的反馈取得本版本材料。候选身份、case、job 与时延分别取自实际实现和反馈。
+
+外部首轮 keep/repair 后，新建 Implement 接收该次 Optimize 已读的原诊断和相对附件；主机对本次确实固定的 request、response、说明和目录成员逐项核对，缺失或变更会指出原路径。发送者后来在可选路径新增的文件不会成为本次诊断。完成后再次 `--resume` 还会检查 `last_usable.feedback` 直接声明的 Implement 材料根及其文件映射，保留当前可用配对所依据的字节。
+
+持有 checkout 的准备者按当前设备、栈或采集工具选择原文，有需要时带上原表头和行。隔离作者按各自的 manifest 或请求列出的快照读取。[从 GPU Wiki 准备普通资料](../schema_design/README.md#从-gpu-wiki-准备普通资料) · [Implement 资料边界](../schema_implement/README.md)
+
+相对路径；Implement 初始化拒绝无法保全的缺失/绝对/逃逸链接和候选 Schema/kernel 摘要绑定，见 [Implement 资料边界](../schema_implement/README.md)。资料只提供依据，不覆盖固定 Task/Schema，也不充当本次实测。Workflow 不解析 Schema 语义、不自动查询环境或抓取 Wiki。
 
 相对路径按启动 Workflow 时的 cwd 解析，参考原路径及摘要纳入固定输入；各阶段保留自己的参考快照及来源。resume 沿用原参考，不能另传 `--reference`，原文件或目录内容改变时拒绝继续。
 

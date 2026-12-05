@@ -109,7 +109,7 @@ def git_provenance(source, data):
     environment = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LANG": "C.UTF-8",
                    "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
                    "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_REPLACE_OBJECTS": "1",
-                   "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0"}
+                   "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0", "GIT_ALLOW_PROTOCOL": ""}
 
     def git(*arguments):
         try:
@@ -128,6 +128,16 @@ def git_provenance(source, data):
     commit = revision.decode("ascii").strip()
     relative = source.relative_to(root).as_posix()
     facts = {"repository": root.name, "commit": commit, "path": relative}
+    if root.name == "KernelSchema":
+        from schema_template.tools.rules.values import _matches_repository
+        config = git("config", "--null", "--show-scope", "--get-all", "remote.origin.url")
+        fields = (config or b"").split(b"\0")
+        origins = {}
+        for scope, url in zip(fields[::2], fields[1::2]):
+            origins.setdefault(scope, os.fsdecode(url))
+        origin = origins.get(b"worktree", origins.get(b"local"))
+        if not _matches_repository(root, origin, root.name):
+            del facts["repository"]
     tree = git("ls-tree", "-l", "-z", "--full-tree", commit, "--", relative)
     if tree is None:
         return {**facts, "status": "unavailable"}
@@ -146,7 +156,7 @@ def git_provenance(source, data):
         return {**facts, "status": "unavailable"}
     if committed != data:
         return {**facts, "status": "different_bytes"}
-    if not re.fullmatch(r"[^@<>:\s]+", root.name):
+    if "repository" not in facts or not re.fullmatch(r"[^@<>:\s]+", root.name):
         return {**facts, "status": "unusable_repository_identity"}
     return {**facts, "status": "verified", "locator": f"{root.name}@{commit}:{relative}"}
 
@@ -212,17 +222,21 @@ class Inputs:
             raise Failure("input_changed", f"Directory changed while being fixed: {source}")
         return destination
 
-    def closure(self, source, seen=None):
+    def closure(self, source, seen=None, *, feedback_entries=(), ordinary=()):
         """Fix explicit local links, resolving all feedback references at their source."""
         seen = set() if seen is None else seen
         source = input_path(source)
         if source in seen:
             return
         seen.add(source)
+        if source in ordinary and source not in feedback_entries:
+            if source.is_dir():
+                seen.update(member for member in ordinary if member.is_relative_to(source))
+            return  # Already fixed as an intact package; retain its membership in this closure.
         if source.is_dir():
             # Directory material includes all helpers and build sources.
             for item in regular_files(source, exclude_git=True):
-                self.closure(item, seen)
+                self.closure(item, seen, feedback_entries=feedback_entries, ordinary=ordinary)
             return
         snapshot = self.file(source)
         try:
@@ -248,6 +262,8 @@ class Inputs:
                 elif isinstance(item, list):
                     for part in item:
                         walk(part)
+            if source in feedback_entries and isinstance(value, dict):
+                value = {key: item for key, item in value.items() if key != "materials"}
             walk(value)
         if source.suffix in {".md", ".txt"}:
             references.extend((match, True) for match in re.findall(r"\[[^\]]*\]\(([^)]+)\)", content))
@@ -260,7 +276,7 @@ class Inputs:
             path = Path(value).expanduser()
             path = path if path.is_absolute() else source.parent / path
             if path.exists():
-                self.closure(path, seen)
+                self.closure(path, seen, feedback_entries=feedback_entries, ordinary=ordinary)
             elif required:
                 raise Failure("needs_input", f"Missing local material referenced by {source}: {value}")
 
@@ -300,6 +316,8 @@ class Inputs:
             provenance = "" if record is None else (
                 "Original source (locator context only): " + record["source"] + "\n" +
                 "Host Git byte verification: " + json.dumps(record["git"], ensure_ascii=False) + "\n")
+            if path.is_relative_to(self.root / "reference"):
+                provenance = "Supplementary reference (see bindings.references)\n" + provenance
             sections.append(f"\n{provenance}--- COMPLETE FILE {path} ---\n{content}\n--- END FILE ---\n")
         text = "".join(sections)
         if len(text.encode()) > MAX_PROMPT_BYTES:
@@ -798,9 +816,9 @@ def parser(mode):
     result.add_argument("--effort", choices=("low", "medium", "high", "xhigh", "max"), default="max")
     result.add_argument("--max-calls", type=int, default=3 if mode == "design" else 2)
     result.add_argument("--timeout-s", type=float, default=3600)
-    if mode == "design":
-        result.add_argument("--reference", action="append", default=[], type=Path)
-    else:
+    result.add_argument("--reference", action="append", default=[], type=Path,
+                        help="supplementary file or complete directory (repeatable)")
+    if mode != "design":
         result.add_argument("--schema", required=True, type=Path)
         result.add_argument("--kernel", type=Path)
         result.add_argument("--feedback", action="append", required=True, type=Path)
@@ -906,19 +924,121 @@ def require_complete_kernel(path):
 
 
 def read_feedback(run):
-    objects = []
-    for path in run.args.feedback:
-        run.inputs.closure(path)
-    for record in list(run.inputs.records.values()):
-        if Path(record["source"]).suffix != ".json":
-            continue
+    """Identify the supplied feedback and its current diagnosis before fixing other links."""
+    objects = {}
+
+    def read_object(path):
+        if not path.is_file() or path.suffix != ".json" or path in objects:
+            return
+        fixed = run.inputs.file(path)
         try:
-            value = strict_json((run.out / record["snapshot"]).read_bytes())
+            value = strict_json(fixed.read_bytes())
         except ValueError:
-            continue
+            return
         if isinstance(value, dict):
-            objects.append((Path(record["source"]), value))
-    return objects
+            objects[path] = value
+
+    entries = []
+    for supplied in run.args.feedback:
+        path = input_path(supplied)
+        if path.is_dir():
+            path = next((path / name for name in ("result.json", "feedback.json")
+                         if (path / name).is_file()), path)
+        entries.append(path)
+        read_object(path)
+        value = objects.get(path, {})
+        if "stop_reason" in value and isinstance(value.get("feedback"), str):
+            read_object(input_path(path.parent / value["feedback"]))
+    ordinary = collect_references(run, objects)
+    closures = {}
+    sources = entries if ordinary else run.args.feedback
+    for source in sources:
+        seen = set()
+        run.inputs.closure(source, seen, feedback_entries=objects, ordinary=ordinary)
+        closures[str(source)] = sorted(map(str, seen))
+    run.inputs.bindings["feedback_files"] = [str(path) for path in objects]
+    run.inputs.bindings["feedback_closures"] = closures
+    run.inputs.save()
+    return list(objects.items())
+
+
+def collect_references(run, feedback):
+    if not run.args.reference and all(value.get("materials", []) == [] for value in feedback.values()):
+        return set()
+    from schema_implement.tools import coder
+    from schema_workflow.workflow import schema_reference_directory, Problem as ClassificationError
+
+    inputs = run.inputs
+    captured = {}
+    aliases = {}
+
+    def identity(name, fingerprint):
+        key = (name, fingerprint)
+        while key in aliases:
+            key = aliases[key]
+        return key
+
+    requests = []
+    try:
+        for path in dict.fromkeys(run.args.reference):
+            requests.append((path, None, None))
+        for owner, value in feedback.items():
+            for path, entry in coder.declared_materials(owner, value):
+                requests.append((path, owner, entry))
+        for path, owner, entry in requests:
+            try:
+                source = input_path(path)
+                if schema_reference_directory(source):
+                    raise Failure("needs_input", f"Schema neighbors are only used by Task → Design: {source}")
+                coder.check_snapshot_path(source, run.out)
+                if source.is_relative_to(run.out):
+                    raise Failure("needs_input", f"Material overlaps the output: {source}")
+                if source not in captured:
+                    label = f"reference/{len(captured):03d}"
+                    copied = inputs.tree(source, label)
+                    root = copied.parent if source.is_file() else copied
+                    files = tree_hashes(root)
+                    coder.validate_reference(source, root, files)
+                    captured[source] = (root, files, files_digest(files))
+                root, files, fingerprint = captured[source]
+                if entry is not None:
+                    coder.verify_material(owner, entry, files)
+            except (Failure, coder.Problem, ClassificationError) as exc:
+                if owner is None:
+                    raise
+                reason = exc.kind if isinstance(exc, coder.Problem) else exc.reason
+                raise Failure(reason, f"{owner} material {path}: {exc}") from exc
+
+            if entry and isinstance(entry.get("origin"), str):
+                received = identity(str(source), fingerprint)
+                original = identity(entry["origin"], fingerprint)
+                if received != original:
+                    aliases[received] = original
+    except (coder.Problem, ClassificationError) as exc:
+        raise Failure("needs_input" if isinstance(exc, ClassificationError) else exc.kind, str(exc)) from exc
+
+    # A later declaration can connect two independently supplied, already verified roots.
+    # Publish the groups only after all aliases and their byte identities are known.
+    packages = {}
+    for source, (root, files, fingerprint) in captured.items():
+        key = identity(str(source), fingerprint)
+        if key not in packages:
+            packages[key] = {"snapshot": str(root.relative_to(run.out)), "origin": key[0], "sources": [],
+                             "files": files, "sha256": fingerprint}
+        else:
+            canonical = Path(packages[key]["snapshot"])
+            for name in files:
+                member = source if source.is_file() else source / name
+                inputs.records[str(member)]["snapshot"] = str(canonical / name)
+            shutil.rmtree(root)
+        packages[key]["sources"].append(str(source))
+    inputs.bindings["references"] = list(packages.values())
+    inputs.save()
+    seen = set(captured)
+    for source, (_, files, _) in captured.items():
+        if source.is_dir():
+            seen.update(source / name for name in files)
+    return seen
 
 
 def feedback_evidence(objects, schema_source, resolved, kernel_source):
@@ -985,6 +1105,8 @@ def check_task_identity(original, revised):
 def execute(run):
     prompt = run.preparation()
     source = run.args.schema if run.args.schema.is_dir() else run.args.schema.parent
+    inlined_sources = {source for source, record in run.inputs.records.items()
+                       if str(run.out / record["snapshot"]) in run.inline_reads}
     feedback = read_feedback(run)
     try:
         directory, original, notices = run.inputs.schema(run.args.schema, "schema")
@@ -1003,8 +1125,13 @@ def execute(run):
     excluded.update(str(run.inputs.root / "docs" / name) for name in DOC_NAMES)
     for record in run.inputs.records.values():
         path = run.out / record["snapshot"]
-        if path.is_relative_to(directory):
+        if record["source"] in inlined_sources or path.is_relative_to(directory):
             continue  # Schema attachments are preserved for keep; only index and node text are authoring inputs.
+        if path.is_relative_to(run.inputs.root / "reference"):
+            try:
+                path.read_bytes().decode("utf-8")
+            except UnicodeDecodeError:
+                continue  # The binary member remains accessible in its verified package.
         if str(path) not in excluded and path.suffix not in {".png", ".jpg", ".jpeg", ".pdf", ".zip", ".gz", ".tar", ".whl"}:
             paths.append(path)
             excluded.add(str(path))

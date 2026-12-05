@@ -85,6 +85,40 @@ class WritingMaterialTests(unittest.TestCase):
         self.assertEqual(self.git("status", "--porcelain"), before)
         self.assertEqual(self.git("rev-parse", "HEAD").strip(), self.commit)
 
+    def test_kernelschema_short_name_requires_its_recognized_origin(self):
+        checkout = self.base / "KernelSchema"
+        self.repo.rename(checkout)
+        self.repo = checkout
+        relative = "eval/reference [cpu].py"
+        source = checkout / relative
+        blob = self.git("rev-parse", f"{self.commit}:{relative}").strip()
+        self.git("config", "--unset-all", "remote.origin.url")
+        cases = [("no-origin", None, False),
+                 ("fork", "https://user:fake-remote-secret@github.com/other/KernelSchema.git", False),
+                 ("upstream", "git@github.com:bcacdwk/KernelSchema.git", True)]
+        for label, origin, recognized in cases:
+            if origin:
+                self.git("config", "remote.origin.url", origin)
+            for mode in ("design", "optimize"):
+                with self.subTest(mode=mode, origin=label):
+                    runner = importlib.import_module(f"schema_{mode}.tools.runner")
+                    out = self.base / f"{label}-{mode}"
+                    out.mkdir()
+                    inputs = runner.Inputs(out)
+                    fixed = inputs.file(source)
+                    record = inputs.records[str(source)]
+                    self.assertEqual(fixed.read_bytes(), source.read_bytes())
+                    expected = {"commit": self.commit, "path": relative, "blob": blob}
+                    if recognized:
+                        expected.update(repository="KernelSchema", status="verified",
+                                        locator=f"KernelSchema@{self.commit}:{relative}")
+                    else:
+                        expected["status"] = "unusable_repository_identity"
+                    self.assertEqual(record["git"], expected)
+                    self.assertIn(record, json.loads((inputs.root / "manifest.json").read_bytes())["files"])
+                    self.assertNotIn("fake-remote-secret", inputs.text([fixed]))
+                    self.assertNotIn(b"fake-remote-secret", (inputs.root / "manifest.json").read_bytes())
+
     def test_doc_links_and_optional_example_use_only_fixed_readable_materials(self):
         for mode in ("design", "optimize"):
             with self.subTest(mode=mode):

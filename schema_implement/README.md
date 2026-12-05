@@ -13,6 +13,8 @@ python3 schema_implement/implement_kernel.py --resume R --recover-rejected-reque
 
 首建可重复 `--reference`，提供语言说明、环境记录等补充资料；它与候选修复 `--feedback` 分开快照，resume 不接受新增或替换 reference。资料须为自足普通文件，或保留必要本地文件拓扑的完整目录。初始化检查 JSON 路径字段、Markdown 链接和可解析的本地引用：缺失、绝对路径或逃出本次资料范围的依赖返回 `needs_input`，应提供使用相对链接的完整目录；不自动联网或抓取任意 Wiki。带有顶层 Schema/kernel 摘要绑定的 JSON 属于候选证据，不能通过 reference 混入当前候选验收。
 
+持有 checkout 时，可按设备、栈或采集版从 GPU Wiki 选取影响实现的原文和表行。[从 GPU Wiki 准备普通资料](../schema_design/README.md#从-gpu-wiki-准备普通资料)
+
 资料的版本、来源与适用边界仍须由 Coder 核对；Task 和固定 Schema 始终权威。新资料不隐式补写 Contract、替换 pending Wiki 或取消必要缺口，已有 `needs_input` 不因增加材料而重开。
 
 默认模型 `qwen3.8-max[1m]`、effort `max`、最多 6 次 coder、每次 coder 和每次远端等待分别 3600 秒；`--model/--effort/--max-calls/--timeout-s` 可在首建覆盖（超时须为正有限值）；resume 继续使用原运行配置。每次调用先计数，坏返回和超时也消耗次数。进度到 stderr，初始化后的 stdout 只有绝对 result.json 路径；退出码 `0/1/2` 表示 complete/incomplete/interrupted。参数错误不建立运行。

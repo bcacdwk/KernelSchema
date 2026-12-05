@@ -28,6 +28,8 @@ python3 schema_design/design_schema.py --task path/to/task.md --out path/to/new-
 
 围绕当前判断查资料：能力与容量看 `Wiki.Hardware`，相对代价看 `Wiki.Microbench`，已选栈能否表达所需保证看 `Wiki.Programming`；能力存在、资源够用与工具链支持分别核实。资料不足时按[缺项规则](schema_template/README.md#1-确认资料与范围)说明受影响的决定；条件省略与未完成绑定的入口占位见 [DOC 2](schema_docs/2.contract.hardware_specification.md#省略与占位)。查阅 `Wiki.Sota.Schema` 或 `Wiki.Sota.Kernel` 时，先核对任务域、环境、精度路径、来源限制与验收状态，只采用在本任务成立的决定与证据；案例提供候选，不规定唯一答案。
 
+持有 checkout 的 Planner 或任务准备者可从 GPU Wiki 按设备、编程栈或工具采集版找到原页。给隔离作者传入与本次决定有关的原文、适用条件和必要表行，在交接中指出所支撑的节点、Design 动作或 `REALIZATION.Require`。正式 Contract 绑定沿用任务方确认的来源。[GPU Wiki 入口](gpu_wiki/README.md) · [从 GPU Wiki 准备普通资料](schema_design/README.md#从-gpu-wiki-准备普通资料)
+
 ## 2 先完成数学改写
 
 从 Contract 的计算建立直接求值的参照：识别独立轴、归约、递推、访问关系与中间量，明确哪些量物化，估计主要计算、传输和依赖成本。再联系硬件中充裕与稀缺的资源寻找改写机会：能否避免计算或物化，改变表示和结合顺序，缩短依赖链，让独立输出共享输入或中间结果，或把工作转移到更合适的计算单元；精度预算是否支持更便宜的数值路径。原有算子边界和数据表示也可以重组；进一步推导见 [DOC 3](schema_docs/3.design.math_reshape.md#设计着眼点)。

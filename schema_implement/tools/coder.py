@@ -91,15 +91,21 @@ def inventory(path, *, exclude_git=False):
     return files
 
 
-def snapshot(source, dest, *, exclude_git=False):
-    """Copy original bytes once, compare both sides after copying, keep provenance."""
-    source, dest = Path(source).absolute(), Path(dest)
+def check_snapshot_path(source, dest):
     credential_roots = [Path.home() / '.claude', Path.home() / '.atrex', Path.home() / '.codex',
                         Path(os.environ.get('CLAUDE_CONFIG_DIR', str(Path.home() / '.claude')))]
     actual = source.resolve()
     if any(actual == p.resolve() or actual.is_relative_to(p.resolve()) or
            (source.is_dir() and p.resolve().is_relative_to(actual)) for p in credential_roots):
         raise Problem('needs_input', 'A material path would expose a CLI/authentication directory')
+    if dest.resolve().is_relative_to(actual):
+        raise Problem('needs_input', f'Material overlaps its snapshot: {source}')
+
+
+def snapshot(source, dest, *, exclude_git=False):
+    """Copy original bytes once, compare both sides after copying, keep provenance."""
+    source, dest = Path(source).absolute(), Path(dest)
+    check_snapshot_path(source, dest)
     before = inventory(source, exclude_git=exclude_git)
     if not before:
         raise Problem('needs_input', f'Empty input: {source}')
@@ -118,8 +124,13 @@ def snapshot_reference(source, dest):
     """Keep a supplementary file/tree intact for downstream local-link readers."""
     source = Path(source).absolute()
     info = snapshot(source, dest)
+    validate_reference(source, dest, info['files'])
+    return info
+
+
+def validate_reference(source, dest, files):
     root = source if source.is_dir() else source.parent
-    fixed_names = set(info['files'])
+    fixed_names = set(files)
     # Match the explicit local-link forms consumed by Optimize's closure. Do not
     # rewrite raw material, collect arbitrary neighbors, or reopen an origin later.
     path_keys = {'path', 'schema', 'kernel', 'feedback', 'notes', 'request', 'response', 'source_path',
@@ -169,12 +180,37 @@ def snapshot_reference(source, dest):
             if not absolute and not target.exists() and not required:
                 continue
             relative = os.path.relpath(target, root)
-            included = relative in fixed_names or (source.is_dir() and target.is_dir() and
+            included = relative in fixed_names or (source.is_dir() and
                         (relative == '.' or any(item.startswith(relative + '/') for item in fixed_names)))
-            if absolute or not target.exists() or not included:
+            if absolute or not included or not ((Path(dest) / name).parent / link).exists():
                 raise Problem('needs_input', 'Supplementary reference has a missing or escaping local link: '
                               f'{original}: {link}; supply a complete directory with relative links')
-    return info
+
+
+def declared_materials(owner, value):
+    entries = value.get('materials', [])
+    if not isinstance(entries, list):
+        raise Problem('needs_input', f'Expected a list of materials in {owner}')
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, dict) or not isinstance(entry.get('path'), str) or not entry['path']:
+            raise Problem('needs_input', f'Missing materials[{index}].path in {owner}')
+        yield owner.parent / entry['path'], entry
+
+
+def verify_material(owner, entry, files):
+    location = f"{owner} material {entry['path']}"
+    expected = entry.get('files')
+    if not isinstance(expected, dict):
+        raise Problem('needs_input', f'Missing material file map: {location}')
+    for name in sorted(files.keys() | expected.keys()):
+        if name not in files:
+            raise Problem('needs_input', f'Missing file {name}: {location}')
+        if name not in expected:
+            raise Problem('needs_input', f'Unexpected file {name}: {location}')
+        if files[name] != expected[name]:
+            raise Problem('needs_input', f'File SHA-256 differs for {name}: {location}')
+    if entry.get('sha256') != digest(files):
+        raise Problem('needs_input', f'Material map SHA-256 differs: {location}')
 
 
 def check_manifest(run, manifest):
@@ -262,43 +298,73 @@ def schema_view(source, target):
     return info, views, notices, resolved.raw_task['root']['CONTRACT']['Hardware_specification']
 
 
-def freeze_feedback(source, dest):
-    """Retain raw feedback and resolve referenced files from their original context."""
+def freeze_feedback(source, dest, *, candidate_feedback=True, reviewed=None, complete_review=False):
+    """Retain raw feedback and resolve its links in the sender's context."""
     manifest, seen = {}, {}
-    def capture(path):
-        path = Path(path).absolute()
-        key = str(path)
-        if key in seen:
-            return seen[key]
+
+    def capture(path, *, candidate=False, package=False):
+        path = Path(os.path.abspath(path))
+        if path in seen:
+            return seen[path]
         target = dest / f'{len(seen):03d}'
-        seen[key] = str(target)
-        info = snapshot(path, target)
+        seen[path] = target
+        reviewed_dir = reviewed and path in reviewed and reviewed[path] is None
+        if reviewed and path in reviewed and path.exists() and path.is_dir() != bool(reviewed_dir):
+            raise Problem('input_changed', f'Feedback source type differs from Optimize: {path}')
+        info = snapshot(path, target, exclude_git=bool(reviewed_dir))
         manifest[str(target)] = info
-        if path.is_file():
-            try:
-                value = json.loads(regular(path))
-            except (ValueError, UnicodeError):
-                value = None
-            def visit(v, key=''):
-                if isinstance(v, dict):
-                    for k, x in v.items():
-                        visit(x, k)
-                elif isinstance(v, list):
-                    for x in v:
-                        visit(x, key)
-                elif isinstance(v, str) and key in {'path','schema','kernel','feedback','notes','request','response'}:
-                    p = Path(v)
-                    p = p if p.is_absolute() else path.parent / p
-                    if p.exists():
-                        capture(p)
-            visit(value)
-            if path.suffix == '.md':
-                for link in re.findall(r'\]\(([^)]+)\)', regular(path).decode()):
-                    p = path.parent / link.split('#')[0].strip('<>')
-                    if p.exists() and p != path.parent:
-                        capture(p)
-        return str(target)
-    capture(source)
+        if reviewed and path in reviewed:
+            expected = ({p.relative_to(path).as_posix(): h for p, h in reviewed.items()
+                         if h is not None and p.is_relative_to(path)} if reviewed_dir else {path.name: reviewed[path]})
+            if info['files'] != expected:
+                different = next(name for name in sorted(expected.keys() | info['files'].keys())
+                                 if expected.get(name) != info['files'].get(name))
+                raise Problem('input_changed', f'Feedback differs from the Optimize snapshot: {path} ({different})')
+        if not path.is_file() or package:
+            return target
+        raw = regular(target / path.name)
+        try:
+            value = json.loads(raw)
+        except (ValueError, UnicodeError):
+            value = None
+        if candidate and isinstance(value, dict):
+            for material, declaration in declared_materials(path, value):
+                fixed = capture(material, package=True)
+                verify_material(path, declaration, manifest[str(fixed)]['files'])
+            # Only a result's directly named feedback can declare more packages.
+            if 'stop_reason' in value and isinstance(value.get('feedback'), str):
+                diagnosis = path.parent / value['feedback']
+                if diagnosis.is_file():
+                    capture(diagnosis, candidate=True)
+            value = {k: v for k, v in value.items() if k != 'materials'}
+        if complete_review:
+            return target  # The recorded closure determines which diagnostic dependencies to deliver.
+
+        def visit(item, key=''):
+            if isinstance(item, dict):
+                for k, child in item.items():
+                    visit(child, k)
+            elif isinstance(item, list):
+                for child in item:
+                    visit(child, key)
+            elif isinstance(item, str) and key in {'path','schema','kernel','feedback','notes','request','response'}:
+                linked = path.parent / item
+                if linked.exists():
+                    capture(linked)
+        visit(value)
+        if path.suffix == '.md':
+            for link in re.findall(r'\]\(([^)]+)\)', raw.decode()):
+                linked = path.parent / link.split('#')[0].strip('<>')
+                if linked.exists() and linked != path.parent:
+                    capture(linked)
+        return target
+
+    capture(source, candidate=candidate_feedback)
+    if complete_review:
+        # Copy each recorded dependency once. A verified directory covers its members.
+        for path in sorted(reviewed, key=lambda p: len(p.parts)):
+            if not any(parent in seen and reviewed.get(parent, '') is None for parent in path.parents):
+                capture(path, package=True)
     return manifest
 
 
