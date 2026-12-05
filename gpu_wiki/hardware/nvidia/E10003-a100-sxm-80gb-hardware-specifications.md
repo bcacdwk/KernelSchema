@@ -262,3 +262,5 @@ TVM 的通用注册函数和 Jetson 注册函数都用 32 threads/warp；下表�
 ## Hadamard 屋顶随最后一次 shared 交换怎样变化？
 
 作者对 N=2ᴸ 的每行计 N×L 个加减，BF16 输入输出共搬 4N B。 假定 SM-local 屋顶 128 B/clk/SM。 每个 staged shared 交换要 8N B，8K/16K 的尾部直接写回使 S=2，32K 下 S=3。 旧 shuffle-heavy 路径需 48N B，每个点的预测取 GMEM、SM-local 等上界的最小值。 该模型对 A100 80GB SXM 取 108 SM、1.41 GHz、GMEM 2.039 TB/s，即 13.39 B/clk/SM，全设备 SMEM 估计 19.49 TB/s，SMEM/GMEM=9.56x。 staged-SMEM 在 N=8K、16K、32K 的预测依次为 43.5 GMEM / 46.9 GMEM / 50.2 GMEM op/clk/SM，标签指出限制该点的资源。 旧 shuffle-heavy 在 N=8K、16K、32K 的预测依次为 34.7 SM-local / 37.3 SM-local / 40.0 SM-local op/clk/SM，标签指出限制该点的资源。 同顺序预测速度比为 1.26x / 1.26x / 1.26x。 这些是模型结果，真实时间还受驻留、依赖和末段可行性影响。
+
+[SXM4 40 GB 的 1,555 GB/s 与 400 W](E10026-a100-sxm4-40gb-hardware-specifications.md#sxm4-40gb) · [SXM 80 GB 的 W4A16 形状对照](../../microbench/nvidia/cross-card/E21703-w4a16-split-k-and-data-parallel-gemm.md#a100-sxm-80gb)

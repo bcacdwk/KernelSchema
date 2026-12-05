@@ -164,7 +164,7 @@ contiguous 沿 M 拼有效 token，并用专家索引/offset 取该专家的 B�
 
 ## 8192²×4096 的 4 GiB→576 MiB 为什么不是 4.5×
 
-FP16、128×128 输出 tile，64×64=4096 块，一条 A/B 带分别为 1 MiB。无复用上界 8 GiB；A/B 各读一次的理想下界 128 MiB。按旧算法只复用 A 的估计为 64+4096=4160 MiB；与 576 MiB 比约 7.22，若把前者近似为 4 GiB 约 7.11。形状 2048³、4096³、8192³ 及 16384×1024 的旧表给两列相对值 5/5、15/18、22/28、8/8%；缺报告，不能从模型直接换算时间。
+FP16、128×128 输出 tile，64×64=4096 块，一条 A/B 带分别为 1 MiB。无复用上界 8 GiB；A/B 各读一次的理想下界 128 MiB。按旧算法只复用 A 的估计为 64+4096=4160 MiB；与 576 MiB 比约 7.22，若把前者近似为 4 GiB 约 7.11。换成 K=8192，每个 tile 读 4 MiB、4096 个 tile 共 16 GiB。[比较两个 K 的输入流量](E50024-kernel-bottlenecks-by-measurement.md#raster-l2-bytes)。形状 2048³、4096³、8192³ 及 16384×1024 的旧表给两列相对值 5/5、15/18、22/28、8/8%；缺报告，不能从模型直接换算时间。
 
 <a id="detail-28"></a>
 
@@ -177,6 +177,31 @@ FP16、128×128 输出 tile，64×64=4096 块，一条 A/B 带分别为 1 MiB。
 ## 具名实现的准入与分支
 
 在 [按操作名查准入与选择条件](E50006-predicates.tsv) 中先匹配 operation，再在该实现分支代入 condition。“满足时拒绝”列出触发异常的表达式；“入口要求”需为真；“真 / 假的类型”的 outcome 依次给两种选择。谓词中的变量沿用所列接口或特化的参数名。同名函数的外层分支条件仍需同时满足，这些记录描述静态接口。
+
+<a id="grouped-workspace"></a>
+
+## 旧式 grouped GEMM 的五个 tile 为什么要留六个表项
+
+
+在 cute-gemm `37f3a01e` 内嵌的 CUTLASS `GemmGrouped` 中，DeviceOnly visitor 的调度 workspace 大小为 0。HostPrecompute 对正数 tile 总数 T、启动 block 数 B 分配 `B×ceil(T/B)` 个 ProblemInfo，每项含 32 位的问题号、32 位的起始全局 tile 号。全局 tile t 填在 `(t%B)×ceil(T/B)+floor(t/B)`，让每个 CTA 的表段连续。两个问题分别有 2 和 3 个 tile，B=2 时要 6×8=48 B。block 0 查 tile 0、2、4，block 1 查 1、3，后者最后一个槽未填。若 `BaseGrouped::group_tile_count(args)` 缺 host 形状，它返回 −1；HostPrecompute 需提供可读的 host 数组来构表。这里计算旧式调度元数据，SM103 用例另有自己的参数合同。[SM103 grouped 的设备与宿主形状](../cute-cpp/E60016-gemm-test-shapes-and-fixtures.md#grouped-inputs)
+
+<a id="streamk-original-timings"></a>
+
+## Stream-K 默认负载均衡与模拟 DP 的计时能否共用？
+
+CUTLASS 例 47 的注释给出 2048³、10,000 次计时的五种模式。配置说明假定 device 0 为 A100，列 400 W 和 1,005 MHz 的评测设置；输出样例没有单次 GPU 属性和时钟记录。计时器框住循环，对总毫秒除以迭代数。源程序的 A、B 为 FP16，五种均打印参考校验通过。
+
+| 数学任务相同的调度模式 | 平均 ms | 报告 GFLOP/s |
+| --- | ---: | ---: |
+| 基本 DP | 0.112633 | 152530 |
+| 默认 Stream-K | 0.0941929 | 182390 |
+| Stream-K 模拟 DP | 0.113119 | 151875 |
+| 基本 split-K，因子 2 | 0.104772 | 163973 |
+| Stream-K 模拟 split-K，因子 2 | 0.105379 | 163029 |
+
+默认 Stream-K 相对 DP 的时间比约 1.196；模拟 DP 的同一比值约 0.996，模拟 split-K 须用自己的基准 0.104772/0.105379≈0.994。例 47 的 broadcast 变体没有附这五行结果。Hopper 例 63 的权重预取教程也写了 1,005 MHz，但假定 H100、350 W，该例的运行指令不能用作 A100 或 H100 的实测频率。
+
+另一个 A100 教程只调整 M/N 平面内 tile 的访问顺序，作者举 220→245 TFLOP/s，约提升 11.4%，未附该点具体板型与形状。此例按输出 tile 分组以影响缓存重用，未报告 split-K 的部分和开销。
 
 ## 相关条目
 

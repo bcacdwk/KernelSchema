@@ -4,6 +4,12 @@
 
 **如何区分虚拟 SM/warp 标识、全局时间和局部周期？**
 
+<a id="clock-domain-evidence"></a>
+
+## 双计时能否判定张量核有独立 PLL？
+
+同一发起 SM 的 clock64 差除以同窗 globaltimer 时间能估计该段运行频率。两份设备描述对张量域的说法有分歧：一份组件图将它列为与 SM 不同的逻辑域，另一份参数说明把它归到 SM 时钟并称无独立 PLL。两者都没有随附能解析物理振荡器或独立调频的板级测量。比较两个 workload 时可报告各自的有效频率；硬件时钟树的连接仍待有对应规格或独立控制实验确认。
+
 <a id="special-registers-variants"></a>
 
 ## special registers · 助记符、SASS 与时间窗

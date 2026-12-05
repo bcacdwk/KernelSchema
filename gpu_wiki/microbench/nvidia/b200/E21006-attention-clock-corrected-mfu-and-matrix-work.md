@@ -155,3 +155,11 @@ Clock：1965。
 ## 相关实验与规格
 
 [B200 的硬件规格与适用条件](../../../hardware/nvidia/E10002-b200-hardware-specifications.md)
+
+<a id="paged-decode-backends"></a>
+
+## B200 的 1-token 与 4-token paged decode 各计了哪些字节？
+
+FlashInfer 的公开基准输出以 B200 为图表设备，BF16、页大小 16、64 个 Q 头、8 个 KV 头、D=128，B 取 1/8/64，KV 长度 1024/4096/16384。输出标记 MTP=0/3，对应每个请求 1/4 个 Q token。先 plan、预分配输出，再以 CUDA Graph、冷 L2 选项、10 次 dry run、50 次 repeat 测 run 的均值，启用 PDL。TRT-LLM 路径把 64 MiB workspace 清零，CuTe DSL 路径将输出置零；这些分配在 run 窗前。FA2 在 Q token 多于 1 时被程序跳过。
+
+B=1、KV=1024、MTP=0 时，FA2、TRT-LLM、CuTe DSL 分别为 12.243、6.301、4.862 µs。脚本分子为 Q 加输出两份 Q 大小，再加 K/V 缓冲，共 2×1×64×128×2 + 1×1024×2×8×128×2 = 4,227,072 B。除以 4.862 µs 得约 0.87 TB/s，原表显示 0.9。保持 B=1，把 KV 长度增至 4096，三个中后两者为 8.128、11.002 µs，排序翻转。同表的 18 种形状、45 个有效后端组合均给出原时长、按一位小数显示的带宽以及逻辑分子。原输出未附逐次物理 DRAM 读写或运行时钟。[B200 paged decode 逐形状和后端](E21006-paged-decode-backends.tsv)

@@ -4,11 +4,38 @@
 
 **刚容纳整波和多出一个 CTA 的网格各用多久？**
 
+<a id="wave-step"></a>
+
+## 均匀依赖工作量的 148→149 CTA 台阶
+
+B300 GPU5 独占，148 个常驻槽（1 CTA/SM），每 CTA 跑相同依赖 FFMA，端到端用 CUDA event 计。148 CTA 刚好一波，74.880 µs、原报波损 7.22%；149 CTA 为两波，143.872 µs、波损 51.39%。时间比 143.872/74.880=1.9214。149 只多一个 CTA，也让一段依赖工作落在第二波。原报槽利用分数为 0.9976 和 0.5042；槽利用以 CTA 时间跨度作分母，波损另用整核 wall 作基准。
+
+<a id="irregular-grid-windows"></a>
+
+## 交替轻重 CTA 与固定比例长任务
+
+GPU5，无跨 CTA 同步、128 threads/CTA、基准工作 20000 轮 FFMA，五次。附表区分整核 wall 记录值、五次 wall 的中位、设备 globaltimer 上最早开始至最晚结束的 CTA 跨度，以及各 CTA 时长的中位/最大。槽空闲分数 = 1 − Σ各 CTA 时长/(CTA 跨度 × 全卡常驻槽)。原报波损另以整核 wall 对照按 CTA 中位时长分摊的工作。
+
+148 个槽，149 CTA 以 2 倍工作量交替，wall=144.960（中位 145.760）µs，槽空闲 0.2489；改为 10 倍交替则为 695.680（697.088）µs、0.4492。296 CTA 刚好两整波，2 倍交替的空闲仍有 0.2506；当 10% 的 CTA 做 10 倍工作，空闲达 0.6801。另用 57344 B/CTA 取得 592 槽，2 倍交替从 592 到 593 CTA 时 wall 比 0.9977。[五组工作分布、驻留与原始计时列](E20016-irregular-grid.tsv)
+
+保持 1 CTA/SM，约 10% 的 CTA 做十倍工作，轻 CTA 约 69.6 µs。下列成组汇总的 wall 只印到 0.01 µs。
+
+| grid CTA | 波数 | wall µs | 槽空闲分数 |
+| --- | --- | --- | --- |
+| 148 | 1 | 696.61 | 0.8083 |
+| 149 | 2 | 695.71 | 0.8074 |
+| 296 | 2 | 834.43 | 0.6801 |
+| 592 | 4 | 974.72 | 0.4544 |
+| 1184 | 8 | 1592.32 | 0.3356 |
+| 2368 | 16 | 2577.57 | 0.1819 |
+
+增加后续波次能让新 CTA 填入已空的槽。比较 persistent 与 plain 两种核的独立试验另有自己的 wall 窗。
+
 <a id="grid-sched-sweep"></a>
 
 ## grid_sched：按下标读曲线
 
-单位、来源与测量轴：未注明单位，下标为返回顺序，物理轴未列 · 未确定。
+已还原的测点在对应行连到真实坐标；其余仅保留报告顺序，不从下标推断 CTA 数或单位。
 
 | 曲线 | 返回下标 → 原值 |
 | --- | --- |
@@ -16,11 +43,11 @@
 | `grid_sched.cluster_launch.max_resident_cta_by_cluster_dim.curve.items` | 0→148，1→148，2→132，3→120 |
 | `grid_sched.cta_barrier_by_block.curve.items` | 0→55.94，1→63.94，2→111.06 |
 | `grid_sched.cta_dispatch.spearman_rho_blockidx_vs_dispatch.curve.items` | 0→1.0，10→0.32138，11→0.88714，12→0.92713，13→0.82851，14→0.83351 |
-| `grid_sched.launch.per_launch_back_to_back_us.curve.items` | 0→6.176，1→2.6112，2→2.2675，3→2.2709 |
+| N 次 null launch 后同步一次 | [N=1/10/100/1000 的中位及范围](../measurement/E20047-kernel-launch-events-and-synchronization-time.md#null-launch-series)，µs/launch |
 | `grid_sched.launch.per_launch_vs_grid_us.curve.items` | 0→2.424，1→2.265，2→2.2496，3→2.2675，4→13.1658 |
 | `grid_sched.launch.per_launch_with_sync_vs_grid_us.curve.items` | 0→9.8739，1→9.7853，2→9.7875，3→10.4813，4→21.3136 |
 | `grid_sched.persistent_vs_multiwave.speedup_x.curve.items` | 0→1.1131，1→1.0365，2→1.0028 |
-| `grid_sched.tail.fraction_by_ctas_imb10pct_10x.curve.items` | 0→0.8083，1→0.8074，2→0.6801，3→0.4544，4→0.3356，5→0.1819 |
+| 10% 的 CTA 做十倍工作，1 CTA/SM | [真实 grid 大小、波数、wall 与空闲分数](#irregular-grid-windows) |
 | `grid_sched.tail.fraction_by_ctas_imb10x.curve.items` | 0→0.4497，1→0.4492，2→0.3905，3→0.2655，4→0.1217，5→0.0635 |
 | `grid_sched.tail.fraction_by_ctas_imb2x.curve.items` | 0→0.2499，1→0.2489，2→0.2506，3→0.1446，4→0.0794，5→0.0426 |
 | `grid_sched.tail.fraction_by_ctas_single_long_tail.curve.items` | 0→0.9924，1→0.9924，2→0.9917，3→0.9906，4→0.9882，5→0.9835 |
@@ -30,6 +57,19 @@
 | `grid_sched.wave_quantization.loss_pct_curve.curve.items` | 0→7.48，10→39.86，11→27.64，12→15.68，13→5.95，14→4.5 |
 | `grid_sched.wave_quantization.step_curve.curve.items` | 0→75.264，10→144.32，11→143.872，12→144.608，13→144.672，14→144.864 |
 | `grid_sched.wave_quantization.step_vs_work_size.curve.items` | 0→1.545，1→1.921，2→1.976 |
+
+<a id="full-waves-work-distribution"></a>
+
+## 满波时仍有多少槽空闲？
+
+同一 GPU5 的 128 线程 CTA，20000 轮基准 FFMA，无跨 CTA 屏障，五次计时。工作交替为 1×、2×，每块声明 57344 B 动态 shared，每 SM 4 块，全卡 592 槽。1184 和 2368 CTA 都能把最后一波填满。
+
+| CTA（满波数） | 单次记录 wall / 五次中位 / CTA 时间跨度（µs） | CTA 中位 / 最大（µs） | 槽空闲分数 | 另计的波损 |
+| --- | --- | --- | --- | --- |
+| 1184（2） | 339.584 / 345.568 / 334.336 | 138.336 / 173.440 | 0.2577 | 18.53% |
+| 2368（4） | 592.800 / 596.544 / 586.944 | 138.464 / 173.376 | 0.1484 | 6.57% |
+
+另在每 SM 1 个 CTA、每块 232448 B、149 CTA 的实验中，10% 的块做十倍工作，wall / 中位 / 跨度为 695.712 / 698.176 / 689.856 µs，最慢 CTA 为 689.632 µs，槽空闲分数 0.8074。换成十倍、单倍各半交替，wall 几乎相同（695.680 µs），空闲却降到 0.4492。能否利用剩余槽与轻重块的比例及其持续时间有关。
 
 <a id="grid-sched-rates"></a>
 

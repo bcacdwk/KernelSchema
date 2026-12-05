@@ -208,6 +208,8 @@ op/cyc/SM、elem/cyc/SM 与每 warp 的 cyc/unit 分母各自独立。 循环回
 | UNIFORM_XOR_ADD (xor+add on warp-uniform values) | coexist_degradation、cyc_per_loop_instr、elem_per_cyc_sm、issue_occupancy_cyc_per_unit_per_warp、latency_cyc、pct_of_structural_limit、throughput_op_per_cyc_sm 为 null | 15 |
 | UNIFORM_XOR_ADD (xor+add on warp-uniform values) | coexist_degradation、elem_per_cyc_sm、latency_cyc、pct_of_structural_limit 为 null | 3 |
 
+[半 warp IMAD 在一个或四个 warp 上的吞吐](E20007-fp32-alu-dependencies-and-issue-rate.md#predicated-lane-rate)
+
 ## 相关实验与规格
 
 [B300 的硬件规格与适用条件](../../../../hardware/nvidia/E10001-b300-hardware-specifications.md) · [FP64 算术与 DFMA 启动失败](E20008-fp64-alu-and-dfma-launch-limits.md#dfma)

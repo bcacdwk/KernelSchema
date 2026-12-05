@@ -69,11 +69,11 @@ GPU 为 NVIDIA B300 SXM6 AC。 按相同方法、stage 与在途 KiB/SM 比较�
 | tma · 8 stages，64 KiB/SM | 整核 CUDA event 时间 · kernel_time_ms | 3.587952000 ms | 3.587728000 / 3.588288000 / 3.587840000 | 按发布原样本重算 |
 | tma · 8 stages，64 KiB/SM | 整核逻辑带宽 · effective_gbps | 4801.069504000 GB/s | 4801.369278000 / 4800.619916500 / 4801.219317500 | mean_gbps = 4801.069504 |
 
-下面都从 global 搬到 shared。 独立冷 DRAM 微测以一个 tile 为 8 KiB 选择两行，源日志给出各自 `moved` 字节和整次 `ms`。 Moral 以同一组在途字节数选择两条路径，记录的是整个 kernel 的逻辑载荷除以 CUDA-event 时长。 两套实验都能回答各自路径在该配置下搬得多快。
+下面都从 global 搬到 shared。 独立冷 DRAM 微测以一个 tile 为 8 KiB 选择两行，源日志给出各自 `moved` 字节和整次 `ms`。 Moral 以同一组在途字节数选择两条路径，记录的是整个 kernel 的逻辑载荷除以 CUDA-event 时长。
 
 | 访问模式 | 形状、模式、并发与工作量 | 实测（GB/s，十进制） |
 | --- | --- | --- |
-| 独立微测 `cp.async.cg.shared.global` | 冷 DRAM、连续，每线程 16 B、2 chunks、16 B 对齐，L1 bypass。 592 CTA × 256 threads，4 stages，64 tiles/CTA；310,378,496 B，0.05021 ms（时长已舍入） | **6,181.85** |
+| 独立微测 `cp.async.cg.shared.global` | 冷 DRAM、连续，每线程 16 B、2 chunks、16 B 对齐，L1 bypass。 592 CTA × 256 threads，4 stages，64 tiles/CTA；310,378,496 B，两次整核 0.05072 / 0.05021 ms（印值已舍入） | **6,119.45 / 6,181.85**。[两次的分子、时长与指令计数](E20032-asynchronous-per-thread-global-to-shared-copy.md#moved-bytes-and-time) |
 | 独立微测 `cp.async.bulk.tensor.2d.tile` | 冷 DRAM，64×64 个 2 B 元素、128 B 对齐，连续 2D box。 592 × 256，4 stages，221 tiles/CTA；1,071,775,744 B，0.16960 ms（时长已舍入） | **6,319.43** |
 | Moral LDGSTS / 单播 2D TMA | 148 SM 的 B300 SXM6 AC，148 CTA × 128 threads，目标工作集 512 MiB、32 passes，4 stages、**64 KiB 在途/SM** | **7,024.05 / 6,961.02** |
 | Moral LDGSTS / 单播 2D TMA | 同一实验机、同 64 KiB 在途/SM，改为 8 stages | **6,698.81 / 4,801.07** |

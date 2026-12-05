@@ -6,6 +6,35 @@ H100 PCIe / CC 9.0 的一次 attention 采集使用 NCU 2025.1.1.0，导入工�
 
 适用条件为 Nsight Compute，H100 PCIe，采集 NCU 2025.1.1.0，报告未随包发布。
 
+<a id="h100-launch-residency"></a>
+
+## 同一 H100 PCIe action 的理论驻留为什么只有 18.75%？
+
+NCU 2025.1.1.0 build 35528883，range 0/action 0 的 `_attn_fwd_ws_tma_txl3`。原报告给 **114 SM**，grid=(8,512,1)，block=(384,1,1)，每线程 168 个寄存器；一个 CTA 有 384/32=12 个 warp。SDK 的 `launch__occupancy_limit_*` 给每 SM 在各项资源下能常驻的 CTA 上限：
+
+| registers | shared_mem | barriers | warps | blocks |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 6 | 5 | 32 |
+
+每块 shared 分别为 dynamic **196,728 B**、static **0 B**、driver 预留 **1,024 B**。报告的 `launch__shared_mem_per_block` 是 **197,752 B/block**，`launch__shared_mem_per_block_allocated` 则是 **197,760 B/block**，后者含分配粒度取整。寄存器和 shared 两项都把每 SM 上限压到 1 CTA。只解除其中一项，另一项仍然限制驻留。
+
+报告的 `device__attribute_max_warps_per_multiprocessor`=64，`sm__maximum_warps_avg_per_active_cycle`=12，`sm__maximum_warps_per_active_cycle_pct`=18.75%。理论占用率可直接复算为 1×12/64。每个满波最多容 114 个 CTA，4096/(114×1)=**35.9298 waves**，与 `launch__waves_per_multiprocessor` 一致。它表示该 grid 按理论同时容量折算的波数；算式本身没有观测调度的实际时间线。同一份报告没有 achieved active warps 的字段，单个 launch 的实际占用与 DRAM 字节率仍缺各自的分子。
+
+<a id="export-versus-sdk"></a>
+
+## 同一 H100 报告为何 SDK 有 1,303 项，raw 只有 1,295 项？
+
+Nsight Compute Target **2025.1.1.0 build 35528883**，导入器 2025.4.1.0；range 0/action 0，函数 `_attn_fwd_ws_tma_txl3`。SDK 的 `metric_names()` 有 1,303 个不重复名字。raw CSV 有 1,306 列，去掉 ID、Process ID、Process Name、Host Name、Kernel Name、Context、Stream、Block Size、Grid Size、Device、CC 这 11 个身份列，剩 1,295 个不同 metric 名。raw 独有项为 0。SDK 独有八项如下，每行把前缀、给出的 rollup、后缀用点相连，即得准确名字。
+
+| SDK 独有前缀 | rollup（各 4 项） | 共同后缀 |
+| --- | --- | --- |
+| `breakdown:gpu__compute_memory_throughput` | `avg`、`max`、`min`、`sum` | `pct_of_peak_sustained_elapsed` |
+| `breakdown:sm__throughput` | `avg`、`max`、`min`、`sum` | `pct_of_peak_sustained_elapsed` |
+
+同一 action 的 `gpu__time_duration.sum`=999,552 ns、`sm__cycles_active.max`=1,005,970 cycles、`launch__registers_per_thread`=168。`sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_elapsed`=57.9798617%；同族 active、achieved active warp 和 long-scoreboard 原始 PC 采样均缺。导出计数差可用名字的集合差复核，不能解释为八次 launch 或丢失八个 PC。本真实 raw 无重复列。
+
+读取 SDK 的 scalar dump 也要核格式。一个固定导出器按 `metric_names()` 依次写 `name`，尝试取 scalar `value` 与 `unit`，失败的名字可带 `error`；写出的条目数仍含失败项，也不保存 correlation IDs 与 per-PC 实例数组。即使 dump 了 1,303 个名字，要做 PC 份额仍须打开相应 metric 的实例和 IDs。
+
 <a id="measurement"></a>
 
 ## 测量与判读
@@ -17,6 +46,22 @@ H100 SXM 的独立 Hadamard 对照用 BF16、M=16,384、N=32,768、1 CTA/SM。EP
 ## 已有历史卡的观察怎样复用
 
 SM120 GDN 的 global LSU load lookup_hit 与 lookup_miss 可计算该类请求的命中率，分母小于综合 L1 sector 的统计范围。Jetson Orin 的 SM8.7 decode 另用单 kernel 与框架累计时间；这两类观测不能填入 H100 报告的缺失字段。
+
+<a id="sm120-tma-sectors"></a>
+
+## SM120 的 TMA 核为何同时显示 49.93% 和 88.89%？
+
+一份 SM120、CuTe 4.4.2、NCU 2025.2.1 的 V2-TMA 记录测试 M=6144、K=4096。384 个 CTA，各有 8 个列块和 2 个缓冲，预期 384×8×2=6144，TMA 管线的实际指令数也为 6144。另有 990 条 global load、196608 条 shared load；对应 LSU global-load 的 990 sectors 中，880 个 lookup hit、110 个 miss，窄口径命中率为 880/(880+110)=88.89%。local-load sectors 和 LDSM 指令计数分别为 0。
+
+L1/TEX 总体命中率在专门列计数的表中印为 **49.93%**，同一案例的优化记录印为 **49.92%**。这两份文字没有报告该综合指标的原始命中与总 sector 数，也没有提供可相互匹配的 Session。196608 的单位是 shared **指令**，不能直接与 880 个命中 **sector** 合算。这组观测支持把总体指标与 LSU global-load 指标拆开报告；从这些数无法单独推导所有 shared 指令的命中贡献或 Hopper 的计数规则。
+
+<a id="sm120-gdn-memory-peak"></a>
+
+## GDN decode 的 Max BW、DRAM 和拷贝带宽各用什么分母？
+
+另一台报告为 RTX PRO 5000 Blackwell 的 SM120 机器，110 SM、48 GB GDDR7、driver 580.105、CUDA 13.0。FP32 状态、BF16 Q/K/V 的 decode 在 B=64 时，V6 记录 389 µs、Max BW 96%，而 DRAM throughput 只有约 34%，L1 hit 约 81%。V13 的同形状时间为 246 µs，FLA 为 247 µs。
+
+V13 的 NCU 摘要把 SOL Memory Throughput 列为 87.68%，L1/TEX hit 为 33.6%，L2 hit 为 59.8%，MIO stall 为 36%，compute SM throughput 为 27.6%，achieved occupancy 为 79.23%。作者另外按应用字节算出 1040 GB/s，同机较大的 D2D 拷贝实测 1032 GB/s，1040/1032≈100.8%。这组字节率可略超所选拷贝基准。要把 87.68% 单独归到 DRAM，还需要该 action 的具名 DRAM metric 或完整的 SOL 分项；百分比的算术差不能直接换成可省时间。
 
 <a id="detail-3"></a>
 
@@ -84,6 +129,8 @@ Kineto 用算子、shape、分配与 activity 确定热段，NVTX 提供范围�
 ## Hopper 的 launch 模型、wavefront 和 warp stall 有哪些常见误读
 
 -o 指定 .ncu-rep，未指定 -o 的 CLI 仍可显示结果。固定 skip=10 也可能采到 aten/cat；先核实际 kernel/action。launch__registers_per_thread、静态/动态 shared 属 launch 资源，实测 occupancy 查 active warp 的原时间分母。shared load/store wavefront 是处理批次，一次请求可能产生多个。sum 指令数另除同窗时间/周期才能得率。
+
+在 2025.4.1 的 WarpStateStatistics 中，`smsp__average_warps_issue_stalled_wait_per_issue_active.ratio` 和同后缀的 `barrier` 分列。该版规则把 wait 定义为等待固定延迟的执行依赖，把 barrier 定义为等待同一 CTA 的其他 warp 到达屏障；另设 warpgroup_arrive 解释 WARPGROUP 等待。H100 本页的固定 action 列出的 1303 个指标名中没有带 `stall` 的项。因此这里能区分 2025.4.1 的诊断定义，不能用它替原 action 填入任何一个 stall 数值。
 
 <a id="detail-11"></a>
 

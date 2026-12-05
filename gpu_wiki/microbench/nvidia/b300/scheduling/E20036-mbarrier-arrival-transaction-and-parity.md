@@ -8,14 +8,15 @@ mbarrier 的代翻转要求本代的到达数和待完成事务字节均归零�
 
 ## 到达数、字节与代翻转
 
-| 物理量或条件 | 值、单位与证据等级 | 条件与时间窗 |
-| --- | --- | --- |
-| 速率 / latency / mbarrier cyc | 56 cyc 据规格推导 / mbarrier_cyc | 接口列出的架构/类默认延迟，须看置信及来源，代码估计不升为硬件测量。 |
+本代的到达数和待完成事务字节必须同时归零，才会翻转 phase。要给等待计时，先确定终点是单次 arrive、读到 parity 已翻转，还是两方完成一轮握手。
 
-| 物理量或条件 | 值、单位与证据等级 |
+| 所见的量 | 可用于哪个窗口 |
 | --- | --- |
-| LATENCY CYC / mbarrier | cyc 无单标量，derived / 程序/模型引用，代码/跨架构表 |
-| mbarrier latency cyc | 56 cyc 实测，代码/跨架构表 |
+| `mbarrier_latency_cyc` / `mbarrier_cyc` = 56 | 旧构建兼容值；发布记录已弃用这一混合别名，arrive、test_wait、往返各有独立条件。通用名没有一条对应的实测指令延迟。 |
+| arrive→观察相位翻转，56 cyc | 另一项具名实验在 count=1 初始化后 arrive，再用 try_wait.parity 观察翻转。原登记也以这**同一次往返**代理 commit-and-observe 的耗时。不能单独分出 commit 或 TMA 的事务完成周期。 |
+| `mbarrier-pingpong`，约 487 cyc/stage | clock64 测得一轮纯握手往返。改变流水级数可隐藏部分等待，单轮握手仍按这个协议计。 |
+
+[逐操作的 arrive、test_wait 与 ping-pong 探针](E20036-mbarrier-arrival-transaction-and-parity.md#mbarrier-variants)
 
 | 模型内标识 | 组件的技术作用与取证边界 |
 | --- | --- |
@@ -46,8 +47,6 @@ mbarrier 的代翻转要求本代的到达数和待完成事务字节均归零�
 | --- | --- | --- |
 | SM / mbarrier hw / arrive count mode / available | true 实测 | — |
 | SM / mbarrier hw / arrive count mode / block barrier cycles by nthreads | n1024=299，n128=110，n256=136，n32=101，n512=187，n64=101 实测 | — |
-| SM / mbarrier hw / commit latency cycles | 56 实测 | — |
-| SM / mbarrier hw / mbar arrive wait roundtrip cycles | 56 实测 | — |
 | SM / mbarrier hw / mbar latency cycles | 26 实测 | — |
 | SM / mbarrier hw / modes | [arrive_count, transaction_count, phase_parity] 未确定 | — |
 | SM / mbarrier hw / tcgen05 fence latency cycles | 21 实测 | — |

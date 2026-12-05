@@ -142,6 +142,8 @@ op/cyc/SM、elem/cyc/SM 与每 warp 的 cyc/unit 分母各自独立。 循环回
 | MUFU.RCP | coexist_degradation、latency_cyc、pct_of_structural_limit 为 null | 15 |
 | MUFU.RCP | cyc_per_loop_instr、elem_per_cyc_sm、latency_cyc、pct_of_structural_limit、sass/confirmed 为 null | 7 |
 
+[半 warp MUFU.RCP 的计数与周期](E20007-fp32-alu-dependencies-and-issue-rate.md#predicated-lane-rate)
+
 ## 相关实验与规格
 
 [FP32 加、乘与 FFMA 发射](E20007-fp32-alu-dependencies-and-issue-rate.md) · [超越函数与激活序列](E20013-special-function-and-activation-throughput.md) · [依赖、发射、差分与负对照](../measurement/E20050-dependency-chain-and-independent-issue-windows.md) · [B300 的硬件规格与适用条件](../../../../hardware/nvidia/E10001-b300-hardware-specifications.md) · [FP64 算术与 DFMA 启动失败](E20008-fp64-alu-and-dfma-launch-limits.md#dfma)

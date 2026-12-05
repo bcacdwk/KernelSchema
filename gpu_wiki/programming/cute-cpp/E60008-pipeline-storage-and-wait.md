@@ -72,9 +72,22 @@ make_tiled_copy 或 make_tiled_mma 将原子动作嵌入 thread/value 布局。p
 
 <a id="stages"></a>
 
-## 同名 wait 由谁等待
+## SM103 例 89 的 AB、scale 流水各有几级
 
 warpgroup_wait、cp_async_wait、tma_store_wait 等待的队列不同。查实际发起和消费方、stage 号、phase 和 buffer 的复用时机；源码定义和实际硬件数据分别取证。
+
+CUTLASS `e8ecfad7`、SM103 例 89 的 1SM 和 2SM tile 分别为 128×256×768 与 256×256×768。两者的 kernel 固定开销为 188 B，扣除后 builder 的容量为 232,260 B，再扣 epilogue 的 32 B，留给这项推算 232,228 B。按本 CTA 分开算 A/B 与 SFA/SFB。一级 AB 存储分别为 16,384+32,768 B 与 16,384+16,384 B；两种配置每个 SF 级均用 1,536+3,072 B。一套单级 TMA 流水对象为 16 B。配对分配时 AB、SF 各需一套，单独追加 SF 只需一套。
+
+| 例 89 的模式 | 一对 AB+SF（B） | 先除所得 AB 级数及余量（B） | 单 SF 级（B） | 追加 SF 级数及余量（B） | 最终 AB / SF | AB / SF barrier 期望字节 |
+| --- | ---: | --- | ---: | --- | --- | --- |
+| 1SM | 53,792 | 4，余 17,060 | 4,624 | 3，余 3,188 | 4 / 7 | 49,152 / 4,608 |
+| 2SM | 37,408 | 6，余 7,780 | 4,624 | 1，余 3,156 | 6 / 7 | 65,536 / 9,216 |
+
+例如 2SM 有 `6×37408 + 1×4624 + 3156 = 232228`。tensor 存储均为 228,864 B，整组流水对象则为 176 / 208 B。2SM 的 barrier 字节按两个 CTA 的 atom 计，AB 为 2×32,768 B，SF 为 2×4,608 B。计算驻留存储时用每 CTA 的列。VS16 配 UE4M3 时，K768 分成八条 K96 MMA，每两条换一份 SF，故一整个 K tile 消费四份。换 VS32 schedule 与 UE8M0 后，相同 tile 的自动级数相同，每四条换一份 SF，消费两份。七级环是可轮换的槽数。[含逐项字节的两行表](E60008-sm103-stage-budgets.tsv) · [scale 的地址和两版 tile](E60001-blockscaled-scale-layout.md#example-89)
+
+以 CUDA 13.1.115、GCC 13、C++17、`sm_103a` 编译上述两种自动配置，宿主可从 `DispatchPolicy::Stages` 和 `LoadSFPipelineStageCount` 读出级数。保持例 89 的类型，单将 `StageCountAutoCarveout<sizeof(Epilogue::SharedStorage)>` 换为 `StageCount<4>`，同一 builder 在 `get<1>(PipelineStages)` 报 `Index out of range`。手工重载返回一个 int，自动重载返回一对级数。此错误发生在模板实例化时；驻留、启动和 GEMM 数值验证各需设备上的独立检查。
+
+[例 89 旧配置及 SM103 的运行门槛](../../microbench/nvidia/b300/measurement/E20044-sm103-compiler-target-and-runtime-compatibility.md#target-support)
 
 <a id="detail-14"></a>
 

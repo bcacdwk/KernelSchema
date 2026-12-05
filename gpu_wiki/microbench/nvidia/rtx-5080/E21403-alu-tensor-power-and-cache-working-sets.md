@@ -23,17 +23,35 @@ RTX 5080/GB203 的精度功耗实验中，五个输入格为 16.753、39.383、4
 | IV-C FP64 Execution Units | 仅执行两条相依 FP64 指令时，RTX 5080 的片段为 37.5 cycles，1024 条链另见表 III。 | RTX GeForce 5080 / H100 PCIe（逐卡见自述） · 37.5 cycles · 原文讨论/方法 |
 | VII-A Dense GEMM | GEMM 的 32 MB workspace 和每形状 100 次均值，功耗用 nvidia-smi。 | RTX GeForce 5080 / H100 PCIe（逐卡见自述） · 原文讨论/方法 |
 | FP64 dependent instructions ×2 | 37.5 cycles | RTX GeForce 5080 / GB203 · 两条相依指令，与 1024 条链分开 · 依赖/完成时延 |
-| MMA completion | 1.21094 cycles | RTX GeForce 5080 / GB203 · ILP=1，1 warp · 依赖/完成时延 |
+| MMA completion | 1.21094 cycles | RTX GeForce 5080 / GB203 · ILP=1，1 warp · 图 5，作者报告的 completion cycles/instruction |
+
+<a id="dense-fp8-gemm"></a>
+
+## cuBLASLt 的 FP8 Dense GEMM：图 11 时长与表 VII 吞吐
+
+8192³ 的 RTX 5080 耗时 **4.710 ms**，这个点只写在图 11 图注。按论文公式，`2 × 8192³ / (0.004710 s × 10¹²) = 233.44 TFLOP/s`。表 VII 却印 **0.233 TFLOP/s**，相差约 1000 倍。其他形状缺同样精度的图注时长，以下保留表 VII 原印数和单位。
+
+| M × N × K | H100 PCIe / GH100（原表 TFLOP/s） | RTX 5080 / GB203（原表 TFLOP/s） |
+| --- | ---: | ---: |
+| 8192 × 8192 × 8192 | 0.887 | 0.233 |
+| 2048 × 2048 × 2048 | 0.554 | 0.191 |
+| 2048 × 2048 × 4096 | 0.674 | 0.192 |
+| 2048 × 4096 × 8192 | 0.759 | 0.217 |
+| 1024 × 1024 × 1024 | 0.239 | 0.134 |
+
+这里 D-GEMM 表示 Dense GEMM。cuBLASLt 计算 D=AᵀB+C，A/B 为 FP8 E4M3，C 为 BF16，D 存 FP8，workspace 32 MB，各形状计 100 次均值。以上是整次矩阵运算；单 warp 的 MMA 完成周期有各自的操作数与窗口。[图 11、表 VII 与算式](https://arxiv.org/html/2507.10789v2#S7.SS1)
 
 <a id="mixed-alu-chains"></a>
 
-## mixed alu chains
+## 混合 INT32 mad 与 FP32 fma 的 true / completion 周期
+
+表 III 比较 INT32 `mad`、FP32 `fma` 以及混合两者的指令流，FP64 单列。每格依次为串行依赖链的 true latency、独立指令可重叠的 completion latency，单位均为 cycles/instruction。每种负载执行 1024 次取均值，GB203 的首轮偏高，作者将其排除。论文没有给出 Mixed 1/2 的精确顺序和比例。
 
 **Jarmusch 等的论文数据**
 
 | 版本与设备 | 字段与结果 | 原操作数及条件 |
 | --- | --- | --- |
-| 2507.10789v2 · RTX GeForce 5080 / GB203 | GPUs = GB203，Pure INT32 = 4/16.97 cycles，Pure FP32 = 4/7.97 cycles，Mixed 1 = 15.96/14 cycles，Mixed 2 = 26.28/18 cycles，Pure FP64 = 63.57/11 cycles | GPUs=GB203，原表用 true/completion 成对报告，图 1 和第 IV.A 节给出计时定义。GB203 名称见设备表 I。 |
+| 2507.10789v2 · RTX GeForce 5080 / GB203 | GPUs = GB203，Pure INT32 = 4/16.97 cycles，Pure FP32 = 4/7.97 cycles，Mixed 1 = 15.96/14 cycles，Mixed 2 = 26.28/18 cycles，Pure FP64 = 63.57/11 cycles | GPUs=GB203，原表用 true/completion 成对报告，第 IV 节开头给出两种定义，第 IV.A 节说明 clock64 开销。GB203 名称见设备表 I。 |
 
 <a id="low-precision-matrix-operands"></a>
 

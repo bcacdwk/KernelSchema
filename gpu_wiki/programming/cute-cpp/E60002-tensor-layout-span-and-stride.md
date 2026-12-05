@@ -205,6 +205,15 @@ make_shape 保存层级维数；make_stride 指定对应坐标前进一步的元
 
 同样的二维坐标 (r,c)，CUTLASS RowMajor 取 r·ld+c，ColumnMajor 取 c·ld+r。CuTe 的 GMMA 描述符另用零线程步长表示同一个描述符由 128 个线程共享。[矩阵主序与 GMMA 的布局定义](E60002-type-selections.tsv) 给出各自的地址单位、主体和公式。
 
+<a id="legacy-capacity-and-print"></a>
+
+## RowMajor 的尾部空槽与 dump 打印的索引
+
+
+CUTLASS `e8ecfad7` 例 03 的 legacy RowMajor 取地址 `row×ld+col`，容量按 `rows×ld`。以 2×3、ld=5 输入，实际偏移依次为 0、1、2 和 5、6、7。运行布局显示器，两个 5 槽显示行均有三坐标、两空格。六个元素的最后地址是 7，从起点覆盖这些地址最少用 8 项；此类 capacity 算作 10 项，包含末行尾部的两个槽。其 verify() 直接返回 true。空格表示未登记的地址，不能据此证明映射无重叠或每行满足宽访问对齐。
+
+例 02 的 `dump_fragment(f,1,16,8)` 每 CTA 选线性 tid=0，沿 `i<16` 步长 8，只显示 frag[0]、frag[8]。N 和 M 参数分别限定打印的线程数与元素索引上界，0 各自表示全部。shared 打印按 **128 B 显示行** 分组；64×32 项 FP16 共 4,096 B、32 行，每行 64 项，步长 8 每行取 8 项，共 256 项。格式 `%.0f` 会舍去小数。该 dump 内部有 CTA 同步，所有参与线程进入同一调用，由函数内部挑选打印线程。这里的布局显示经过宿主执行，fragment 与 shared 的输出量由设备函数循环界限推算。[线程片段映射](E60003-thread-partition-and-copy-atoms.md#contract)
+
 ## 相关条目
 
 [布局组合、乘积与逻辑除法](E60019-layout-composition-and-logical-division.md) · [A/B/C 的布局、主序和每线程访问宽度](E60020-mma-operand-layout-and-access-width.md)

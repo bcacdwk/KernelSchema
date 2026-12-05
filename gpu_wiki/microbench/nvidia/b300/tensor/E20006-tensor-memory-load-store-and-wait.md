@@ -4,6 +4,16 @@
 
 **何时将 x128 的 101 cyc 与 545.81 cyc 分列？**
 
+<a id="tmem-ilp-and-port"></a>
+
+## TMEM 的中性共跑、在途数与旧端口解释
+
+32x32b.x8 每条传 32×8×4=1024 B。四个读 warp 独占 SM、ILP4、每轮 wait::ld 的一次测量有 1134.8 B/cyc/SM。早期 MMA 共跑窗曾报 177.5 B/cyc/SM；将 1024/177.5≈5.77 cyc/x8 解释成共享物理读端口占用的模型，已被后来的中性共跑对照推翻。早期仅发 MMA 而不 commit 的模式还会停滞。
+
+让另一个 warp 只做寄存器 FFMA，不碰 TMEM、SMEM、全局内存或屏障。在 ILP4 下 TMEM 读/写为 112.7/112.2 B/cyc/SM，ILP8 为 209.7/209.8；同一比较让另一个 warp 发 MMA、周期性 commit 且不逐组等，读为 174.0（ILP4），高于中性 112.7。独占 SM 的数值同时改变了活跃 warp 的组合，不能隔离出 MMA 争端口的代价。
+
+四个读 warp 维持 ILP=4 时，在途量 4×4×1024=16384 B，中性读 16384/112.7≈145 cyc；原试验对 ILP 1/2/4/8 分别反解 123/123/145/156 cyc。这个估计是完成时延与在途独立工作的关系，随 xN、ILP 与共跑方式选择自己的时窗。附表仅为能直接配对的带宽填数；空格保留了对应工作条件未给出的测量。[能配对的中性读写、活跃 MMA 和推算延迟](E20006-tmem-ilp.tsv)
+
 <a id="load-wait"></a>
 
 ## 读回、wait 与寄存器足迹
@@ -26,7 +36,7 @@
 
 | 物理量或条件 | 值、单位与证据等级 |
 | --- | --- |
-| TMEM 访问模型 / little law / latency cyc | 145 cyc 实测 |
+| TMEM 访问模型 / little law / latency cyc | 约 145 cyc，ILP4 在途字节除以读带宽的推算 |
 | TMEM 访问模型 / read write symmetric | True 实测 |
 | TMEM 访问模型 / regime | latency_bound 实测 |
 
@@ -141,16 +151,16 @@ x8、1 warp、1024 B，一组格含 wait::st 得 15.72 cyc，burst 间隔 4.33 c
 
 | 曲线 | 返回下标 → 原值 | 单位、来源与测量轴 |
 | --- | --- | --- |
-| `tmem_bandwidth.read.pipe_occupancy_cyc_per_x8.variants` | 0→0.9，1→5.77 | 单位 cyc/x8 · 未确定 |
+| 由旧读带宽折算的 x8 间隔 | 独占约 0.90、旧共跑约 5.77 cyc/x8 | 物理端口占用解释已被[中性共跑对照](#tmem-ilp-and-port)推翻。 |
 | `tmem_bandwidth.read.warp_scaling.curve` | 0→283.7，1→562.6，2→1134.8 | 未注明单位，下标为返回顺序，物理轴未列 · 未确定 |
 
 条件与窗口：gpu=[cc10.3]，toolkit=[driver=580.105.08, nvcc=13.2.51]，workload=[ILP=4, NREP=3000]，probe=[tmem_bw_probe]，dimensions=[32x32, 1024 B]
 
 | 物理量或条件 | 值、单位与证据等级 |
 | --- | --- |
-| tmem bandwidth / read / coactive with mma | 177.5 B/cyc/SM 未确定 |
+| tmem bandwidth / read / coactive with mma | 早期特定共跑记录 177.5 B/cyc/SM；中性对照见上 |
 | tmem bandwidth / read / isolated Bpcyc per sm | 1134.8 B/cyc/SM 实测 |
-| tmem bandwidth / read / pipe occupancy cyc per x8 | 5.77 cyc 未确定 |
+| tmem bandwidth / read / pipe occupancy cyc per x8 | 旧折算 5.77 cyc/x8；物理端口占用解释已撤回 |
 | tmem bandwidth / write / Bpcyc per sm 4warp | 472.2 B/cyc/SM 实测 |
 | tmem bandwidth / write / read write ratio | 2.4 x 实测 |
 
@@ -247,7 +257,7 @@ x8、1 warp、1024 B，一组格含 wait::st 得 15.72 cyc，burst 间隔 4.33 c
 | 对已 dealloc 区域再发 ld 的测试超时。 | N5，方法类别见本行报告方法/试验名 |
 | 只有半个 warp 走到 .aligned 的 ld，测试挂起。 | N9，方法类别见本行报告方法/试验名 · [32 lanes] |
 | 另半 warp 已退出时该样本返回错误的列数据，未出现前一种挂起。 | N10, 3 runs，方法类别见本行报告方法/试验名 · dimensions=[32x32] |
-| M=64 的 layout F 结果，32x32b 读出前 16 个 lane 有效、后 16 个为零。 | F8- mma m-tag probe，方法类别见本行报告方法/试验名 · [M=64]，dimensions=[32x32] |
+| 本次 M=64 Layout F 的 D 用 32x32b 读回，前 16 个线程有效、后 16 个为零。规范允许 0/16 两种对齐，例 m=37 可落在物理 TMEM lane 69 或 85。[两种布局的地址演算](../../../../programming/ptx/E80007-tensor-memory-allocation-and-completion.md#layout-f)。 | M=64 MMA 行标记实验，用 .32x32b 读回 D（原方法标签 `F8- mma m-tag probe`；该行未给输入 dtype）。 |
 | ld 的 .cta_group::1 修饰在汇编时报错，只能直接读本 CTA 的 TMEM。 | O1 syntax + architectural，方法类别见本行报告方法/试验名 |
 | 每 SM 共 512 列 TMEM，同驻留 CTA 以各自的 alloc 分配。 | M2 architectural，方法类别见本行报告方法/试验名 · [SM: 512] |
 

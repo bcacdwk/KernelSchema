@@ -159,6 +159,49 @@ warp testbed 约束 MMA 的 lane 分片，threadblock testbed 还包含 copy、s
 
 按同一行读取 dtype、布局、CTA/warp/MMA tile、调度和实际测试调用。R/C 分别为 row-major/column-major，A、B、C 或 D 后逐项列出。
 
+<a id="grouped-inputs"></a>
+
+## SM103 grouped 单测的首个问题、三组形状与入口门禁
+
+
+CUTLASS `e8ecfad7` 的 1SM VS32 grouped 用例名含 `512x384x768_4x2x1`。实际代码选择 CTA 128×192×768、cluster 4×2×1、A/B 为 E2M1 配 UE8M0、C 为 void、D 和累加均为 FP32。VS16 的同文件用例也显式给 UE8M0，schedule 改为 VS16。单测驱动按固定 16 构造 0.5 和 2.5 波，共 8 / 40 个基准 tile，对应 4×2 / 4×10 的构造网格。运行准入另读当前设备。
+
+VS32 这组类型的 `IsF8F6F4=false`，A/B 的 128 bit 对齐除以 4 bit 得 32 元素。设 `m=4×128−32=480`，`n=grid_n×192+32`，基准 K 依次取 `256−32=224`、`512+32=544`。第 i 组的放大倍数为 `(1+i%2,1+i%3,1+i%2)`。两种 K 都要跑三组。
+
+| 构造波数 | 基准 K | 组 0 的 M,N,K | 组 1 的 M,N,K | 组 2 的 M,N,K |
+| --- | ---: | --- | --- | --- |
+| 0.5 | 224 | 480,416,224 | 960,832,448 | 480,1248,224 |
+| 0.5 | 544 | 480,416,544 | 960,832,1088 | 480,1248,544 |
+| 2.5 | 224 | 480,1952,224 | 960,3904,448 | 480,5856,224 |
+| 2.5 | 544 | 480,1952,544 | 960,3904,1088 | 480,5856,544 |
+
+grouped 分支将三个不同的 MNK 同时放在 host 与 device，参数为 `{3,device_shapes,host_shapes}`。ptr-array 分支传一个含 batch 的 MNKL。SM103 的 kernel 分别要求 `kGrouped` 配 rank 3、`kArray` 配 rank 4。该单测的 opt-in shared 上限小于 `GemmKernel::SharedStorageSize` 或 `can_implement` 失败均返回 false，随后还要检查执行、同步与逐组参考。[测试名、驱动与资源检查](E60012-collective-mainloop-selection.md#test-name)
+
+例 90 的 1SM / 2SM 入口实际均传 `{groups,device_shapes,nullptr}`。host 仍可在调用者手中保存形状，但 mainloop 只有看到非空的 host 参数才检查每组 A/B 的形状对齐。若首组 K=224、次组 K 从 448 改为 449，有 host 列表可检出第二组；置空就跳过这项扫描。其 `GroupProblemShape::get_host_problem_shape(0)` 在 host 指针为空时返回默认构造的底层 shape。分组 TMA 描述符先以 tile 形状占位，设备首次访问前才按组替换指针和形状。
+
+对于 A/B 均为 runtime 数据类型且走 MXF4/NVF4 的特化，类型检查独立于有无 host shapes：VS32 要求 SF=UE8M0 且 A/B 两个运行时格式均为 E2M1。这是该 `can_implement` 的分支条件，还要先过 atom 的编译期门禁。把上述 VS32 单测的 A/B 一起换为 `type_erased_dynamic_float4_t`，同一 CUDA 13.1.115 的 1SM atom 在模板实例化就拒绝，未进入枚举检查。VS16 在这一条兼容性表达式直接通过；将两侧都改为 type-erased FP4 并用 VS16 后，宿主实调：在 host_shapes 为空时，即使 B 的枚举为 0 此函数也返回 true。硬件执行与实际编码仍待另验。静态 E2M1 模板在宿主上单独实调主循环的 `can_implement`，两组正常、第二组 K=449、坏形状对 host 隐藏三个结果依次为 true、false、true。该布尔值只覆盖主循环。例 90 的 alpha、beta 各自用 `FLT_MAX` 选择按组的 device 指针数组，其他值为整批共用的标量。
+
+例 90 先查 current device，继而用 device 0 覆写 props 且未检查第二次查询的返回值，hw_info 也取 0。若当前卡支持 CC 10.3 而 0 号卡为 CC 9.0，第二次查询成功会提前退出；反向配置会通过这道版本检查。例 89 则只查当前卡。2SM 的 preferred 或 fallback cluster X<2 在例 90 的组参函数只打印消息，真正的准入还要过 kernel 的 `can_implement`。这两例均须看实际运行与参考核对的结果。[例 89 的配置](E60001-blockscaled-scale-layout.md#example-89) · [另一套 grouped 预计算的临时表](../cuda-cpp/E50006-grouped-gemm-tiles-and-mask.md#grouped-workspace)
+
+例 90 明确给 CLI 的正 M/N/K 会原样加入列表，未给的轴才以 32 的倍数随机生成。benchmark 文本则把每个轴向上对齐到 32。例如 CLI 显式给 (33,64,225) 保持原值，benchmark 记录 `0 33x64x225` 读成 (64,64,256)。把同一未对齐反例换一个入口会改变实参。
+
+<a id="grouped-void-c"></a>
+
+## 2SM grouped 的 tile 与无 C 的 beta 门禁
+
+CUTLASS `e8ecfad7` 的 2SM FP4 VS32 grouped 实例选 MMA tile 256×192×768、cluster 4×2×1。A/B 为 E2M1、scale 为 UE8M0，C 为 void、D 为行主序 FP32。两 CTA 分 M 后，每 CTA 的 `CtaShape_MNK` 为 **128×192×768**。同组的线性融合还会单独检查能否读 C。以下均为 CUDA 13.1.115、sm_103a 模板实例化后在宿主调用实际 collective 所得。
+
+| 送入的参数 | 主循环或 epilogue 的返回 |
+| --- | --- |
+| host 可见两组 (480,416,224)、(960,832,448) | 主循环 true |
+| 只把第二组 K 改为 449 | 主循环 false |
+| 恢复 K=448，beta=0，两个 beta 指针均为空 | epilogue true |
+| beta=1，指针仍为空 | epilogue false |
+| beta=0，beta_ptr 指向数值为 0 的 float | epilogue false |
+| beta=0，beta_ptr 为空，beta_ptr_array 指向两个空指针 | epilogue false |
+
+后两行查的是指针本身。对于存在相应成员的融合参数，C 为 void 或 `ptr_C` 为空时，标量需等于零，beta_ptr 和 beta_ptr_array 均需为空。这项检查在逐组 host 形状扫描之后，独立于主循环。测试只执行宿主准入，没有据此算设备结果。
+
 ## 相关条目
 
 [隐式 GEMM 卷积的迭代器与验证](E60015-convolution-iterator-contracts.md) · [比较器、原位输出和浮点容差](../cuda-cpp/E50022-numeric-oracles-and-observable-outputs.md)

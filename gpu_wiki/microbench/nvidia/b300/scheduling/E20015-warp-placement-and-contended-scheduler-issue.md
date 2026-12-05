@@ -1,8 +1,55 @@
 # E20015 调度器放置与混合负载
 
-固定被测 warp 的操作、累加器与掩码，按另一组 warp 是否落在同一 SMSP 比较。solo 和共跑各记每条 victim 指令的周期，再按重叠区间和中性负载校正退化倍率。
+固定被测 warp 的操作、累加器与掩码，按另一组 warp 是否落在同一 SMSP 比较。solo 和共跑各记每条 victim 指令的周期，再将共跑/单跑的倍率除以中性对照倍率，同时报告两个窗口的重叠分数。
 
 **同一 SMSP 与分离 SMSP 的施压者如何改变 victim 的发射？**
+
+<a id="accumulator-targets"></a>
+
+## 同一 issuer 写一个或四个累加器目标
+
+B300，M128N128K32、f8f6f4、fresh-write（丢弃旧 D），固定单 issuer 连发 R=8。计时排除 commit 和 wait。八条发起的整窗同一目标为 732.9 cyc，轮换四目标为 738.7 cyc。独立目标需要更多 TMEM 列，这一窗没有加速。拆分 issuer 的其他对照涉及独立的发起资源；改变目标地址与增加发起者是两个试验变量。读旧 D 的累加链需要自己的对照。
+
+<a id="neighbor-warps"></a>
+
+## 连续邻 warp 的数目与固定 warp 的发射密度
+
+8 月 9 日的 B300 样本将 MMA issuer 放在调度器 0，连续从 warp1 起放 1/2/3/4/5 个 FP32 worker。相对 issuer 单跑的减速倍数依次为 **1.02/1.02/1.02/6.06/1.81**。第 4 个 worker（warp4）映回调度器 0，第 5 个映到 1。增加总数同时改变了调度器分布，不能据此给每个 warp 指定一个固定惩罚。
+
+8 月 11 日另固定 issuer0 和 warp4，改 worker 的发射密度。FFMA ILP32（1.13 cyc/instr）使 MMA 慢 6.79×，ld.shared.v4（1.99）为 1.03×，IMAD ILP32（2.10）为 1.01×；FFMA ILP1（4.09）及 MUFU 链（42.15）都为 1.00×。1.13 与 1.99 来自两条不同的 worker 指令。对同一 FFMA，已给点是 ILP32 的 1.13 与 ILP1 的 4.09；在两者之间的转折位置仍需其它固定放置的测点。连续邻居那五点的固定 worker 集合、等发射密度因果对照仍缺。三同槽样本中 7980.22 cyc/MMA 的计时段没有包住全部工作，124.29× 只给下界。
+
+<a id="placed-warp-observations"></a>
+
+## 固定指令主体，warp 集中到一个 SMSP 时能看到什么？
+
+CycleScope 的 `sched_basic` 在每 CTA 32 warp、64 轮的同一 stall-4 NOP 循环中改变活跃 warp 掩码。在按 warp 编号模 4 放置的假设下，`0x11111111` 选中的 8 个 warp 都落到一个 SMSP。作者在 B300 上给出循环计数指令 VIADD **后一个 PC** 的 `not_selected` 为 **128.0**。该值是每次执行这个 PC 的归一化采样，度量 warp 已可发射而未被选中；不能读作 VIADD 依赖延迟。相同协议还检查了只在循环计数处、只在第 15 个填充 NOP 处、两处或每条填充 NOP 带 yield 提示的变体。其余掩码的主要读数来自 H100，未给这些格子的 B300 逐 PC 原表。[CycleScope 的 MIT 掩码与提示实验](https://github.com/CycleScope-project/CycleScope/blob/8cc965b1593e5e050b178bb62fbbdc9be0d184e8/tools/microbench/sched_basic/protocol.json)
+
+在独立的 `warp_issue` 组，H100 与 B300 各采两遍。作者明确标为两卡相同的单 warp 码热窗（launch 2）如下，分母是执行的目标指令数。
+
+| 直线段 | cyc/指令 |
+| --- | ---: |
+| 64 条 VIADD | 2.02 |
+| 64 条 LOP3 | 2.03 |
+| 32 对 VIADD、LOP3 交替 | 1.05 |
+| 32 对 VIADD、IMAD 交替 | 2.02 |
+
+同一 SMSP 两个 warp 执行 2-cycle 类指令时，作者还见到顺次 **130 + 130 cyc**，或先持有者 **129 cyc**、等待者 **255 cyc** 的逐 warp 窗。用掩码和相同代码可检验放置效应。要在原 MMA issuer 0、worker 4 的相同 FFMA 主体上确定发射密度转折，仍需要在所知 ILP32、ILP1 之间逐档改变依赖/独立链数，同次记录 MMA、worker 工作量和重叠；本组的整数直线段没有这个 issuer。以上为作者公布的硬件观察，逐 warp 底表未随协议发布。[CycleScope 的 MIT 单/双 warp 测窗](https://github.com/CycleScope-project/CycleScope/blob/8cc965b1593e5e050b178bb62fbbdc9be0d184e8/tools/microbench/warp_issue/protocol-v3.json) · [原 issuer 0、worker 4 的两个 FFMA 点](#neighbor-warps)
+
+<a id="mixed-operation-controls"></a>
+
+## 改变 LOP3 的 warp 放置后，FFMA 的原始倍率和中性对照各是多少？
+
+B300 GPU1，两个操作每 warp 各用 8 路独立累加、各 32 个活动 lane。掩码按 CTA 中的 **warp** 编号。下表列 A 单跑/共跑的周期每目标 warp 指令、A 自己的原始倍率、中性共跑倍率和两者的商。重叠分数另列，两个操作各自结束计时。
+
+| A / B | threads；A / B warp mask | A 的 solo / 共跑周期 | 原始倍率 / 中性倍率 / 商 | 窗口重叠 |
+| --- | --- | --- | --- | --- |
+| FFMA / LOP3 | 128；0x1 / 0xe | 2.8755 / 2.8755 | 1.000 / 1.000 / 1.000 | 1.000 |
+| FFMA / LOP3 | 512；0x1 / 0x1110 | 2.8761 / 3.3757 | 1.174 / 1.135 / 1.034 | 0.903 |
+| FFMA / LOP3 | 256；0xf / 0xf0 | 2.8757 / 3.3180 | 1.154 / 1.049 / 1.100 | 0.900 |
+| IMAD / LOP3 | 256；0xf / 0xf0 | 3.2508 / 3.7506 | 1.154 / 1.006 / 1.147 | 1.000 |
+| FFMA / HFMA2 | 256；0xf / 0xf0 | 2.8757 / 3.0005 | 1.043 / 1.049 / 0.995 | 0.787 |
+
+第一行的三个 LOP3 warp 放在其他三个调度器。第二行改放 warp 4、8、12，与 warp 0 同调度器。两行 FFMA 都完成 98304 条目标指令，用时 282672 和 331843 cyc。第二行 LOP3 的自己计时为 367658 cyc；A 的窗口不等于 B 的整窗。末三行 A 与 B 各用四个 warp，每个调度器有一对，均按对应操作的单跑基准归一。
 
 <a id="predication-and-divergence"></a>
 
@@ -87,7 +134,7 @@
 
 | 曲线 | 返回下标 → 原值 | 单位、来源与测量轴 |
 | --- | --- | --- |
-| `coexistence.victim_slows_mma.root_cause_is_scheduler_sharing.curve` | 0→1.02，1→1.02，2→1.02，3→6.06，4→1.81 | 未注明单位，下标为返回顺序，物理轴未列 · 未确定 |
+| 连续邻 warp 数（从 warp1 起） | 1→1.02、2→1.02、3→1.02、4→6.06、5→1.81 | 相对单跑的 MMA 减速倍数，见[两次不同的放置试验](#neighbor-warps)。 |
 
 <a id="coexistence-rates"></a>
 
@@ -218,7 +265,7 @@
 | 发起开销 / tmem ld / 默认条件 / 完成时延（cyc） | 2 cyc 实测 / 异步完成或其比值/代理，须看字段与单位 | 从已命名的操作/探针表汇总。 完成、发射、启动者范围与占用各按字段解释。 |
 | 发起开销 / tmem ld / 默认条件 / 发起占用（cyc） | 1.0 cyc 实测 / 发起者占用周期 | 32x32b.xW，计时不含 wait::ld，按斜率收敛段取发射率，NREP2000/3000 对照。 |
 | 发起开销 / tmem ld / 默认条件 / measures issue only | true 实测 / measures_issue_only | 32x32b.xW，计时不含 wait::ld，按斜率收敛段取发射率，NREP2000/3000 对照。 |
-| 发起开销 / tmem ld / 默认条件 / pipe occupancy cyc | 5.77 cyc 未确定 / 执行管线占用或带宽折算 | 按每指令字节数与每周期带宽折算管线占用，检查单项证据等级与是否另有直接观测。 |
+| 发起开销 / tmem ld / 默认条件 / pipe occupancy cyc | 旧估算 5.77 cyc/x8 | 物理端口占用的解释已被[中性共跑的 TMEM 对照](../tensor/E20006-tensor-memory-load-store-and-wait.md#tmem-ilp-and-port)推翻。 |
 | 发起开销 / tmem ld / 默认条件 / resource occupancy cyc | 0.0 cyc/instr 实测 / 所列资源占用周期 | 两 warp 错开发起，取转折点对指令数的边际斜率，GPU2 独占，4000 次重复并有中性对照与 SASS 审核。 |
 | 发起开销 / tmem ld / 默认条件 / width independent | true 实测 / width_independent | 32x32b.xW，计时不含 wait::ld，按斜率收敛段取发射率，NREP2000/3000 对照。 |
 | 发起开销 / tmem ld / issuer scope | "per_warp" 实测 / 发起线程/warp 的语义范围 | 32x32b.xW，计时不含 wait::ld，按斜率收敛段取发射率，NREP2000/3000 对照。 |
@@ -336,6 +383,8 @@
 | 操作 | 未单列的物理量 | 对应工况数 |
 | --- | --- | --- |
 | none(baseline) | victim_cyc_per_instr、window_containment 为 null | 1 |
+
+[按组宽与屏障深度区分提交与等待](../tensor/E20030-tensor-core-commit-wait-and-fence.md#depth-and-group-width)
 
 ## 相关实验与规格
 

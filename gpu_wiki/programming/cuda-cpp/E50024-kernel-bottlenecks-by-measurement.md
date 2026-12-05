@@ -521,6 +521,19 @@ Little 定律给 bytes_in_flight≈带宽(B/s)×该路径平均延迟(s)，芯�
 
 需要无依赖且有可用 threads、寄存器、shared、barrier 及匹配的 cluster 空间，发起并不保证并行。调度策略的“largest space”是作者条件性描述；并发 kernel 的尾部、资源碎片与任务大小都影响实际重叠。缩短启动开销可选 batching、CUDA graph 或融合；各自要复核正确性与独立调度边界。用同一时间轴核主机 API、GPU 开始/结束和独占/并发的设备时长。
 
+<a id="raster-l2-bytes"></a>
+
+## 换 tile 遍历顺序时，理论上要读几份 A、B？
+
+用 FP16 GEMM、M=N=8192、输出 tile 128×128 作模型。输出有 64×64=4096 个 tile；一个 tile 需要 A 的 128 行穿过 K，和 B 的 128 列穿过 K。下表只计输入 A、B，未计 C、写回、尾部、关联度和系统流量。每个 MiB 为 2²⁰ B。
+
+| K | 每 tile 两条带大小之和 | 完全不复用，4096 个 tile | A、B 均仅取一次 |
+| ---: | ---: | ---: | ---: |
+| 8192 | 4 MiB | 16 GiB | 256 MiB |
+| 4096 | 2 MiB | 8 GiB | 128 MiB |
+
+分组 8 行时的 4160→576 MiB 取决于行内与跨行的缓存复用。[K=4096 的两种重用假设及原始形状比较](E50006-grouped-gemm-tiles-and-mask.md#detail-27)
+
 ## 相关条目
 
 [占用预算、周期和计数归一化](../../profile/nsight-compute/nvidia-sm103/2025.4.0.0/E40006-occupancy-and-counter-rollups.md) · [启动几何、共享内存与可驻留块数](E50012-occupancy-and-launch-geometry.md) · [按 CTA group 与 SS/TS 选峰值 · execution-precision](../../microbench/nvidia/b300/tensor/E20049-tensor-peak-by-cta-group-and-operand-source.md#execution-precision)

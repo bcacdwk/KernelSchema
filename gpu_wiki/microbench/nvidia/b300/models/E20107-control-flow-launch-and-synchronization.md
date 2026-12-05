@@ -6,7 +6,9 @@
 
 <a id="control-branch"></a>
 
-## control.branch
+## BSYNC 分支重汇合与控制流
+
+谓词开启时，BSYNC 的 taken=0/1 在发布模型中分别选 13/16 的 control_envelope，fallthrough_resolve 为 8/6 cycles，resolve 为 0/3 cycles。若日志实际是 CTA 的 `BAR.SYNC.DEFER_BLOCKING`，按[warp 到达与释放](#synchronization-cta-release)取值。
 
 **发布模型的守卫、字段与适用范围**
 
@@ -125,9 +127,15 @@
 
 <a id="synchronization-cta-release"></a>
 
-## synchronization cta release
+## BAR.SYNC.DEFER_BLOCKING 的 CTA 到达与释放
 
-守卫和坐标：cta。
+CycleScope 的 B300 校准按每 CTA 排队受理 warp 到达，服务起点之间隔 2 cycles，模型从服务起点按 `ceil(start + 14)` 放行。14 是模型基准，旧版本取 16。DEFER_BLOCKING 的 5 cycles 是停顿归属的位置阈值。放置实验在距离 d=4 时，S2R 上的 barrier 占比为 30%/29%，d=5 时为 100%。
+
+| 同时到达的 W（warp/CTA） | 1 | 4 | 8 | 16 | 32 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 同时到达实验直接窗口中位数（cycles） | 53.20 | 59.19 | 67.18 | 84.19 | 118.25 |
+
+这五个数是作者报告的直接计时窗。W=1 的停顿归因另给 wait 3.99、barrier 8.99、selected 1.00，合计 13.98 cycles。4 个 warp 中仅 1 个晚到时测得 6.81 barrier cycles；16 个 warp 中 8 个晚到时为 16.31 barrier 加 3.02 not_selected cycles。16 个 warp 只让 4 个参加的子集窗为 13.06，作者归到 W=4 组。参与数、到达顺序、计时窗与停顿分类各影响可比较的量。具名 barrier 如同时需要谓词计数，应查[BAR.RED.POPC.DEFER_BLOCKING 与 B2R.RESULT](../scheduling/E20034-named-barriers-warp-and-cta-participants.md#named-barrier-assembly-targets)。
 
 **发布模型的守卫、字段与适用范围**
 

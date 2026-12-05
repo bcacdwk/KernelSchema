@@ -19,7 +19,7 @@ L20D 历史案的 build_target 为 10.3a，设备 CC 为 10.3。 原元数据载
 | 表列 compute_100f 覆盖 CC 10.0 和 10.3，compute_103f 仅列 10.3。 a 类代码要求精确 CC。  | compute_100f / compute_103f / architecture-specific |
 | 8.8 新增 103/103a 和 family f targets，用于 tcgen05 新增 .block16/.block32 和 K=96，K=96 的专用目标是 sm_103a。  | sm_103 / sm_103a / sm_103f |
 | 2025-09-18 发布的 CUTLASS v4.2.0 宣布 B300 SM103 kernels，列 example 89/90 与 sm103 单测。 cpp:503–520 将示例运行条件写为 CUDA≥12.9、实机 CC exactly 10.3，另受 CUTLASS_ARCH_MMA_SM103_SUPPORTED 编译门控。  | CUTLASS C++ / Blackwell SM103 / B300 GPUs |
-| 默认 A/B E2M1 配 UE4M3 scale、VS16，A row-major/B column-major 且连续 32 元素，C/D BF16，累加 float，tile 128×128×768、cluster 2×4×1。 向 mainloop 分别给 A/B stride 和 SFA/SFB layout，can_implement、run、host blockscaled ref 是独立步骤。  | example 89 / Sm103 / KernelTmaWarpSpecialized1SmBlockScaledMxNvf4UltraVs16Sm103 |
+| CUTLASS 59b61c60 的默认 A/B E2M1 配 UE4M3 scale、VS16，A row-major/B column-major 且连续 32 元素，C/D BF16，累加 float，tile 128×128×768、cluster 2×4×1。 向 mainloop 分别给 A/B stride 和 SFA/SFB layout，can_implement、run、host blockscaled ref 是独立步骤。  | example 89 / Sm103 / KernelTmaWarpSpecialized1SmBlockScaledMxNvf4UltraVs16Sm103 |
 | 2026-02-26 的公告称 CuTe DSL 以 CTK 13.1 支持 GB300，同节链接 SM103 batched 3xFP4 blockscaled GEMM。 源码自身写 Blackwell SM103 并有 MXF4 格式/参考路径。  | CuTe DSL / GB300 / CTK 13.1，SM103 dense blockscaled GEMM |
 | MXF4 使用 E2M1、E8M0、scale vector 32，A[M,K,L] 与 B[N,K,L] 的 K 连续。 tile M/N 各 128 或 256，M=256 的 cluster M 为偶数，M/N 为 2 的幂且各≤4、乘积≤16。 实装 A/B 连续维 16 B、C 32 B。 可执行参考以每侧数据乘 scale 后 einsum，有 --skip_ref_check 跳过开关。  | Sm103BlockScaledPersistentDenseGemmKernel |
 | 该例以每次乘加 2 FLOP，用 2×M×N×K/1e9 除以秒（batch 固定 1），未额外计 scale、访存或 epilogue。 老 Toolkit、错误 CC、缺编译宏时存在 0 退出而未执行 kernel 的路径。  | CUTLASS example 89 GFLOP/s，CUDA C++ 验证入口 |
@@ -72,13 +72,15 @@ L20D 历史案的 build_target 为 10.3a，设备 CC 为 10.3。 原元数据载
 | K=96，block32 的 scale_A 为 M×3、scale_B 为 3×N，mxf4nvf4 block16 对应 M×6、6×N。 SMEM descriptor 的 leading dimension stride 使用 byte-address mode 的 Target ISA Note 明列 sm_103a。 | 这是单次 MMA 的布局，不等同于批量输入的 host scale tensor 或 CUTLASS mainloop tile 布局。 |
 | 2025-09-18 发布的 CUTLASS v4.2.0 宣布 B300 SM103 kernels，列 example 89/90 与 sm103 单测。 cpp:503–520 将示例运行条件写为 CUDA≥12.9、实机 CC exactly 10.3，另受 CUTLASS_ARCH_MMA_SM103_SUPPORTED 编译门控。 | 目标支持证明与实际 首个输入 正确性证书各自独立。 此 release 不证明跑过该 case。 |
 | 2026-02-26 的公告称 CuTe DSL 以 CTK 13.1 支持 GB300，同节链接 SM103 batched 3xFP4 blockscaled GEMM。 源码自身写 Blackwell SM103 并有 MXF4 格式/参考路径。 | 保留发布项原产品名，B300 与 GB300 共享 CC 10.3，不能把发布说明当 B300 首个输入 实验机结果。 |
-| 默认 A/B E2M1 配 UE4M3 scale、VS16，A row-major/B column-major 且连续 32 元素，C/D BF16，累加 float，tile 128×128×768、cluster 2×4×1。 向 mainloop 分别给 A/B stride 和 SFA/SFB layout，can_implement、run、host blockscaled ref 是独立步骤。 | 默认配置是 NVF4 型 scale，不能把 example 89 名称直接当 MXFP4 VS32。 的 VS32 工况按其本身 commit 单列。 |
+| CUTLASS 59b61c60 的默认 A/B E2M1 配 UE4M3 scale、VS16，A row-major/B column-major 且连续 32 元素，C/D BF16，累加 float，tile 128×128×768、cluster 2×4×1。 向 mainloop 分别给 A/B stride 和 SFA/SFB layout，can_implement、run、host blockscaled ref 是独立步骤。 | 默认配置是 NVF4 型 scale，不能把 example 89 名称直接当 MXFP4 VS32。 VS32 工况需按所用版本和 scale 类型另列。 |
 | 该例以每次乘加 2 FLOP，用 2×M×N×K/1e9 除以秒（batch 固定 1），未额外计 scale、访存或 epilogue。 老 Toolkit、错误 CC、缺编译宏时存在 0 退出而未执行 kernel 的路径。 | 这给出算子算术强度分子的约定。 B300 数据表单行未给其标定 kernel、operand form、FMA 计法或时钟，验证还应看实际 launch 和 reference。 |
 | MXF4 使用 E2M1、E8M0、scale vector 32，A[M,K,L] 与 B[N,K,L] 的 K 连续。 tile M/N 各 128 或 256，M=256 的 cluster M 为偶数，M/N 为 2 的幂且各≤4、乘积≤16。 实装 A/B 连续维 16 B、C 32 B。 可执行参考以每侧数据乘 scale 后 einsum，有 --skip_ref_check 跳过开关。 | 此处未构建或运行，公开源不证明任意尾 tile 或所有输入。 在所用修订逐个核 can_implement、控制台参数、reference 及 scale layout。 |
 | 9.3 仍把 group2 的 alloc、dealloc、relinquish 列为两个 peer CTA 各一 warp 的集体操作，.kind::i8 专用清单继续没有 103，base .ashift 的 M 与 A collector 限制仍在。 | 用 9.2 解释原报告的目标时代，9.3 的复对提供版本参照，同一厂商的手册不计作独立实验机复现。 |
 | 12.9, V12.9.41 Build cuda_12.9.r12.9/compiler.35813241_0，--help 的 gpu-name 枚举含 sm_103、sm_103a、sm_103f。 | 这里只执行版本和选项查询。 没有生成 cubin、使用 GPU 或证明 独立微测 现场正好使用该发行件。 |
 | 12.9, V12.9.86 Build cuda_12.9.r12.9/compiler.36037853_0，--help 的 gpu-name 枚举含 sm_103、sm_103a、sm_103f。 | 这里只执行版本和选项查询。 没有生成 cubin、使用 GPU 或证明 独立微测 现场正好使用该发行件。 |
 | 13.2, V13.2.51 Build cuda_13.2.r13.2/compiler.37434383_0，--help 的 gpu-name 枚举含 sm_103、sm_103a、sm_103f。 | 这里只执行版本和选项查询。 没有生成 cubin、使用 GPU 或证明 独立微测 现场正好使用该发行件。 |
+
+CUTLASS e8ecfad7 的同名例改用 1SM / 2SM 两个 tile 与运行时 preferred、fallback cluster，其默认值均为 2×1×1。[两版默认值](../../../../programming/cute-cpp/E60001-blockscaled-scale-layout.md#example-89) · [新配置的 AB / SF 流水容量与手工级数反例](../../../../programming/cute-cpp/E60008-pipeline-storage-and-wait.md#stages)
 
 ## 相关实验与规格
 

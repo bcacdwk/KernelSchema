@@ -10,6 +10,8 @@ local_tile 用 CTA 坐标切子张量；TiledCopy 再把 tile 的源/目的按 t
 
 把每个源元素填成其逻辑坐标，沿一个 warp 的 thread_id 列出源与目的的全部物理偏移。两个分片即使 size 相等也可能错置行列；以独一无二的坐标值检查经过 copy 后的目的，能比全常数更早发现问题。
 
+查看打印时可从线性 tid、片内元素数和显示行宽还原采样点。[片内索引 0、8 与 128 B 显示行](E60002-tensor-layout-span-and-stride.md#legacy-capacity-and-print)
+
 <a id="cpp-mma-fragment"></a>
 
 ## 创建 fragment 和建立现有数据的视图有何区别

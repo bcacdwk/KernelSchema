@@ -189,6 +189,8 @@ Moral 的单播 TMA 固定 4 stages、每 SM 在途 65,536 B。每批 30 个整�
 | 来源以每线程寄存器乘线程数判为启动受限，故无有效性能测量，[928 threads]，负对照 |
 | 来源以每线程寄存器乘线程数判为启动受限，故无有效性能测量，[512 threads]，负对照 |
 
+[同一目标 warp 单位的有效 lane 计量](../arithmetic/E20007-fp32-alu-dependencies-and-issue-rate.md#predicated-lane-rate)
+
 ## 相关实验与规格
 
 [warp 归约、shuffle 与投票](../arithmetic/E20001-warp-reduction-latency-and-throughput.md) · [TCGEN05 MMA 的发射、完成和供数](../tensor/E20003-tcgen05-mma-issue-and-completion.md) · [LDGSTS 与 TMA 流水的有效带宽](../memory/E20004-ldgsts-and-tma-pipeline-bandwidth.md) · [mbarrier 到达、事务与 parity](../scheduling/E20036-mbarrier-arrival-transaction-and-parity.md) · [B300 的硬件规格与适用条件](../../../../hardware/nvidia/E10001-b300-hardware-specifications.md) · [内存栅栏、作用域与代理可见性](../scheduling/E20035-memory-fence-scope-and-proxy-visibility.md#fence-variants) · [指针链与工作集延迟](../memory/E20002-pointer-chase-latency-by-working-set.md#pointer-chase) · [例 89 的 SFA、SFB 地址与容量](../../../../programming/cute-cpp/E60001-blockscaled-scale-layout.md#scale-layout)

@@ -4,6 +4,14 @@
 
 **同一网格中屏障的中位、最慢 CTA 和失败窗口怎样读？**
 
+<a id="grid-barrier-crossing"></a>
+
+## 手写全网格屏障与 cooperative grid.sync 的交叉
+
+B300 GPU5 独占，相同 harness 与 grid 下，软件屏障用单调的 64 位计数。第 b 代各 CTA 到达后，等待计数达到 nCTA×(b+1)，避免跨代重置。比较以参与 CTA 可驻留、实际到齐为前提，时间单位均为每次屏障的周期。
+
+296 CTA 时手写/合作为 2096.3/2428.9 = 0.863；592 CTA 时为 4003.9/3237.5 = 1.237。反转落在这两个**已测点之间**。1184 CTA 的本次 cooperative 为 4975.9 cyc/barrier，与本页另一 200 次差分实验的 4972.55 分开。另一次 148 CTA、1 CTA/SM、零内部负载、朴素原子换代自旋的手写屏障均值 3309 cyc（200 次），协议与下面 13 点不同。[13 个 grid 的两种周期与比值](E20054-barrier-windows.tsv)
+
 <a id="grid-sched-raw-conditions"></a>
 
 ## grid sched raw · 测量与输入条件

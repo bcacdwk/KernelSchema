@@ -100,6 +100,10 @@ Moral 的 00_ldgsts_s2_bif16 报告，NCU 2025.4.0.0。 34/34 份报告来自同
 | GPU0–3 一侧对应 CPU0，GPU4–7 对应 CPU1，图示每卡关联一个 ConnectX-8，八 GPU 各连接两颗 NVSwitch。 | 仅 DGX 标准配置。 实验机 GPU 编号、NUMA、PCIe 链路协商与 peer 路由由该机运行时确定。 |
 | P2P status OK/OK status | GPU0→GPU1 和回程 OK, topo -m exit 255，2×18 link status entries, 53.125 GB/s/link，状态不是复制实验的实传速率 / 完整主机拓扑未知，本部署方向由矩阵给出 |
 
+<a id="peer-direction-matrix"></a>
+
+## CE/SM 逐方向矩阵与独立测格的 sum
+
 gpu004 的 nvbandwidth v0.10.0 在两张 B300 SXM6 AC 上逐格测试。双 GPU 矩阵 `[row][col]` 中行是发起 GPU、列是 peer。read 的载荷从列流向行，write 从行流向列。原输出中 8 个有效 P2P memcpy 格的文字箭头与代码实际载荷方向相反，以下按发起方和实际载荷解释。例如 read CE 的 `[0][1]` 是 GPU0 读 GPU1，GPU1→GPU0 得 **764.161 GB/s**。反方向 `[1][0]` 为 764.025 GB/s。
 
 | 双 GPU 测试 | `[0][0]` | `[0][1]` GPU0 发起 | `[1][0]` GPU1 发起 | `[1][1]` | 单位 |
@@ -170,9 +174,11 @@ gpu004 的 nvbandwidth v0.10.0 在两张 B300 SXM6 AC 上逐格测试。双 GPU 
 
 <a id="nvlink-p2p-conditions"></a>
 
-## nvlink p2p · 测量与输入条件
+## 两卡的 peer DRAM→SMEM 与同时双向 CE 拷贝
 
-从请求发起方、数据源和实际目的端读方向。 相同尺寸下，远端路径的在途数和测量窗口也必须配对。
+本节 TMA 的源地址在本卡或另一 GPU 的 **DRAM**，目的均是发起 CTA 的 SMEM。两条流同时运行的 copy engine 另在两卡的 DRAM 之间拷贝。若 peer 指的是同一 GPU 上另一 CTA 的 **shared**，查[同 cluster 的 DSMEM 依赖加载与距离边界](E20023-cluster-shared-memory-and-multicast.md#local-and-remote)。
+
+两条 stream 同时用 copy engine 搬运同样大小的载荷，aggregate 以两向字节合计除同一时间窗，per-direction 列是这个合计的一半。它是按单向字节数折合的均值，没有分别计两条流的速度。例如每向 128 MiB 是 711.38/1422.76 GB/s。逐向分开计时的 [512 MiB 矩阵的 sum](E20005-peer-transfers-and-nvlink-direction.md#peer-direction-matrix) 与 [两向取较慢者的 g2g_gbps](E20005-peer-transfers-and-nvlink-direction.md#gpu004-transfer) 各有独立分母。
 
 共同输入：对齐=256B(cudaMalloc)，稀疏性=dense，page_gpu=GPU4↔GPU6, NUMA1 NV18。
 

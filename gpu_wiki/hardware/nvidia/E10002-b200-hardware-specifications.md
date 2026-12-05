@@ -459,4 +459,8 @@ E2M1 的有限非负值为 0、0.5、1、1.5、2、3、4、6。 NVFP4 原例每 
 
 ## 相关实验与规格
 
+[B200 nvCOMP 的 chunk 深度与串行基线](../../microbench/nvidia/b200/E21002-decompression-chunks-and-memory-working-sets.md#decompression-inflight-chunks) · [同卡 SpMV 的软件压缩估算](../../microbench/nvidia/b200/E21002-decompression-chunks-and-memory-working-sets.md#compressed-spmv)。
+
 [B200 的指令、功耗与逐精度吞吐](../../microbench/nvidia/b200/E21001-instruction-latency-and-dtype-throughput.md) · [B200 的硬件解压与分层工作集](../../microbench/nvidia/b200/E21002-decompression-chunks-and-memory-working-sets.md) · [B200 上 FlashInfer 的 FP8 GEMM 与专家路由计时](../../microbench/nvidia/b200/E21003-flashinfer-fp8-gemm-and-moe-windows.md) · [B200 上 FlashInfer 的归一化、量化与 KV 写回](../../microbench/nvidia/b200/E21004-flashinfer-normalization-quantization-and-kv-writes.md) · [B200 上 FlashInfer 的采样原语与词表规模](../../microbench/nvidia/b200/E21005-flashinfer-sampling-primitives-and-vocabulary.md) · [B200 attention 的 MFU、时钟与矩阵工作量](../../microbench/nvidia/b200/E21006-attention-clock-corrected-mfu-and-matrix-work.md) · [B200 双 CTA 的驻留与 TMEM 预算](../../microbench/nvidia/b200/E21007-cluster-residency-and-tensor-memory-budget.md)
+
+[固定 4096³ FP16 的整核计时](../../microbench/nvidia/b200/E21008-fp16-gemm-tile-and-consumer-timings.md#full-problem)

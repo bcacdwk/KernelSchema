@@ -28,11 +28,22 @@
 | SM / subpartition / ldst unit / atomic / contended throughput gatomics s | 1.57 实测 | — |
 | SM / subpartition / ldst unit / atomic / contention penalty x | 485 实测 | — |
 | SM / subpartition / ldst unit / atomic / global atomicadd serial latency cycles | 791 实测 | — |
-| SM / subpartition / ldst unit / atomic / global curve gatomics per s by contention | C1=912，C1024=35，C128=256，=574，C2=853，C256=140，=517，C4=735，C4096=14，C512=69，=461，C8=601，Call=1.48 实测 | — |
 | SM / subpartition / ldst unit / atomic / independent throughput gatomics s | 759.5 实测 | — |
 | SM / subpartition / ldst unit / atomic / shared atomic gatomics per s | 9200 实测 | — |
 
 [E20020 atomics · 依赖与结果时延](#atomics-dependency-latency) · [E20020 atomic · 测量与输入条件](#atomic-conditions)
+
+<a id="atomic-contention-curve"></a>
+
+## 直方图热点：同一地址有多少线程竞争？
+
+C 表示每个地址的争用线程数。B300 全局原子的历史测量按 C 给出整组操作的吞吐，每秒十亿次（Gatom/s）。
+
+| C（线程/地址） | 1 | 2 | 4 | 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024 | 4096 | 全部同址 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gatom/s | 912 | 853 | 735 | 601 | 574 | 517 | 461 | 256 | 140 | 69 | 35 | 14 | 1.48 |
+
+这条曲线没有附类型、launch 几何或具体计时边界。直方图知道 bin 数时还需知道各 bin 实际命中的线程数才能选档。若 `atomicAdd` 返回的旧值驱动下一次寻址，另读[有依赖的原子往返](#atomic-return)。丢弃旧值的 `red.global.add.f32` 及独立槽的吞吐各有自己的[指令与工况](#atomics-variants)。
 
 <a id="atomics-variants"></a>
 

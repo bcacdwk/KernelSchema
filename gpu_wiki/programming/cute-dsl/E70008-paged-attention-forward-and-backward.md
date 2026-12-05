@@ -49,6 +49,23 @@ SM90 的 backward 共享 KV head 时多个 Q heads 的 dK/dV 要用 FP32 累加�
 | 192 / 192 | 0/0；无 | 64×96 | 2/1/1 | 0/1/0 | 1/2/1 | 2；0 |
 | 256 / 256 | 0/0；无 | 64×64 | 1/1/1 | 0/0/0 | 1/1/1 | 2；0 |
 
+<a id="sm103-backward-sparse"></a>
+
+## SM90 能用的稀疏 Q 块，到了 SM103 backward 为什么报错？
+
+FlashAttention `6f644f9e` 的 CuTe 实现从 `flash_attn_func` 的 autograd backward 进入 `_flash_attn_bwd`。取定长 BF16、Dqk=Dv=128、非因果且无局部窗口。CC 10.3 编码为 103，走 10.x 分支。公开入口有两个独立的可选参数。`block_sparse_tensors` 传给 forward；`block_sparse_tensors_bwd` 保存在 autograd context，普通 attention 的 backward 将它作为内部 `_flash_attn_bwd(..., block_sparse_tensors=...)` 的实参。表内“稀疏”指**提供了后向元数据**。如果只给前向元数据，后向收到 None，在这里的 SM103、Dqk=Dv=128、默认 2CTA 开关、普通 attention 条件下，会选稠密双 CTA，也不会对前向的 (Q,KV) 块执行后向大小检查。想求对应的稀疏梯度须另给后向 Q 方向索引。下表的 SK=257 是真实 K 序列长，右列是内部补齐长度。[两个公开参数](https://github.com/Dao-AILab/flash-attention/blob/6f644f9eb89c0572887986187cb0efca285a50f5/flash_attn/cute/interface.py#L2747-L2772) · [普通 backward 实参](https://github.com/Dao-AILab/flash-attention/blob/6f644f9eb89c0572887986187cb0efca285a50f5/flash_attn/cute/interface.py#L2536-L2557)
+
+| 后向输入与导入前设置 | 主 tile M×N | cluster CTA / 2CTA 指令 | 内部 SK / 稀疏块大小检查 |
+| --- | --- | --- | --- |
+| SM103，稠密，默认 | 128×128 | 2 / 开 | 512。先补 3 个 N 块，CTA 对再补到偶数块。 |
+| SM103，稠密，`FA_DISABLE_2CTA=1` | 128×128 | 1 / 关 | 384。 |
+| SM103，给定稀疏 (Q,KV) | 128×128 | 1 / 关 | 384。Q subtile factor=2，只接受 (256,128)。给 (160,128) 会在主 backward kernel 前抛 ValueError。 |
+| SM90，稀疏 (160,128) | 80×128 | 1 / 关 | 384。这里由 sparse Q 算出因子 160/80=2，可通过同一大小检查。 |
+
+SK=256 时两种 SM103 稠密选择都只需两个 N 块。固定长度 GQA 若每个 KV head 对应多个 Q heads，每个 dK/dV FP32 暂存的形状为 `[B,Hkv,内部SK×128]`。例如 B=1、Hkv=2、SK=257，四字节 FP32 的两个缓冲各需 524,288 B（双 CTA）或 393,216 B（单 CTA）。逻辑梯度仍对应 257 个 token。变长 K 的 packed 缓冲另按 total_k 与 cluster tile 计，Dqk=Dv=256 有专门实现。
+
+稀疏块通过大小检查后，还需 backward 的 Q 方向 count/index。deterministic 另需 `dq_write_order` 与 `spt`，有 `full_block_cnt` 时还要 `dq_write_order_full`。确定性本身不选择双 CTA。预处理可在稀疏检查前启动。架构选择由设备或缓存的 `FLASH_ATTENTION_ARCH` 控制，`CUTE_DSL_ARCH` 设置编译目标。导入前设置的 `FA_DISABLE_2CTA=1` 会影响上述后向；CUDA 12 自动禁用 2CTA 的额外条件只在 forward 的开关查询中生效。这里检查了宿主选择与缓冲尺寸，实际梯度正确性还要在匹配目标上对照。[反向路径与工作区](https://github.com/Dao-AILab/flash-attention/blob/6f644f9eb89c0572887986187cb0efca285a50f5/flash_attn/cute/interface.py#L1348-L1689) · [稀疏归一化](https://github.com/Dao-AILab/flash-attention/blob/6f644f9eb89c0572887986187cb0efca285a50f5/flash_attn/cute/block_sparsity.py#L585-L628) · [2CTA 开关](https://github.com/Dao-AILab/flash-attention/blob/6f644f9eb89c0572887986187cb0efca285a50f5/flash_attn/cute/utils.py#L67-L99)
+
 <a id="sm90-backward-grad-dtype"></a>
 
 ## GQA backward 为什么 dK/dV 要用 FP32 暂存

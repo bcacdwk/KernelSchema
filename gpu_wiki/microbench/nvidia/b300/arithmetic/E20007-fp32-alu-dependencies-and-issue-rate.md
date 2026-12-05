@@ -4,6 +4,20 @@ FP32 FFMA 的完全展开依赖链约 4.06 cyc/op。两个活动 warp、每 warp
 
 **怎样组合 warp、独立累加器和共跑负载解释 op/cyc/SM？**
 
+<a id="fadd-32-warps"></a>
+
+## 32 个 warp 的 FADD 发射与回边
+
+GPU1 独占的 1024 线程 CTA 启动全部 32 个 warp（mask 0xffffffff，四个调度器），满 lane、每 warp 八个独立 FP32 累加器，12288 轮。每线程 22 个寄存器、零 spill。目标 FADD 共 32×8×12288=3,145,728 条，CTA 用时 1,118,291 cyc，得到 **90.015 lane-op/cyc/SM**。将同一窗口除以单个 warp 的 98304 条得 11.3758 cyc/目标条/warp。回边每轮共 11 条静态指令、其中 FADD 八条，1,118,291/(12288×11)=8.2733 cyc/回边指令/warp。
+
+<a id="predicated-lane-rate"></a>
+
+## 每个 warp 只有 16 个 lane 计算时怎样读吞吐
+
+GPU1 独占，12288 轮、ILP8，分别发一个 warp（mask 0x1）或四个 warp（mask 0xf，分到四个调度器）。这些 mask 选活动 **warp**，每个 warp 的谓词再选 16 个 **lane**。计数器给出目标 warp 指令总数。报告操作率用 32×目标数/CTA 周期，实际有用操作率用 16×目标数/CTA 周期。表中有效列保留原报小数，原报告按已舍入的操作率折半。
+
+例如单 warp MUFU.RCP 共 98304 条、835636 cyc，报告 3.764、有效 1.882 lane-op/cyc/SM。HFMA2 的每个活动 lane 又处理两个 half，单 warp 的报告操作/元素/有效操作三列为 3.012/6.023/1.506，四 warp 为 12.047/24.093/6.0235。四 warp IMAD 得 12.641/12.641/6.3205。四 warp HFMA2 的回边有 19 条静态指令，按助记符统计含 9 条 HFMA2，探针构造并确认的目标工作是每轮 8 条。393216 的分子取 4×12288×8。相同的助记符可服务于回边中的其他工作，不能直接用 9 替代目标数。[FFMA、IMAD、HFMA2、MUFU.RCP 的八个采集窗](E20007-predicated-warp-rates.tsv)
+
 <a id="fp32-rates"></a>
 
 ## 算术、格式与操作数参数
@@ -249,3 +263,5 @@ op/cyc/SM、elem/cyc/SM 与每 warp 的 cyc/unit 分母各自独立。 循环回
 ## 相关实验与规格
 
 [B300 的硬件规格与适用条件](../../../../hardware/nvidia/E10001-b300-hardware-specifications.md) · [TMA bulk 发起、预取与完成](../memory/E20021-tensor-memory-accelerator-bulk-and-prefetch.md#issue-and-completion) · [超越函数与激活序列](E20013-special-function-and-activation-throughput.md#activation-math-variants) · [FP64 算术与 DFMA 启动失败](E20008-fp64-alu-and-dfma-launch-limits.md#dfma)
+
+[72.75 TFLOP/s 的纯 FFMA 结构分母](../../../../profile/nsight-compute/nvidia-sm103/2026.1/E40017-calibration-denominators-and-metric-scope.md#calibration)

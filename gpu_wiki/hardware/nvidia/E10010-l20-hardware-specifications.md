@@ -23,3 +23,7 @@ L20 上 HGEMM 作者采用 119.5 TFLOP/s 的 FP16 Tensor Core 理论分母。这
 ## 相关实验与规格
 
 [L20 attention 的分工与流水](../../microbench/nvidia/l20/E21301-attention-split-q-tiling-and-stages.md) · [L20 GEMM 的精度、swizzle 与同形状基线](../../microbench/nvidia/l20/E21302-gemm-precision-swizzle-and-matched-baseline.md)
+
+[L20 的前向、反向与梯度缓冲精度](../../microbench/nvidia/cross-card/E21702-attention-directions-and-precision-by-device.md#l20)
+
+[L20 上仅合并前后缀两段状态的 event 毫秒](../../microbench/nvidia/cross-card/E21702-attention-directions-and-precision-by-device.md#l20-merge)

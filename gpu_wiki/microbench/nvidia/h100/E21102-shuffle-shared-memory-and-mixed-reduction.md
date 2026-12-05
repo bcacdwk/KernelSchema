@@ -30,45 +30,30 @@ H100 SXM，M=16,384、N=32,768、BF16，动态 shared 每 CTA 132 KB，使各方
 
 ## H100 / SM90 · 共享内存与 warp shuffle
 
-QuACK 首版把设备标为 **H100 / SM90**，256 threads、50,000 次迭代。 满 warp 的 `uint4` shared 操作每 lane 16 B，共 512 实传 B。 四条满 warp 的 32-bit SHFL 按每条 32 × 4 B，以 512 useful B 计。 混合表把这两部分相加再除以最慢 CTA 的热循环时钟，因此其中只有一部分是 SMEM 流量。
+原作者报告的 H100/SM90 没有细分 SXM 或 PCIe。CUDA 实现用查询到的 SM 数作为 grid.x，每个 CTA 有 256 线程，各 warp 运行 50,000 轮，每轮 16 个交错步。独立 shared 核、混合核占用相同动态 shared 申请量，纯 SHFL/REDUX 核申请 0 B。启动前的 occupancy 查询给理论上界，报告速率使用各 CTA 热循环的最大周期。
 
-| 访问模式 | 实测 | 如何读分母 |
+| 每个交错步的操作 | 原报吞吐 | 实测周期 / 两个单跑时间之和 |
 | --- | --- | --- |
-| 独立 conflict-free SMEM read / write | 各约 128 B/clk/SM | 统计 shared 读或写的实传字节。 |
-| 独立 `SHFL.BFLY.B32` | 约 1.00 warp-inst/clk/SM，折 128 useful B/clk/SM | 用 32 lanes × 4 B 把寄存器间传值折成 useful bytes。 |
-| 每步 1 个 SMEM read + 4 条 SHFL | 约 120 total useful B/clk/SM，observed/additive 约 1.06 | 混跑时间除以按两种单测吞吐预测的时间之和。 |
-| 每步 1 个 SMEM write + 4 条 SHFL | 约 122 total useful B/clk/SM，observed/additive 约 1.05 | 同一测试改读为写。 |
+| 单独 shared 读或写 | 各约 128 实传 B/clk/SM | |
+| 单独 SHFL.BFLY.B32 | 1.00 warp-inst/clk/SM，折 128 useful B/clk/SM | |
+| 1 个 shared read + 4 条 SHFL | 约 120 total useful B/clk/SM | 1.06 |
+| 1 个 shared write + 4 条 SHFL | 约 122 total useful B/clk/SM | 1.05 |
 
-在该指令配比下，两类操作共用的时间接近分别执行所需的时间之和。 结果能帮助估算这一软件排程，具体争用哪个物理端口仍是作者解释。 源报告未给 H100 的 PCIe/SXM 板型。 B300 的成对记录测的是 FP32 最大归约配 shared load/store，分母定义相通，设备、指令和数值各自保存。
-
-QuACK 首版唯一具名的 H100 / SM90 实验在 L35 说明混合组的复现，紧随的 SHFL 小节列出原数。 读组约 120 B/clk/SM、观察时长除两个独立执行时长之和约 1.06。 写组约 122、1.05。 字节合计把实际 SMEM 传送与 SHFL 的 useful bytes 按作者计法相加。 首版 L24、35、37、42–43。 b2330 与锁版 0735c7 的 逐字一致。 未给 H100 PCIe/SXM，仍保留 H100 层级。
-
-**实验设置与作者报告**
-
-| 对象或问题 | 数值或结论 | 设备、方法与输入 |
-| --- | --- | --- |
-| SHFL.BFLY.B32 | 1.00 warp-inst/clk/SM | H100 / SM90 · 1 CTA/SM，256 threads，50,000 iterations，16 interleaved steps/iteration，clock64 热循环，以最慢 CTA 的 cycles 为分母，uint4/active lane，独立 SMEM 为实传字节，SHFL 32-bit×32 为 useful，REDUX 折算 input。 paired 的 r4 每 step 四条归约。 · 作者独立/混跑吞吐，无依赖延迟 |
-| SHFL.BFLY.B32 | 128 useful B/clk/SM | H100 / SM90 · 1 CTA/SM，256 threads，50,000 iterations，16 interleaved steps/iteration，clock64 热循环，以最慢 CTA 的 cycles 为分母，uint4/active lane，独立 SMEM 为实传字节，SHFL 32-bit×32 为 useful，REDUX 折算 input。 paired 的 r4 每 step 四条归约。 · 作者独立/混跑吞吐，无依赖延迟 |
-| REDUX.SUM.S32 | 0.50 warp-inst/clk/SM | H100 / SM90 · 1 CTA/SM，256 threads，50,000 iterations，16 interleaved steps/iteration，clock64 热循环，以最慢 CTA 的 cycles 为分母，uint4/active lane，独立 SMEM 为实传字节，SHFL 32-bit×32 为 useful，REDUX 折算 input。 paired 的 r4 每 step 四条归约。 · 作者独立/混跑吞吐，无依赖延迟 |
-| SMEM read + 4 shuffle | ~120 total useful B/clk/SM | H100 / SM90（首版具名，板型未细分） · 1 CTA/SM，256 threads，50,000 iterations，16 interleaved steps/iteration，clock64 热循环，以最慢 CTA 的 cycles 为分母，uint4/active lane，独立 SMEM 为实传字节，SHFL 32-bit×32 为 useful，REDUX 折算 input。 paired 的 r4 每 step 四条归约。 小节未明示此次混跑卡型。 ,451–485,500–509,1051–1071，待核·卡型 · 作者独立/混跑吞吐，无依赖延迟 |
-| SMEM read + 4 shuffle, observed/additive | ~1.06 ratio | H100 / SM90（首版具名，板型未细分） · 1 CTA/SM，256 threads，50,000 iterations，16 interleaved steps/iteration，clock64 热循环，以最慢 CTA 的 cycles 为分母，uint4/active lane，独立 SMEM 为实传字节，SHFL 32-bit×32 为 useful，REDUX 折算 input。 paired 的 r4 每 step 四条归约。 小节未明示此次混跑卡型。 ,451–485,500–509,1051–1071，待核·卡型 · 作者独立/混跑吞吐，无依赖延迟 |
-| SMEM write + 4 shuffle | ~122 total useful B/clk/SM | H100 / SM90（首版具名，板型未细分） · 1 CTA/SM，256 threads，50,000 iterations，16 interleaved steps/iteration，clock64 热循环，以最慢 CTA 的 cycles 为分母，uint4/active lane，独立 SMEM 为实传字节，SHFL 32-bit×32 为 useful，REDUX 折算 input。 paired 的 r4 每 step 四条归约。 小节未明示此次混跑卡型。 ,451–485,500–509,1051–1071，待核·卡型 · 作者独立/混跑吞吐，无依赖延迟 |
-| SMEM write + 4 shuffle, observed/additive | ~1.05 ratio | H100 / SM90（首版具名，板型未细分） · 1 CTA/SM，256 threads，50,000 iterations，16 interleaved steps/iteration，clock64 热循环，以最慢 CTA 的 cycles 为分母，uint4/active lane，独立 SMEM 为实传字节，SHFL 32-bit×32 为 useful，REDUX 折算 input。 paired 的 r4 每 step 四条归约。 小节未明示此次混跑卡型。 ,451–485,500–509,1051–1071，待核·卡型 · 作者独立/混跑吞吐，无依赖延迟 |
-| REDUX.SUM.S32 reciprocal throughput | ~2 clocks/warp inst | H100 / SM90 · 1 CTA/SM，256 threads，50,000 iterations，16 interleaved steps/iteration，clock64 热循环，以最慢 CTA 的 cycles 为分母，uint4/active lane，独立 SMEM 为实传字节，SHFL 32-bit×32 为 useful，REDUX 折算 input。 paired 的 r4 每 step 四条归约。 ,451–485,500–509,1051–1071，合并到同表 · 作者独立/混跑吞吐，无依赖延迟 |
-| SMEM read + REDUX r4, observed/perfect-overlap | ~1.0 ratio | H100 / SM90 · 1 CTA/SM，256 threads，50,000 iterations，16 interleaved steps/iteration，clock64 热循环，以最慢 CTA 的 cycles 为分母，uint4/active lane，独立 SMEM 为实传字节，SHFL 32-bit×32 为 useful，REDUX 折算 input。 paired 的 r4 每 step 四条归约。 · 作者独立/混跑吞吐，无依赖延迟 |
-| SMEM write + REDUX r4, observed/perfect-overlap | ~1.2–1.25 ratio | H100 / SM90 · 1 CTA/SM，256 threads，50,000 iterations，16 interleaved steps/iteration，clock64 热循环，以最慢 CTA 的 cycles 为分母，uint4/active lane，独立 SMEM 为实传字节，SHFL 32-bit×32 为 useful，REDUX 折算 input。 paired 的 r4 每 step 四条归约。 · 作者独立/混跑吞吐，无依赖延迟 |
+满 warp 每步一条 `uint4` 读/写实际传 32×16=512 B，四条 full-warp SHFL 交换 4×32×4=512 个有用字节。混合吞吐以两者之和除以同一个最慢 CTA 时间。首版具名 H100 的 SHFL 配对与后版近似读数一致；板型和具体物理端口未采集。
 
 <a id="quack-mixed-reduction"></a>
 
 ## 混合发射时归约是否完全占用 shared 的服务时间？
 
-H100 / SM90 的独立 REDUX.SUM.S32 约 0.50 warp-inst/clk/SM。 作者的成对循环显示它与无 bank conflict 的 shared 读大多重叠，与 shared 写有部分干扰。 这些比例来自每 SM 一 CTA 的 clock64 热循环，按最慢 CTA 的周期归一。 成对循环的竞争不能直接给相依 warp 指令的周期数。
+H100 / SM90 的独立 REDUX.SUM.S32 约 0.50 warp-inst/clk/SM。 作者的成对循环显示它与无 bank conflict 的 shared 读大多重叠，与 shared 写有部分干扰。 H100 纯整数归约每条的持续发射间隔约为 1/0.50=2 cycles/warp-inst。按每 CTA 的 25.6 M 条归约和 3276.8 MB shared 实传，r4 约需 51.2 M cyc，读或写各约 25.6 M cyc。以二者最大值为完全重叠预算，作者报告混合读+r4 的实测/预算约 1.0，混合写+r4 为 1.2–1.25。 成对循环的竞争不能直接给相依 warp 指令的周期数。
 
 <a id="quack-service-compare"></a>
 
 ## 同一热循环该选哪种 B/clk/SM？
 
 H100/SM90 的独立无冲突 shared 读和写均报 128 B/clk/SM，是实搬的 shared 字节。 SHFL.BFLY.B32 报 1.00 warp-inst/clk/SM，乘 32 lanes×4 B 得 128 useful B/clk/SM，是寄存器间交换。 REDUX.SUM.S32 报 0.50 warp-inst/clk/SM。 B300/SM103a 的 CREDUX.MAX.F32 另报 1.70–1.71 warp-inst/clk/SM，217–218 是 input B/clk/SM。
+
+[QuACK 的配对分子与动态 shared 条件](../b300/arithmetic/E20001-warp-reduction-latency-and-throughput.md#conditions)
 
 ## 相关实验与规格
 

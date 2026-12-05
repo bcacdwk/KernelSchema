@@ -1,12 +1,16 @@
 # E20023 cluster 本地、远端 shared 与多播
 
-同一 32-bit 指针链访问本 CTA shared 为 38.01 cyc，访问 peer shared 为 201.01 cyc。8 CTA 的 multicast 可把一份 8192 B 源载荷送往 8 个目标；源端读流量、目标总写入和通知完成使用各自分母。
+同一 GPU、同一 cluster 的 32-bit 指针链访问本 CTA shared 为 38.01 cyc/load，访问另一 CTA 的 shared 为 201.01 cyc/load。8 CTA 的 multicast 可把一份 8192 B 源载荷送往 8 个目标；源端读流量、目标总写入和通知完成使用各自分母。
 
 **同一链访问本地和 peer shared 各多久，向八个目标复制如何计数？**
 
 <a id="local-and-remote"></a>
 
-## 本地与远端依赖访问
+## 同一 GPU 上跨 CTA 的 DSMEM 依赖读
+
+cluster_dim=2，单环 32-bit 指针追逐，每次 load 的结果给下一地址。读本 CTA shared 是 **38.01 cyc/load**，用 `ld.shared::cluster.b32` 读取同 cluster 另一驻留 CTA 的 shared 是 **201.01 cyc/load**。这对测格只区分本地与 peer，未按两个 SM 的物理距离分档，无法给出延迟随距离的曲线。[cluster shared 的原访问条件与流式读对照](E20023-cluster-shared-memory-and-multicast.md#dsmem-conditions)
+
+另一种 peer 位于 GPU4↔GPU6 的 **global DRAM**。一 CTA × 128 线程，TMA 每次传 64 KiB 到本 CTA 的 SMEM，在途 1 个、200 tiles。本卡 DRAM 源为 138.71 GB/s、472.5 ns/call，对端 GPU DRAM 经 NVLink 为 30.24 GB/s、2167.5 ns/call。本地格的驻留标签与 `tmalocal, peer=0` 冲突，端点以实际模式及数据路径核定。[跨 GPU 的 TMA 两个源端，以及 CE 同时双向拷贝的独立窗口](E20005-peer-transfers-and-nvlink-direction.md#nvlink-p2p-conditions)
 
 | 物理量或条件 | 值、单位与证据等级 |
 | --- | --- |
@@ -39,19 +43,11 @@
 | dsmem network | mapa 将本 CTA 的共享地址映射到同 cluster 的目标 rank。 文中 30–50 cycle 的来源是 Hopper，B300 该路径单独计时。 |
 | cluster cga | — |
 
-若代码是由 CTA 发起 TMA，另一微测有一对可比路径：同为 1 CTA × 128 threads、64 KiB（128×128）tile、1 个在途、200 tiles。 本地 DRAM→本 CTA SMEM 为 **138.71 GB/s、472.5 ns/call**，从 peer 读为 **30.24 GB/s、2,167.5 ns/call**。 本地源行 D8 写成 peer，但同一行的 D1、`mode=tmalocal`、`peer=0` 均标本地。 这两个数的并发和发起端都与 CE 矩阵不同。
-
-独立微测 单 CTA、64 KiB、一次在途的本地 DRAM→本 CTA SMEM 对照是 138.71 GB/s、472.5 ns/call，mode=tmalocal、peer=0。 远端另一格为 30.24 GB/s、2,167.5 ns/call，peer=1。 200 次 tile，按本次 payload 计量。
-
-localDRAM→SMEM 138.71 GB/s、472.5 ns，peer TMA 单独格 30.24 GB/s、2167.5 ns 一个 CTA，64 KiB，tile 128×128，in-flight 1，200 tile。 局部 TMA 有效负载/每调用时长。 local 格 D8 写 peer，与 D1 和 mode、peer=0 相冲，payload 端点用后两项校正
-
 | 操作或负载 | 可用条件或失败原因 |
 | --- | --- |
 | memory | Cluster peer 依赖链约 201 cyc，v4 流式 peer 约 18.4 B/cyc。 不同源宽度及本地路径各保留。 |
 | memory | cluster 传输含 peer 写的 B/cyc 和多目标分发的有效带宽。总线字节取同次运行的 DRAM 计数。 |
 | gap spec | F5 分开测 cluster peer 直写与 TMA multicast。 |
-
-同为 32-bit single-cycle 指针链，本 CTA 38.01、peer 201.01 cyc。8-CTA、目标 8、8192-B tile 的 bulk multicast 读数有自己的完成和带宽口径。
 
 | 操作或负载 | 可用条件或失败原因 |
 | --- | --- |
@@ -276,6 +272,8 @@ shared 地址位于本地或远端 CTA 会改变路径，必须核 cluster 大�
 | --- | --- | --- |
 | ld.shared.b32(local)、ld.shared::cluster.b32(peer) | bw_gbps、conflict、occupancy_pct、sector_util_pct、txn_bytes 为 null | 2 |
 | ld.shared.v4(local)、ld.shared::cluster.v4(peer) | bw_gbps、latency_cyc、occupancy_pct、sector_util_pct 为 null | 2 |
+
+[两个 CTA 的分配、释放与 N-split](../tensor/E20028-tensor-memory-allocation-and-release.md#two-cta-lifetime)
 
 ## 相关实验与规格
 

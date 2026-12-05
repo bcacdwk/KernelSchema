@@ -8,6 +8,22 @@ SM 吞吐 20%、综合 memory 吞吐 40% 时，store bytes/sector=15 给 D-mediu
 
 [给单个 action 分类](../../../../examples/profiling/ncu_classifier.py)
 
+<a id="sm120-rule-speedup"></a>
+
+## 同一次改动能否既消掉一项 stall 又增加整段耗时？
+
+RTX PRO 5000 Blackwell（SM120）上的 INT32 MoE 数据准备，T=6144，E=256。三个实验把 NCU 的优化建议同 CUDA Graph 的实测时间配对。实现使用 CUDA C++，原实验的 CUDA 为 12.8、driver 580.x；该记录没有给这三轮各自的 NCU producer build。
+
+| 改动与建议 | Graph 前后（µs） | 同版本条件下的观测 |
+| --- | --- | --- |
+| V7→V8，消除 shared bank conflict，规则估算 27.52% | 24.62→30.65 | warp 聚合原子后冲突没有消失，时长增加 24.5%。 |
+| V9→V10，改进 global store 合并，规则估算 48.85% | 24.61→34.83 | a_map 的未合并比例 68%→61%，总 sector 反增，issued instructions 为 101888→590288，约 5.79 倍；时长增加 41.5%。 |
+| V9→V11-A，降低 barrier stall，规则估算 45.27% | 24.61→30.78 | warp 周期/指令约降 43%，achieved occupancy 约 64%→21%，时长增加 25.1%。 |
+
+V9 有四份各 256 个 INT32 的 histogram 副本，共 4 KiB，另有 1 KiB 合并区。V7→V9 的 eligible warps/scheduler 从 0.31 升至 0.47（约 52%），warp cycles/issued instruction 从 49.33 降至 44.11（约 10.6%），Graph 耗时仍是 V7 的 24.62 µs 对 V9 的 24.61 µs。改动确实改变了计数，这个时间窗口没有可辨优势。
+
+例如 V10 用 Graph 时长作分母，34.83/24.61−1≈41.53%。48.85% 是原状态的规则估算，和实现后的墙钟差使用不同的输入。
+
 <a id="measurement"></a>
 
 ## 测量与判读
@@ -81,3 +97,5 @@ SM 吞吐 20%、综合 memory 吞吐 40% 时，store bytes/sector=15 给 D-mediu
 ## 相关条目
 
 [占用预算、周期和计数归一化](E40006-occupancy-and-counter-rollups.md) · [NCU 的相关 ID、绝对 PC 和源码](E40007-pc-correlation-and-source-lines.md)
+
+[B300 NCU 2026.1 校准字段与分母](../2026.1/E40017-calibration-denominators-and-metric-scope.md#calibration) · [超过 100% 的 L2 hit、短核与失效前置条件](../2026.1/E40019-workload-preconditions-and-profiler-windows.md#workload-preconditions)

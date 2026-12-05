@@ -88,14 +88,16 @@ def merge_state(v_a, s_a, v_b, s_b):
 
 ## merge_state_in_place_h32_d128
 
-固定入口 `flashinfer.cascade.merge_state_in_place`（FlashInfer 0cb2bc9b）。mask 可省略，或传入按位置的 bool 向量。只更新 mask 为真的 v、s，v_other、s_other 用作合并来源。Python 返回 None。
+固定入口 `flashinfer.cascade.merge_state_in_place`（FlashInfer 0cb2bc9b）。mask 可省略，或传入按位置的连续 bool 向量。只合并选中位置的 v、s。Python 返回 None。
 
 ```python
 def merge_state_in_place(v, s, v_other, s_other, mask=None):
     ...
 ```
 
-声明返回 `None`。
+两行均令 BF16 V=2、V_other=4，连续 FP32 S=0、S_other=1（以 2 为底），连续 mask=[真,假]。第一行合并为 (2+2×4)/3，BF16 写回 **3.328125**，S 写回 log₂3≈**1.5849625**。第二行仍为 2 和 0。全假 mask 下两行均跳过。四个数据张量进入 C++ 时都要求在 CUDA 上且整体连续。Python 先把 S、S_other 转为 FP32，原 S 已是 FP32 时与内核共用存储。若传 BF16 S，内核改的是 FP32 临时副本，原 S 仍为零，V 的选中行照常改写。
+
+mask 单独只核设备、rank 和长度，内核用 `uint8_t* mask` 读取 `mask[pos]`。从连续 bool 存储 [真,真,假,假] 取 `[::2]`，逻辑值为 [真,假]，传给内核却会按开头两字节 [真,真] 选中两行。对切片调用 `.contiguous()` 再传即可按逻辑值选行。这是固定版源码的地址规则。[Python dtype 转换](https://github.com/flashinfer-ai/flashinfer/blob/0cb2bc9baee7ee3f8a09bafcb940fed1cf2d2bcf/flashinfer/cascade.py#L109-L154) · [CUDA 绑定](https://github.com/flashinfer-ai/flashinfer/blob/0cb2bc9baee7ee3f8a09bafcb940fed1cf2d2bcf/csrc/cascade.cu#L60-L101) · [设备读写](https://github.com/flashinfer-ai/flashinfer/blob/0cb2bc9baee7ee3f8a09bafcb940fed1cf2d2bcf/include/flashinfer/attention/cascade.cuh#L87-L115)
 
 快照轴为 seq_len 可变（Number of query tokens），num_heads=32，head_dim=128。
 

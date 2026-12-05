@@ -4,6 +4,20 @@ fma.rn.bf16x2 每个活动 lane 一次处理两个元素。NCU 的 2.00 warp-ins
 
 **打包加乘的每指令吞吐怎样换算成元素率？**
 
+<a id="bffma2-fits"></a>
+
+## BFFMA2 的依赖斜率、端点和四 warp 吞吐
+
+B300 GPU1 独占。每 warp 的 32 个 lane 均活动。下表的目标条数合计所有活动 warp，回边计一轮静态指令。每个 lane 每条 BFFMA2 处理两个 BF16 元素。
+
+| 配置 | 目标条数 / CTA 周期 | 回边目标 / 总条 | 寄存器/thread，spill B | 端点 cyc/目标条/warp | lane-op / elem 每 cyc/SM |
+| --- | --- | --- | --- | --- | --- |
+| 单 warp，32 线程，mask 0x1，单链长 32，4096 轮 | 131072 / 573481 | 32 / 37 | 20，0 | 4.3753 | 7.314 / 14.628 |
+| 单 warp，32 线程，mask 0x1，64 个独立累加器，1536 轮 | 98304 / 225888 | 64 / 73 | 77，0 | 2.2979 | 13.926 / 27.852 |
+| 四 warp，128 线程，mask 0xf，分布在四个调度器，每 warp 独立 64 路，1536 轮 | 393216 / 225888 | 64 / 73 | 77，0 | 2.2979 | 55.704 / 111.408 |
+
+以每迭代周期对链长 4/8/16/32 拟合，原报斜率 4.1238 cyc/依赖操作、截距 8.403、R²=0.99876。独立累加器取 8/16/32/64 时原报 2.0512 cyc/warp-inst、截距 16.992、R²=0.99788。最长点直接用总周期除以每 warp 目标条数，仍含固定回边成本。四 warp 的 32×393216/225888 ≈ 55.704 lane-op/cyc/SM，乘 2 得元素率。[两次单 warp 拟合的八个印值](E20009-fit-points.tsv)
+
 <a id="packed-half-controls"></a>
 
 ## packed_16b 的参数与测量口径
@@ -14,10 +28,10 @@ fma.rn.bf16x2 每个活动 lane 一次处理两个元素。NCU 的 2.00 warp-ins
 | 16 位打包 / 指令 / BFADD2 / pct of structural limit | 49.4 实测 / pct_of_structural_limit | 单 CTA/SM，clock64，全探针扫 ILP1–64、warp1–32 和依赖长度1–8。 逐格查 SASS 与 NCU 管线。 具体档位见单项字段。 |
 | 16 位打包 / 指令 / BFADD2 / 峰值操作率（op/cyc/SM） | 63.246 实测 / 按此探针定义的操作/SM | 单 CTA/SM，clock64，全探针扫 ILP1–64、warp1–32 和依赖长度1–8。 逐格查 SASS 与 NCU 管线。 具体档位见单项字段。 |
 | 16 位打包 / 指令 / BFADD2 / single warp issue cyc per warp instr | 2.0011 实测 / 独立探针操作的单 warp 发起斜率 | 单 CTA/SM，clock64，全探针扫 ILP1–64、warp1–32 和依赖长度1–8。 逐格查 SASS 与 NCU 管线。 具体档位见单项字段。 单 warp 改独立累加器数取每轮时钟对累加器数的斜率，单项未给完整拟合时不补。 |
-| 16 位打包 / 指令 / BFFMA2 / 依赖时延（cyc） | 4.124 实测 / 此探针依赖链的拟合量 | 单 CTA/SM，clock64，全探针扫 ILP1–64、warp1–32 和依赖长度1–8。 逐格查 SASS 与 NCU 管线。 具体档位见单项字段。 |
-| 16 位打包 / 指令 / BFFMA2 / pct of structural limit | 43.5 实测 / pct_of_structural_limit | 单 CTA/SM，clock64，全探针扫 ILP1–64、warp1–32 和依赖长度1–8。 逐格查 SASS 与 NCU 管线。 具体档位见单项字段。 |
-| 16 位打包 / 指令 / BFFMA2 / 峰值操作率（op/cyc/SM） | 55.704 实测 / 按此探针定义的操作/SM | 单 CTA/SM，clock64，全探针扫 ILP1–64、warp1–32 和依赖长度1–8。 逐格查 SASS 与 NCU 管线。 具体档位见单项字段。 |
-| 16 位打包 / 指令 / BFFMA2 / single warp issue cyc per warp instr | 2.0512 实测 / 独立探针操作的单 warp 发起斜率 | 单 CTA/SM，clock64，全探针扫 ILP1–64、warp1–32 和依赖长度1–8。 逐格查 SASS 与 NCU 管线。 具体档位见单项字段。 单 warp 改独立累加器数取每轮时钟对累加器数的斜率，单项未给完整拟合时不补。 |
+| 16 位打包 / 指令 / BFFMA2 / 依赖时延（cyc） | 4.124 实测 / 此探针依赖链的拟合量 | 单 CTA/SM，clock64，本指令的单 warp 链长 4/8/16/32、独立累加器 8/16/32/64。 逐格查 SASS 与 NCU 管线。 具体档位见单项字段。 |
+| 16 位打包 / 指令 / BFFMA2 / pct of structural limit | 43.5 实测 / pct_of_structural_limit | 单 CTA/SM，clock64，本指令的单 warp 链长 4/8/16/32、独立累加器 8/16/32/64。 逐格查 SASS 与 NCU 管线。 具体档位见单项字段。 |
+| 16 位打包 / 指令 / BFFMA2 / 峰值操作率（op/cyc/SM） | 55.704 实测 / 按此探针定义的操作/SM | 单 CTA/SM，clock64，本指令的单 warp 链长 4/8/16/32、独立累加器 8/16/32/64。 逐格查 SASS 与 NCU 管线。 具体档位见单项字段。 |
+| 16 位打包 / 指令 / BFFMA2 / single warp issue cyc per warp instr | 2.0512 实测 / 独立探针操作的单 warp 发起斜率 | 单 CTA/SM，clock64，本指令的单 warp 链长 4/8/16/32、独立累加器 8/16/32/64。 逐格查 SASS 与 NCU 管线。 具体档位见单项字段。 单 warp 改独立累加器数取每轮时钟对累加器数的斜率，单项未给完整拟合时不补。 |
 | 16 位打包 / 指令 / HADD2 / 依赖时延（cyc） | 3.976 实测 / 依赖链结果延迟 | 单 CTA/SM，clock64，全探针扫 ILP1–64、warp1–32 和依赖长度1–8。 逐格查 SASS 与 NCU 管线。 具体档位见单项字段。 |
 | 16 位打包 / 指令 / HADD2 / pct of structural limit | 49.4 实测 / pct_of_structural_limit | 单 CTA/SM，clock64，全探针扫 ILP1–64、warp1–32 和依赖长度1–8。 逐格查 SASS 与 NCU 管线。 具体档位见单项字段。 |
 | 16 位打包 / 指令 / HADD2 / 峰值操作率（op/cyc/SM） | 63.246 实测 / 每 SM 的峰值操作率 | 单 CTA/SM，clock64，全探针扫 ILP1–64、warp1–32 和依赖长度1–8。 逐格查 SASS 与 NCU 管线。 具体档位见单项字段。 |
@@ -161,7 +175,7 @@ op/cyc/SM、elem/cyc/SM 与每 warp 的 cyc/unit 分母各自独立。 循环回
 | FTZ 会清零次正规输入和结果，包括乘法的 2^-18 样例 | probe |
 | 默认 min/max 遇一个 NaN 取另一数，NaN 修饰改为传播 | probe |
 | 十万随机对的受支持 FMA、乘、加、减等形态逐 lane 对齐参考，所测 ptxas 对 F16x2 的 SAT 形式接受，对 BF16x2 的 add/mul/sub/fma SAT 形式拒绝，后者未进入数值比对。[编译检查](#packed-half-math-machine-code) | 随机输入/种子、逐元素/位对照，random bit-exact vs double-intermediate + __double2half/bfloat16 RNE · [N=100000] |
-| FMA 单次舍入与分开的乘加在约 49% 样本上有差别 | 随机输入/种子，random |
+| FMA 单次舍入与先乘后加的两次舍入比较，F16x2 有 49354/100000 个随机样本结果不同，BF16x2 为 48772/100000。原样本分布下分别为 49.354% 和 48.772%，不推到任意输入 | 随机输入/种子，random |
 | 每对元素的 affine+ReLU 尾声只需转换、HFMA2.RELU、存储，40 万元素一致 | 随机输入/种子、逐元素/位对照，random bit-exact · [N=4] |
 | 逐列打包和逐 token 广播两种 scale 均通过位级验证 | 随机输入/种子，random |
 | 成对 residual 加法及接在 affine+ReLU 后的组合均逐位正确 | 随机输入/种子，random |
@@ -288,6 +302,10 @@ op/cyc/SM、elem/cyc/SM 与每 warp 的 cyc/unit 分母各自独立。 循环回
 | HFMA2 | coexist_degradation、latency_cyc 为 null | 17 |
 | HFMA2 | coexist_degradation、latency_cyc、serialization_factor_vs_div1 为 null | 1 |
 | HFMA2 | cyc_per_loop_instr、elem_per_cyc_sm、latency_cyc、sass/confirmed、共存/neutral_control_x、共存/over_control_x 为 null | 1 |
+
+[半 warp HFMA2 的 packed 元素和有效 lane 率](E20007-fp32-alu-dependencies-and-issue-rate.md#predicated-lane-rate)
+
+[ILP64 的 HFMA2 启动拒绝](../scheduling/E20043-resident-warps-blocks-and-launch-resource-limits.md#rejected-register-blocks)
 
 ## 相关实验与规格
 

@@ -53,7 +53,7 @@ QuACK 使用 NVIDIA H100 80GB HBM3，streaming，缓冲区参数 `1G`，不做�
 
 ## H100 每 SM 的向量 shared 读写速率
 
-QuACK 在 H100/SM90 的 conflict-free shared 读和写两个单测各得 **128 B/clk/SM**。每个活跃 lane 使用 `uint4`（16 B），每 SM 一 CTA、256 线程，热循环 50,000 轮，每轮交错 16 步，以最慢 CTA 的 `clock64` 周期为分母。独立 shared 的字节来自实际读或写指令。另有与每步 4 条归约的 r4 配对实验，SHFL 按 4 B/lane 的有用数据计，REDUX 按寄存器输入量计。[H100 的混跑与独立对照](E21102-shuffle-shared-memory-and-mixed-reduction.md#warp-mix)
+QuACK 在 H100/SM90 的 conflict-free shared 读和写两个单测各得 **128 B/clk/SM**。每个活跃 lane 使用 `uint4`（16 B），grid.x=设备报告的 SM 数、每 CTA 256 线程，热循环 50,000 轮，每轮交错 16 步，以最慢 CTA 的 `clock64` 周期为分母。独立 shared 的字节来自实际读或写指令。另有与每步 4 条归约的 r4 配对实验，SHFL 按 4 B/lane 的有用数据计，REDUX 按寄存器输入量计。[H100 的混跑与独立对照](E21102-shuffle-shared-memory-and-mixed-reduction.md#warp-mix)
 
 H100 的 HBM3 单向额定带宽为 3.35 TB/s。原 softmax 的 NCU 报告另有 3.01 TB/s，库对照出现约 2.0 和 3.0 TB/s，分子取决于实际 DRAM 流量或算法逻辑读写量。[softmax 的计数和模型分母](E21103-bandwidth-accounting-spills-and-host-transfer.md#logical-and-dram-bytes)
 
@@ -62,6 +62,8 @@ H100 的 HBM3 单向额定带宽为 3.35 TB/s。原 softmax 的 NCU 报告另有
 ## 跨架构使用 bank 公式
 
 CDNA4 的 MI355X 资料列 64 个 LDS banks。移植时应重新选用该卡的 bank 数、bank 宽、wave 参与方式和指令服务分组，再以该设备的计数或计时检验延迟。[MI355X 的片上存储](../../../hardware/amd/E10020-mi355x-hardware-specifications.md#on-chip-memory)
+
+[QuACK 的 grid、共享申请和最慢 CTA 计量](../b300/arithmetic/E20001-warp-reduction-latency-and-throughput.md#conditions)
 
 ## 相关实验与规格
 

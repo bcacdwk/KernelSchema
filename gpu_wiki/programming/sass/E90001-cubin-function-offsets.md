@@ -34,6 +34,13 @@ nvcc 可输出虚拟 PTX，ptxas 针对具体 SM 生成 cubin；cuobjdump --dump
 
 对一个每线程计算一个 FP32 输出、K 上用 __fmaf_rn 的小 GEMM，用 CUDA 13.1 的 nvcc 固定生成一份 PTX。只替换 .entry 之后的名字，参数槽和指令逐字相同，再以 ptxas -O3 汇编。sm_100 与 sm_103a 的结果均为 gemm 9056 B、control_gemm 9184 B、cutlass_gemm 11960 B。前两者选中函数的 224 条反汇编记录逐条相同；cutlass_gemm 为 240 条，序列不同。同长度 control_gemm 把纯符号表长度与实际指令变化分开。这只建立这两个目标和编译器版本的静态差异；缺 GPU 计时，也没有证据确定内部优化策略名称。
 
+<a id="multimem-functions"></a>
+
+## 从两个 .entry 将 LDGMC 和 STG 配回同一函数
+
+
+教学 PTX 的 `multicast_half8` 与 `multicast_bfloat8` 各有一次 reduce load 和一次 multicast store。CUDA 13.1.115 将各自入口的 PTX 对到同一个 cubin 的同名 Function：sm_90 / sm_103 均在相对 0x20 载入、0x50 存储。区分两函数的是 LDGMC 的 F16x8 / BF16x8，下一条目标存储在两函数内都为 STG.E.128。若直接对整个模块数 STG 会得两处，无法判定哪处与哪条 load 配对。可离线读逐入口对照表，也可重建对象后用 `cuobjdump --dump-sass` 复读这两个函数。[按函数与目标列出的指令及合法地址](../ptx/E80004-barriers-fences-and-memory-orders.md#multimem-code-and-address) · [完整 PTX 与命令](../../examples/disassembly/README.md#multimem)
+
 ## 相关条目
 
 [从同一 action 的绝对 PC 找源行](E90002-absolute-pcs-and-line-information.md) · [tcgen05 block-scaled MMA 的操作数和尺度](../ptx/E80001-blockscaled-mma-operands.md) · [TCGEN05 MMA 的发射、完成和供数 · mma-issue](../../microbench/nvidia/b300/tensor/E20003-tcgen05-mma-issue-and-completion.md#mma-issue)

@@ -73,3 +73,5 @@ RTX 5090 的变换模型取 170 SM、2.41 GHz、1.792 TB/s；每 SM 的 shared �
 ## 相关实验与规格
 
 [RTX 5090 的归约宽度与 shared 上限](../../microbench/nvidia/rtx-5090/E21404-reduction-width-and-shared-memory-ceilings.md)
+
+[RTX 5090 的 D=320/512 与 SDPA 对照](../../microbench/nvidia/cross-card/E21702-attention-directions-and-precision-by-device.md#rtx-5090)

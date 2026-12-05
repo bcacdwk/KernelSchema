@@ -255,6 +255,15 @@ SM103 的离线 occupancy 模型示例中，138 regs/thread×416 或 448 threads
 | `BlackwellDenseGemmBf16Fp4Kernel._setup_attributes` | 满足时拒绝 | `self.ab_stage == 0` | `RuntimeError` |
 | `SSDKernel.__call__` | 满足时拒绝 | `cutlass.const_expr(self.shared_storage.size_in_bytes() > self.smem_capacity)` | `ValueError` |
 
+<a id="green-partition"></a>
+
+## 例 95 的 SM 请求值、分区 SM 数和 cluster 驻留数
+
+
+CUTLASS `e8ecfad7` 的 FP16 例 95 先要求 nvcc≥12.9 且当前设备 CC 恰为 10.0。默认 max_num_sm=0 时走默认 stream；请求达到或超过可见设备的 SM 数时建全卡非阻塞 stream；介于两者之间才切分并在主分区 stream 上启动。CUDA 13 起读取 `smCoscheduledAlignment`，以 `max(1,floor(请求/粒度))×粒度` 交给驱动分割。若粒度为 8，1→8、19→16，实际分到多少要读返回 resource 的 `sm.smCount`。CUDA 12.x 的对应分支直接把请求值交给分割 API。
+
+`make_kernel_hardware_info(0,0,0,stream)` 对 sm_count=0 查 device 0 整卡的 multiprocessor count；对 max_active_clusters=0 用实际 kernel、cluster、block 和传入的分区 stream 调 `cudaOccupancyMaxActiveClusters`。分区的 SM 数与可活跃的 cluster 数单位不同。静态 persistent 用后者限制 grid，错传默认 stream 可能得到全卡的过大 grid 并改变后续 tile 步进。该例的动态 persistent 默认走 CLC，由分区 stream 启动；Hopper 版本有自己的调度约束。上述完整例已用 nvcc 13.1.115、GCC 13、sm_100a 构建并链接，未测分区 GPU 实际驻留或时延。[NCU green context 的版本和周期归属](../../profile/nsight-compute/nvidia-sm103/2025.4.0.0/E40006-occupancy-and-counter-rollups.md#green-context-normalization)
+
 ## 相关条目
 
 [占用预算、周期和计数归一化](../../profile/nsight-compute/nvidia-sm103/2025.4.0.0/E40006-occupancy-and-counter-rollups.md) · [向量访问的对齐与尾部保护](E50013-aligned-vector-io-and-tails.md) · [E10001 b300-hardware-specifications](../../hardware/nvidia/E10001-b300-hardware-specifications.md) · [B300 的硬件规格与适用条件 · interconnect](../../hardware/nvidia/E10001-b300-hardware-specifications.md#interconnect) · [双卡 NVLink 读写方向 · p2p](../../microbench/nvidia/b300/memory/E20005-peer-transfers-and-nvlink-direction.md#p2p) · [FP4 MMA 操作数布局 · precision-and-packed-input](../../microbench/nvidia/b300/tensor/E20041-fp4-matrix-operand-layout-and-scale.md#precision-and-packed-input) · [B300 的硬件规格与适用条件 · execution-limits](../../hardware/nvidia/E10001-b300-hardware-specifications.md#execution-limits)

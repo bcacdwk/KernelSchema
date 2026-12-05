@@ -68,7 +68,7 @@ tactic 可能只在某些 M bucket 上可行/快。编译的 symbolic M 不一�
 
 ## 融合 epilogue 的 memcpy 上界和 TMA 次数如何复算
 
-旧 SM120 案例 V0 读 100.66 MB、写 14.16 MB，共 114.82 MB；与同规模 D2D memcpy 1,099 GB/s 比，作者报 1,010 GB/s 即约 91.9%。M=6144、K=4096 的 event 88 µs、NCU 103.58 µs 各有时间窗。V2 的 384 CTA×8 col_chunks×2 buffers=6,144 条 TMA；global LSU load/sector 990，其中 hit 880，shared load 196,608。不能把总 L1/TEX 的约 49.92% 或 49.93% 当作 TMA 路径的命中率。另有 ≤130 µs 的计划，77 MB/1,099 GB/s 的约 70 µs 是流量下界。
+旧 SM120 案例 V0 读 100.66 MB、写 14.16 MB，共 114.82 MB；与同规模 D2D memcpy 1,099 GB/s 比，作者报 1,010 GB/s 即约 91.9%。M=6144、K=4096 的 event 88 µs、NCU 103.58 µs 各有时间窗。V2 的 384 CTA×8 col_chunks×2 buffers=6,144 条 TMA；global LSU load/sector 990，其中 hit 880，shared load 196,608。两个历史记录各给总 L1/TEX 49.92% 或 49.93%，global LSU 则为 880/990≈88.89%。[校勘不同分母的 6144 条 TMA 与 990 个 sector](../../profile/nsight-compute/nvidia-sm90/2025.1.1.0/E40008-h100-pcie-traffic-and-stall-metrics.md#sm120-tma-sectors)。另有 ≤130 µs 的计划，77 MB/1,099 GB/s 的约 70 µs 是流量下界。
 
 <a id="moe-versioned-counter-windows"></a>
 

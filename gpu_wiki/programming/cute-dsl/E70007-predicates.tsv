@@ -40,9 +40,11 @@ TriangularTileScheduler.Params.create	入口要求	(const_expr(args.persistence_
 TriangularTileScheduler.Params.create	入口要求	args.cluster_shape_mnk[2] == 1	该分支的条件必须成立
 TriangularTileScheduler.create	入口要求	(const_expr(params.persistence_mode in [PersistenceMode.STATIC, PersistenceMode.DYNAMIC, PersistenceMode.CLC])) 下：sched_smem is not None	该分支的条件必须成立
 TriangularTileScheduler.create	入口要求	(const_expr(params.persistence_mode in [PersistenceMode.STATIC, PersistenceMode.DYNAMIC, PersistenceMode.CLC])) 下：scheduler_pipeline is not None	该分支的条件必须成立
-_canonicalize_cute_tensor_index	满足时拒绝	(ellipsis_count) 下：fill_modes < 0	ValueError
-_canonicalize_cute_tensor_index	满足时拒绝	ellipsis_count > 1	ValueError
-_canonicalize_cute_tensor_index	满足时拒绝	isinstance(idx, slice)	ValueError
+_canonicalize_cute_tensor_index	坐标转换	QuACK 0735c7d4：slice 的 start、stop、step 全是 None	返回 None，保留整个 mode
+_canonicalize_cute_tensor_index	满足时拒绝	slice 的 start、stop、step 至少一个非 None（含 ::1）	ValueError
+_canonicalize_cute_tensor_index	满足时拒绝	同一 tuple 层有两个 ellipsis	ValueError
+_canonicalize_cute_tensor_index	满足时拒绝	当前层含 ellipsis 但没有 shape，或显式项数超过该层 rank	ValueError
+_canonicalize_cute_tensor_index	坐标转换	当前层有一个 ellipsis 且显式项数等于该层 rank	填充零个 mode，递归处理子 tuple
 _cpasync_bulk_reduce_suffix	入口要求	(signed is not None) 下：op in {'inc', 'dec'} and dtype is cutlass.Uint32	该分支的条件必须成立
 _parse_arch_str	满足时拒绝	not match	ValueError
 _shape_rank	满足时拒绝	shape is None	ValueError

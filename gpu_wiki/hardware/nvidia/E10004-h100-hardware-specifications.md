@@ -47,3 +47,5 @@ FlyDSL 教材列的 NVIDIA/AMD SMEM、LDS 和寄存器范围未给具体型号�
 ## 相关实验与规格
 
 [H100 的地址、sector 与 shared bank](../../microbench/nvidia/h100/E21101-warp-address-sectors-and-shared-memory-banks.md) · [H100 shared 与 SHFL 混合归约](../../microbench/nvidia/h100/E21102-shuffle-shared-memory-and-mixed-reduction.md) · [H100 带宽口径、spill 与主机拷贝](../../microbench/nvidia/h100/E21103-bandwidth-accounting-spills-and-host-transfer.md)
+
+[H100 PCIe，114 SM，普通 FP64 25.6、Tensor 51.2 TFLOP/s](E10005-h100-pcie-hardware-specifications.md#hopper-peak-domains) · [H100 SXM5，132 SM，普通 FP64 33.5、Tensor 66.9 TFLOP/s](E10006-h100-sxm-hardware-specifications.md#compute)

@@ -4,6 +4,25 @@
 
 **提交、可见和完成各由哪个参与者判断？**
 
+<a id="depth-and-group-width"></a>
+
+## 轮转屏障的深度与一次提交的 MMA 条数
+
+B300 单 issuer。第一项改变屏障槽数 D，每次换槽、延后 D 轮再等，测**每组**的往返。D=1/2/3/4/6/8 分别为 488.7/489.2/490.1/485.8/490.4/486.8 cyc/组。源实验将曲线平坦归因于该 issuer 只有五个队列信用。
+
+第二项固定组末 commit，每组打包 n 条 MMA。无逐组等待的对照向实验屏障 commit 后继续发，等待组在每次 commit 后 try_wait 直到完成。时间均除以本窗的 MMA 条数。
+
+| n（MMA/组） | 无逐组等待 cyc/MMA | 每组等待 cyc/MMA |
+| --- | --- | --- |
+| 1 | 263.4 | 394.5 |
+| 2 | 174.7 | 245.2 |
+| 4 | 106.0 | 140.8 |
+| 8 | 78.9 | 117.5 |
+| 16 | 66.5 | 85.4 |
+| 32 | 65.3 | 74.7 |
+
+n=16 时每条平均多 85.4−66.5=18.9 cyc；这是完整协议的差额。屏障深度 D 没有出现在这一除式中。[深度与组宽的各自窗口、分母及全部采样点](E20030-barrier-depth-group-size.tsv)
+
 <a id="participants-and-visibility"></a>
 
 ## warp 驻留
@@ -385,6 +404,8 @@
 | tcgen05 wait | 分别检查 ld 与 st 的完成通道、scoreboard 和跨线程边界。 [CUDA 13.2]，[13.2, 580.105] |
 | tcgen05 wait | 轻量读写未在本时序触发竞态，重 MMA 漏完成已有反例，不可证明普遍没有 hazard。 |
 | tcgen05 wait | 随机输入对 host 逐元素/位校验，clock64 计时、NCU 读吞吐与带宽，cuobjdump 对码，ptxas 核合法，按各操作的测法。 |
+
+[每四条一组时改变 A/B 供数的结果](E20003-tcgen05-mma-issue-and-completion.md#operand-supply-by-form)
 
 ## 相关实验与规格
 

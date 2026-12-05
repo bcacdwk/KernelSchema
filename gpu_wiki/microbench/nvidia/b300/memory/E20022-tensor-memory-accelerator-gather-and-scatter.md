@@ -135,7 +135,7 @@ random4、stages=2、grid=148、每行 512 B、tile=2048 B 得 1184.29 GB/s。bu
 
 ## tma gather4 · 测量与输入条件
 
-按索引组合和 tile 选择 gather4，对比连续拷贝时应配齐有用字节。
+随机四行、grid=148、nGathers=512、4 stages 时，每行 256/512/1024 B 对应每次 gather 的有效载荷 1024/2048/4096 B，实测为 592.43/1186.32/2371.47 GB/s。每行 512 B 的另一项四级持续微测给 1967 GB/s，两组没有相同的完整实验条件。[另一次冷 gather 的 cycles 与稳态 GB/s](E20022-tensor-memory-accelerator-gather-and-scatter.md#tma-gather-scatter-variants) · [32/64 KiB bulk 等待一次完成](../scheduling/E20027-asynchronous-resource-occupancy-and-interference.md#bulk-tile-windows)
 
 共同输入：rows_per_gather=4，格式=u32(4B)，对齐=128B(TMA box)，执行单元=TMA-unit，稀疏性=dense，逐位一致=256/256 (verify)，page_gpu=GPU3。
 

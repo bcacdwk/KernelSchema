@@ -1,6 +1,6 @@
 # E21601 PPU001 的 shared bank 与 AIU 搬运
 
-PPU001 的 shared 地址按 32 个 4 B bank 分组。固定 warp 与字节宽度、改变跨距时，应分开同址与同 bank 不同字。AIU 测例在 PPU001 对 2–32 KB 的 GMEM→SMEM→GMEM 搬运，将 warp 级 bulk 与逐线程 4 B cp.async 比较。实验未提供可把 LBM 单列为计时端点的定义或读数。
+PPU001 的 HGGC 示例按 32 个 4 B bank 解释 shared 访问。固定 warp 与字节宽度、改变跨距时，应分开同址与同 bank 不同字。AIU 测例在 PPU001 对 2–32 KiB 的 GMEM→SMEM→GMEM 搬运，将 warp 级 bulk 与逐线程 4 B cp.async 比较。实验未提供可把 LBM 单列为计时端点的定义或读数。
 
 **何种访存模式暴露 bank 冲突，AIU 搬运的端点在哪里？**
 
@@ -12,39 +12,34 @@ PPU001 的 shared 地址按 32 个 4 B bank 分组。固定 warp 与字节宽度
 
 <a id="access-patterns"></a>
 
-## PPU001 · 访存工况
+## FP32 跨距扫描：每次 launch 计多少 shared 读？
+
+HGGC 的示例支持 PPU001/PPU0015。一 CTA 有 256 线程、32 KiB shared，每线程读 256 个 FP32，实际试 stride=1、2、4、8、16、32（单位为元素）。每次 launch 分子为 `256 × 256 × 4 = 262144 B`。每个 stride 单独热身一次，两 HGGC event 夹住 1000 次完整 kernel，按平均时间算有效 GB/s；窗口包括初始化、同步及写回，efficiency 用该档 GB/s 除以 stride=1 的 GB/s。见到的是测法，未附板卡速度数表。
+
+每次读的字下标是 `(线程号 × stride + i) mod 8192`。对固定 i，一个 warp 取 stride=8，在示例的 32 个 4 B bank 映射下会访问 4 个 bank，每个 bank 对应 8 个不同字。广播要多个 lane 取同一个字；原扫描没有 stride=0 的广播测格。
 
 **实验设置与作者报告**
 
 | 对象或问题 | 数值或结论 | 设备、方法与输入 |
 | --- | --- | --- |
-| stride sweep | 1…32 FP32 elements | ppu001, ppu0015 · 项目说明：同 warp 不同地址命中同 bank 的 stride 实验，计有效 GB/s 与相对效率，未见实值。 测试配置 |
+| stride sweep | 1、2、4、8、16、32 FP32 elements | ppu001, ppu0015 · 项目说明：同 warp 不同地址命中同 bank 的 stride 实验，计有效 GB/s 与相对效率，未见实值。 测试配置 |
 | allocation/copy strategies | 256KB–4MB working set | ppu001, ppu0015 · managed、zero-copy、pinned async、pageable sync，测例目的与范围，未发布数表。 测试配置 |
 | coalesced/strided device clocks | cycle counter cycles | ppu001, ppu0015 · 两种编译路径共享访问模式，不据此编造延迟。 测试配置 |
 
-**软件实现或预算条件**
-
-| 属性或实验项 | 值与单位 | 适用范围 |
-| --- | --- | --- |
-| stride sweep | 1…32 FP32 elements | ppu001, ppu0015（库或项目条件），项目说明：同 warp 不同地址命中同 bank 的 stride 实验，计有效 GB/s 与相对效率，未见实值。 |
-| allocation/copy strategies | 256KB–4MB working set | ppu001, ppu0015（库或项目条件），managed、zero-copy、pinned async、pageable sync，测例目的与范围，未发布数表。 |
-| coalesced/strided device clocks | cycle counter cycles | ppu001, ppu0015（库或项目条件），两种编译路径共享访问模式，不据此编造延迟。 |
-
 <a id="aiu-transfer"></a>
 
-## aiu transfer
+## PPU001 的 AIU 与 cp.async：往返路径共用一个逻辑载荷
 
-**实验设置与作者报告**
+HGGC 示例以 BF16 张量 rows×1×64 比较两条完整拷贝路径，rows 取 16/32/64/128/256，一个 CTA 中每 16 行分配一个 warp。每路均先热身一次，再由一对 HGGC event 计 1000 次完整 kernel 的平均时长。
 
-| 对象或问题 | 数值或结论 | 设备、方法与输入 |
+| 路径 | 计时段中的操作 | GB/s 的分子 |
 | --- | --- | --- |
-| GMEM→SMEM→GMEM comparison | 2–32 KB | ppu001 · bf16、五种张量，逐线程 4-byte cp.async 对比按 warp 的 AIU bulk，README 指 ppu0015 不支持相关指令。 测试配置 |
+| cp.async | 每线程 4 B 从 GMEM 搬到 SMEM，等待、同步后写回 GMEM | rows × 64 × 2 B |
+| AIU | 每 warp 由 lane 0 发 3D bulk，等待、同步，经 tc01 的 ldmatrix 解 swizzle 后写回 GMEM | 同一份 rows × 64 × 2 B |
 
-**软件实现或预算条件**
+如 64×1×64 是 4 warp、128 线程，分子为 **8192 B**，往返的读和写只计一份有效载荷。speedup 为相同形状 AIU GB/s 除以 cp.async GB/s。只凭这些字节和试验源码还缺运行时间，无法求实得速率。
 
-| 属性或实验项 | 值与单位 | 适用范围 |
-| --- | --- | --- |
-| GMEM→SMEM→GMEM comparison | 2–32 KB | ppu001（库或项目条件），bf16、五种张量，逐线程 4-byte cp.async 对比按 warp 的 AIU bulk，README 指 ppu0015 不支持相关指令。 |
+该旧示例限定 PPU001，依赖 tc01 的具体指令组合。PPU0015（如 M890）有自己的 tc02 与 AIU 搬运路径。[PPU0015 的 2D tile、5D im2col 与地址粒度](../../../hardware/t-head/E10021-ppu001-hardware-specifications.md#ppu0015-aiu)
 
 ## 相关实验与规格
 

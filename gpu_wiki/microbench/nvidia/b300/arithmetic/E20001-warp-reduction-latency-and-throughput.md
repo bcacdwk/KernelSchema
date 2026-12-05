@@ -1,10 +1,20 @@
 # E20001 warp 归约、shuffle 与投票
 
-单 warp 的 redux.sync.max.f32 依赖链测得 31 cyc；QuACK 的 B300/SM103a 独立归约在 1 CTA/SM、256 threads 下得到 1.70–1.71 warp-inst/clk/SM。前者可估计下一步等待结果的时间，后者可估计有足够独立工作的持续发射率。
+单 warp 的 redux.sync.max.f32 依赖链测得 31 cyc；QuACK 的 B300/SM103a 独立归约在 grid.x=可见 SM 数、256 threads/CTA 下得到 1.70–1.71 warp-inst/clk/SM。前者可估计下一步等待结果的时间，后者可估计有足够独立工作的持续发射率。
 
 **CREDUX 的依赖延迟和多条独立归约的发射率分别是多少？**
 
 静态检查。在 PTX 9.1 中编译 sm_103a 的 redux.sync.max.f32，检查同一函数是否生成 CREDUX.MAX.F32。下面的独立 PTX 输入与汇编命令只检查编码，时间取自各自的测量窗口。
+
+<a id="conditions"></a>
+
+## 配对测量如何布置 CTA、计算分子和时间
+
+QuACK 在 B300 上查询设备 SM 数作为 grid.x，每块 256 线程。每次启动先设 prefer-shared 与最大 shared carveout 偏好。带 shared 的核申请 `min(块的 opt-in 上限或默认回退, 每 SM shared 上限)` 字节，纯归约申请 0。访问区为 16 步 × 256 线程 × 16 B = 65,536 B，程序再预留 128 B 作起址对齐检查。该核的 occupancy API 返回每 SM **最多**可驻留的 CTA 数。采集没有记逐 CTA 的 SM 坐标。
+
+一次热身后独立启动计时。线程 0 记从热循环开始到末端 CTA 同步后的 `clock64` 差值，跨 CTA 取最大值。16 B/lane 的连续访问每 warp 共 512 B，分成四个对齐的 128 B 事务。每块 shared 读或写的分子为 50,000 × 16 × 256 × 16 = **3,276,800,000 B**。r4 每步四条满 warp 归约，八个 warp 的分子为 **25,600,000 warp-inst**，每条 128 个寄存器输入字节。
+
+按作者单跑近似值，读、写、归约各需 3,276,800,000/128 = 25.60 M、3,276,800,000/112 ≈ 29.26 M、25,600,000/1.71 ≈ 14.97 M 周期。混跑读+r4 与写+r4 分别用自己的两个单跑时间计算分母。实测周期除以两者的最大值为 1.03、1.00，除以两者之和为 0.65、0.66。31 cyc 的依赖链由另一个实验得到。[B300 五个配对工况的 CUDA 小例、编译及输出](../../../../examples/instructions/README.md#credux-paired)
 
 <a id="credux-max-f32"></a>
 
@@ -21,11 +31,11 @@
 | 问题 | 实验设置 | 原报结果与分母 |
 | --- | --- | --- |
 | 下一条归约必须等上一条结果 | B300，`redux.sync.max.f32`，1 CTA × 32 threads 的真依赖链，`clock64`，多次取最小 | **31 cyc/依赖归约**。 |
-| 多条独立归约能发多快 | QuACK B300/SM103a，1 CTA/SM、256 threads。先热身，另一次启动用 `clock64` 计热循环，取最慢 CTA 周期 | **1.70–1.71 warp-inst/clk/SM**，其中与混跑配对的独立 r4 约 1.71。 |
+| 多条独立归约能发多快 | QuACK B300/SM103a，grid.x=可见 SM 数、256 threads/CTA。先热身，另一次启动用 `clock64` 计热循环，取最慢 CTA 周期 | **1.70–1.71 warp-inst/clk/SM**，其中与混跑配对的独立 r4 约 1.71。 |
 | 每周期处理多少输入 | 满 warp 每次 FP32 归约有 32 lanes × 4 B = 128 B 的寄存器输入 | 作者另列约 **217–218 input B/clk/SM**。SMEM 或 HBM 流量要另查读写指令。 |
 | 对应 PTX 是否能编码 | 本页独立 `test`，PTX 9.1、ptxas 13.1.115、`sm_103a`、full mask | 函数相对 PC `0x40` 为 `CREDUX.MAX.F32 UR6, R0`。两组历史计时各自的 cubin 未与此静态对象配对。 |
 
-QuACK 的 r4 每轮 16 个交错步、每步 4 条归约，轮用 8 条寄存器链。一 CTA 有 8 个 warp，故分子为 50,000 × 16 × 4 × 8 = **25,600,000 条动态 warp 归约/CTA**。分母是本次所有 CTA 中最大的热循环周期数，原设置每 SM 一 CTA。单 warp 依赖链的分子则是串行归约次数，时间除以这个次数才得到周期/归约。[用 SHFL 自测单链与多条独立链](../measurement/E20050-dependency-chain-and-independent-issue-windows.md#warp-shuffle-example)
+QuACK 的 r4 每轮 16 个交错步、每步 4 条归约，轮用 8 条寄存器链。一 CTA 有 8 个 warp，故分子为 50,000 × 16 × 4 × 8 = **25,600,000 条动态 warp 归约/CTA**。分母是本次所有 CTA 中最大的热循环周期数，发射 CTA 数取设备报告的 SM 数。单 warp 依赖链的分子则是串行归约次数，时间除以这个次数才得到周期/归约。[用 SHFL 自测单链与多条独立链](../measurement/E20050-dependency-chain-and-independent-issue-windows.md#warp-shuffle-example)
 
 配对实验按独立 shared 读/写与独立 r4 的速率分别估算两个阶段时间。以两时间的较大者预测完全重叠，以两时间之和预测串行。读+r4 的实测周期除以这两个预测约为 **1.03、0.65**，写+r4 约为 **1.00、0.66**。其中 shared 的分子为实际读/写的字节，SHFL 的字节率则按 4 B/lane 的有效数据换算。
 
@@ -210,9 +220,9 @@ QuACK 的 r4 每轮 16 个交错步、每步 4 条归约，轮用 8 条寄存器
 
 <a id="dependency-variants"></a>
 
-## dependency · 助记符、SASS 与时间窗
+## SHFL 蝶形交换、五级 shuffle 归约树和 REDUX 各等多久？
 
-下列测时行都来自 独立微测 上的单 warp、1×32、`clock64` 依赖链，多次取最小。 是同一批对照， 键按拼法定位，不能把同批对照算作更多独立样本。
+单 warp、1×32、`clock64` 串行依赖链，多次测时取最小。SHFL 从同一 warp 的另一 lane 取寄存器值，不访问 shared bank。单步的分母是一条 SHFL，整树的分母是五条 SHFL 加五条整数加法构成的一次归约。独立链的发射率另按 warp-inst/clk 计。[单链与多链的 CUDA 小例](../measurement/E20050-dependency-chain-and-independent-issue-windows.md#warp-shuffle-example)
 
 | PTX 或实现 | SASS / 工作量 | 结果 |
 | --- | --- | --- |
@@ -221,6 +231,8 @@ QuACK 的 r4 每轮 16 个交错步、每步 4 条归约，轮用 8 条寄存器
 | 五级 shuffle 加法树 | 原整数和对照共 10 条指令 | 161 cyc/整树 |
 | `match.sync.any.b32` | `MATCH.ANY` | 94 cyc |
 | `redux.sync.add.f32` | 对给定 FP32 操作数，ptxas 13.1.115 在 `sm_103`、`sm_103f`、`sm_103a` 均拒绝 | 无可执行计时 |
+
+另一次 2026-07-10 的 SM103 legacy ISA 实验将单 warp 的 bfly 依赖链记为 **26.0 cyc**。该条目只保存了这一值和实验身份，未给循环体、计时边界与重复统计。要在同一批比较单步和五级树，用上表的 **53 / 161 cyc**；若要用 26.0 cyc 估计自己的链，仍需核自己的 SASS 与测窗。[legacy ISA 的 bfly 依赖链字段](E20011-bitwise-dequantization-and-permutation.md#bit-rearrangement)
 
 QuACK 另在 B300 上配对运行 conflict-free shared load/store 与同一 CREDUX r4。 实际时间除以“完全重叠预测时间（两个单测所需周期取大）”，read 为约 **1.03**、write 约 **1.00**，若分母改为两段时间相加，则分别为 **0.65、0.66**。 这一现象依赖归约种类、访问地址及交错比例。 对于 SMEM + 四条 **SHFL**，作者另有一组具名 H100 的结果。
 
@@ -255,7 +267,9 @@ grep -nE '[.]text[.]test|0040.*CREDUX' probe.sass
 
 ## 同步与参与条件
 
-B300 / SM103a 的独立 CREDUX.MAX.F32 约 1.70–1.71 warp-inst/clk/SM，与同一探针的无 bank conflict shared 读、写都可重叠。 这些比例来自每 SM 一 CTA 的 clock64 热循环，按最慢 CTA 的周期归一。 成对循环的竞争不能直接给相依 warp 指令的周期数。
+B300 / SM103a 的独立 CREDUX.MAX.F32 约 1.70–1.71 warp-inst/clk/SM，与同一探针的无 bank conflict shared 读、写都可重叠。 这些比例来自 grid.x 等于设备 SM 数的 clock64 热循环，按最慢 CTA 的周期归一。 成对循环的竞争不能直接给相依 warp 指令的周期数。
+
+[QuACK CREDUX.MAX.F32 小例的 CUDA 源码](../../../../examples/instructions/quack_gpu_pipe_microbench.cu)
 
 ## 相关实验与规格
 

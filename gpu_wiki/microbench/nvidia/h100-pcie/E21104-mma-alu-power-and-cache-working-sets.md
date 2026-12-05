@@ -16,21 +16,25 @@ GH100 PCIe 在 Jarmusch 等的指针链实验中，工作集大于 55 MB 时约 
 
 ## H100-PCIe · 指令与计时
 
+若比较 GH100 和 GB203 的整次矩阵调用，请按形状读[FP8 Dense GEMM 表 VII 与 RTX 5080 图注的单位冲突](../rtx-5080/E21403-alu-tensor-power-and-cache-working-sets.md#dense-fp8-gemm)。
+
 **论文方法与观察**
 
 | 对象或问题 | 数值或结论 | 设备、方法与输入 |
 | --- | --- | --- |
-| MMA completion | 1.65625 cycles | H100 PCIe / GH100 · ILP=1，1 warp · 依赖/完成时延 |
+| MMA completion | 1.65625 cycles | H100 PCIe / GH100 · ILP=1，1 warp · 图 5，作者报告的 completion cycles/instruction |
 
 <a id="mixed-alu-chains"></a>
 
-## mixed alu chains
+## 混合 INT32 mad 与 FP32 fma 的 true / completion 周期
+
+表 III 比较 INT32 `mad`、FP32 `fma` 以及混合两者的指令流，FP64 单列。每格依次为串行依赖链的 true latency、独立指令可重叠的 completion latency，单位均为 cycles/instruction。每种负载执行 1024 次取均值，GB203 的首轮偏高，作者将其排除。论文没有给出 Mixed 1/2 的精确顺序和比例。
 
 **Jarmusch 等的论文数据**
 
 | 版本与设备 | 字段与结果 | 原操作数及条件 |
 | --- | --- | --- |
-| 2507.10789v2 · H100 PCIe / GH100 | GPUs = GH100，Pure INT32 = 4/16.69 cycles，Pure FP32 = 4/7.86 cycles，Mixed 1 = 31.62/16 cycles，Mixed 2 = 43.54/20 cycles，Pure FP64 = 8.04/13 cycles | GPUs=GH100，原表用 true/completion 成对报告，图 1 和第 IV.A 节给出计时定义。GB203 名称见设备表 I。 |
+| 2507.10789v2 · H100 PCIe / GH100 | GPUs = GH100，Pure INT32 = 4/16.69 cycles，Pure FP32 = 4/7.86 cycles，Mixed 1 = 31.62/16 cycles，Mixed 2 = 43.54/20 cycles，Pure FP64 = 8.04/13 cycles | GPUs=GH100，原表用 true/completion 成对报告，第 IV 节开头给出两种定义，第 IV.A 节说明 clock64 开销。GB203 名称见设备表 I。 |
 
 <a id="power-by-dtype"></a>
 

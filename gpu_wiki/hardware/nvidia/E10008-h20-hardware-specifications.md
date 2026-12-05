@@ -110,3 +110,5 @@ H20 的参考配置给 78 SM、约 39.6 FP32 TFLOP/s、148 BF16 Tensor TFLOP/s�
 | num_units | 78 SM |
 | unit_type | SM |
 | description | NVIDIA H20 (sm_90, Hopper) |
+
+[H20 的 FFPA self、decode 前后向](../../microbench/nvidia/cross-card/E21702-attention-directions-and-precision-by-device.md#h20)

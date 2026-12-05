@@ -106,6 +106,8 @@ identity tensor 存在的是坐标映射，按 shape=(2,3) 在 (1,2) 索引时�
 | store_scale_to_smem | `cute.make_identity_tensor((tile_m, tile_n))` | `tScS = thr_mma.partition_C(cS)` |
 | CPDeltaRuleMNPrecomputeSm90.compute_loop_body | `cute.make_identity_tensor((self.D, self.BLK))` | `tYcK = y_thr_mma.partition_C(cK)` |
 
+第一行是对 setter 转发参数的检验。具体到 shape=(2,3,4)，索引转成 (None,1,2)。[读写补丁的条件和本地算例](E70007-jit-targets-and-ffi-inputs.md#slice-canonicalization)
+
 <a id="detail-16"></a>
 
 ## 给指针换一个 layout 会搬数据吗

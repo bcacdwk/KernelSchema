@@ -30,6 +30,12 @@ TMEM LOAD 用一个 32-bit 地址寄存器，返回每 lane 的若干 32-bit 数
 
 16dp×32b 是要注意的反例：实际 PTX 为 16x32bx2，小半片有两份，R=1 仍是一个数据字而不是半个字。16dp×256b 的 R=1 则给四个字。同规格名尾带 _16b 的 pack/unpack 会改变 16 位分量如何装进字，不能仅凭字数判断元素解释。完整图块的逻辑 dtype、lane 参与、TMEM 地址与 wait::ld/wait::st 各自核验。
 
+<a id="x8-plain-packed"></a>
+
+### 32dp×32b、R=8 时 CuTe 的八个数据字覆盖多少列？
+
+LOAD 的一个 b32 地址和八个 b32 数据字属于不同的 operand。普通形式每个 lane 的 r0…r7 各持一列；`_16b` 对应的 pack 每个字接收相邻两列各一个半字，一共 16 列。STORE 交换地址与数据所在的操作数位置，unpack 把半字分回两列。例基列 C=32，普通 r3 对列 35，pack/unpack 的 r3 对列 38、39。一项 x8 的 warp 寄存器载荷两种形式都是 1,024 B。若确认真实 tile 的逻辑元素数，还需选对 A 或 D 的矩阵形状、每 warp 的行组及其对齐。[四版 ISA 图号与目标反例](../ptx/E80007-tensor-memory-allocation-and-completion.md#x8-versions) · [由 w、lane、step、r 枚举地址](../../examples/layout/README.md#tmem-x8)
+
 <a id="detail-5"></a>
 
 ## Hopper 的寄存器 fragment 迁到 SM100 时要改哪一个槽

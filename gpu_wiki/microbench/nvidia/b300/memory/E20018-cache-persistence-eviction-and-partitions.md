@@ -4,6 +4,14 @@
 
 **同一工作集重复访问或改变访问策略后可观察何种收益？**
 
+<a id="l2-policy-comparisons"></a>
+
+## 同样节省 0.16 GB，逐次提示、缓存策略和 stream 窗口各测了什么？
+
+B300 的 32 MB 热区跨 6 次读取，普通策略的热读约 197 千 cyc，DRAM 约 1.21 GB。用 fractional 缓存策略配合带 cache_hint 的载入，热读约 85 千 cyc、L2 hit 0.04%→4.62%；用 stream 的 accessPolicyWindow（hitProp=Persisting、hitRatio=1.0）且载入不用 PTX hint，则约 133 千 cyc，原报 0.04%→9.36%，复核记录写 9.29%。两者 DRAM 都约 1.05 GB，与 5×32 MB 的重读差相符。各自热读时间比约 2.32 和 1.48。
+
+在另一个 8 MB 热区加 256 MB 干扰的实验中，只改变逐条 load 的 evict-last 提示，普通读取为 754 cyc，带提示为 747 cyc，同窗 HBM 参照 746 cyc。另一个 100 MiB 连续扫八遍、grid 592×256 线程的 256-bit 读取报告 0.21213 ms、3954.5 GB/s；实际分子是 104857600×8 B，含计算的内核限制了绝对速率。这些访问策略各有自己的热区、驱逐负载和计时段。
+
 <a id="hbm-and-l2-bandwidth"></a>
 
 ## rates 的参数与测量口径

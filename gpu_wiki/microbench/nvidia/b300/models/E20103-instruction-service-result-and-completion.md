@@ -50,6 +50,12 @@ control.nanosleep 的一个字段指向 structural.nanosleep_requested。 固定
 | instruction.service：issue_interval_cycles, result_latency_cycles | 当前字段只填占位，使用模拟输出时须把这一分支单独标示。 |
 | instruction.service：completion_latency_cycles, issue_interval_cycles, result_latency_cycles，storage.shared.fence：cycles, enabled, service_interval_cycles | 作者以实验来源标定这些模型字段，应用到一个测量问题时须再配对操作数和原窗口。 |
 
+<a id="constant-load-service"></a>
+
+## LDC 与 LDCU 的模型 issue 和 return 各取哪个字段？
+
+两者在谓词开启（predicated_on=1）时共用 LSU/SMSP。发布模型的 `issue_interval_cycles / result_latency_cycles / completion_latency_cycles` 对这两行均按 0/1/1 的结构约定填写。返回服务另设 `return_interval_cycles=2` cycles、`warp_inflight_group=4`；`return_chain` 在 LDC 为 2、LDCU 为 4。只有 LDC 行还列 `sm_service_interval_cycles=2`。工作集、广播或逐 lane 不同地址的查表要用[各组实测 cyc/load](../memory/E20039-constant-cache-broadcast-and-divergent-addresses.md#constant-cache-conditions)。
+
 <a id="service-result-completion"></a>
 
 ## service result completion

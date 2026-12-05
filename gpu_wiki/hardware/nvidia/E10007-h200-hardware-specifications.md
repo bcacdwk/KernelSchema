@@ -111,3 +111,11 @@ H200 的 Hopper 规格表列 FP32 CUDA Core 67.0 TFLOPS；相同的执行目标�
 ## 相关实验与规格
 
 [H200 逐精度张量吞吐](../../microbench/nvidia/h200/E21201-tensor-throughput-and-unsupported-dtypes.md) · [H200 的 FFPA 前向与反向](../../microbench/nvidia/h200/E21202-ffpa-attention-forward-and-backward.md)
+
+[H200 SXM 的 BF16、不同 D 和 Triton 基线](../../microbench/nvidia/cross-card/E21702-attention-directions-and-precision-by-device.md#h200)
+
+<a id="property-query-latency"></a>
+
+## 什么情况下每次 attention 调用会多一段宿主设备查询？
+
+FlashInfer 的 FMHA v2 作者注释记录，H200 上每次同步调用 `cudaGetDeviceProperties` 约 1.7 ms。旧路径在每次构造 CudaDevice 时查询，可能使每次 forward 的主机调用都付这项开销；该记载未附单次日志或驱动版本。现实现以 C++ 函数局部静态变量保存 device ordinal **0** 的属性，首次成功初始化后，后续构造复制该缓存，并由 major×10+minor 计算 SM 编号。若当前设备已换到另一种卡，读取到的仍是 0 号卡属性。这一历史量描述宿主查询，不是 attention kernel 的 GPU 执行时长。[设备编号与 launch 准入](../../programming/cuda-cpp/E50012-occupancy-and-launch-geometry.md#green-partition)

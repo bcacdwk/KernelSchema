@@ -62,6 +62,10 @@ B300 的全局内存实验以一个线程沿自然对齐的 `void**` 随机单�
 
 这 10 个工况均未报告带宽、冲突、占用率或 sector 利用率。要比较多个独立请求的持续速率，需要另选并行度和有效字节分母。异步操作占用 shared 路径时，可在同一 grid 用中性对照和四连发 TCGEN05 拷贝分别测发射窗、shared 探针峰值和完成窗。[异步资源占用与配对对照](../scheduling/E20027-asynchronous-resource-occupancy-and-interference.md#async-occupancy-conditions)
 
+[按请求百分比查有效 L1 下界与转折](../scheduling/E20043-resident-warps-blocks-and-launch-resource-limits.md#carveout-threshold)
+
+[用请求大小、时延和带宽求在途深度](../measurement/E20046-roofline-bandwidth-compute-and-stage-budgets.md#requests-in-flight)
+
 ## 相关实验与规格
 
 [缓存驻留、驱逐与分区](E20018-cache-persistence-eviction-and-partitions.md) · [TLB reach 与页表](E20040-tlb-reach-page-size-and-address-translation.md) · [B300 的硬件规格与适用条件](../../../../hardware/nvidia/E10001-b300-hardware-specifications.md) · [LDGSTS 与 TMA 流水的有效带宽](E20004-ldgsts-and-tma-pipeline-bandwidth.md#ldgsts-tma) · [双卡 NVLink 读写方向](E20005-peer-transfers-and-nvlink-direction.md#p2p) · [异步资源占用与探针干扰](../scheduling/E20027-asynchronous-resource-occupancy-and-interference.md#async-occupancy-conditions) · [参考 active.max 的实际测窗和序号](../../../../profile/nsight-compute/nvidia-sm103/2026.1.1.0/E40009-active-cycles-case-identity.md#active-cycles) · [按 SASS 操作校准依赖、结果和发射](../measurement/E20110-sass-dependency-and-issue-calibration.md#calibration-windows)

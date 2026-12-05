@@ -20,6 +20,8 @@ NVIDIA CUTLASS 例89（`e8ecfad7`）用 E2M1 输入。A 在矩阵合同中为 ro
 
 CUTLASS 59b61c60 的同名例使用 128×128×768 的 tile 和编译期固定的 2×4×1 cluster。其默认值同为 E2M1、UE4M3/VS16、FP32 累加和 BF16 写回。若要比较两个版本的 CTA 数与 scale，须把旧版的固定几何与 e8ecfad7 的 1SM/2SM 以及运行时 preferred/fallback 分开。
 
+两种 tile 的 AB / SF 环为 4 / 7 与 6 / 7，事务字节按 atom 涵盖的 CTA 数计算。[两次整除与 barrier 计数](E60008-pipeline-storage-and-wait.md#stages)
+
 <a id="detail-3"></a>
 
 模板的层级会改变哪些 tile 可用。例如 `N=64` 符合底层 Ultra atom 的 N 粒度，例 89 使用的 collective 只收 CTA N 为 128、192、256。实际运行例 89 还要通过工具链和设备检查，程序会核 CC 是否恰为 10.3，随后核 `can_implement`、执行并与 host GEMM 的输出比较。启用引用实现后还需看到原程序的验证结果，单看退出码可能只经过设备门禁。此页的实证范围是主机布局与离线构建。
@@ -33,6 +35,20 @@ CUTLASS 59b61c60 的同名例使用 128×128×768 的 tile 和编译期固定的
 <a id="detail-5"></a>
 
 在 `examples/layout` 运行 `python3 scale_layout.py`。程序按行分解和 k//16 枚举所有偏移，得到 SFA 0–511、SFB 0–1023。这是本例的物理元素数，每个 UE4M3 元素占 1 B。第一行的下一个分组偏移为 1，相邻一行第一个分组的偏移为 16。程序只执行主机代码。
+
+<a id="scale-padding"></a>
+
+## K=80 只有五组 scale，为什么和 K=128 占同样空间？
+
+固定例 89 的 `Sm103BlockScaledConfig<16>`，M=128、N=256、L=2。每个 UE4M3 scale 占 1 B，沿 K 广播 16 个位置。一个 128 行 × 64 K 的原子占 512 B，K 跨入第二个原子时分配整块。下表的物理容量是例 89 实际采用的 `size(filter_zeros(layout))` 按每 batch 折算，在这些形状下也等于每 batch 的 cosize。
+
+| 逻辑 K | 每行有效组 | 每 batch 有效 SFA / SFB 个数 | 每 batch 物理 SFA / SFB，亦即下批首字节 |
+| ---: | ---: | ---: | ---: |
+| 64 | 4 | 512 / 1,024 | 512 / 1,024 B |
+| 80 | 5 | 640 / 1,280 | 1,024 / 2,048 B |
+| 128 | 8 | 1,024 / 2,048 | 1,024 / 2,048 B |
+
+K=80 时两批合计分配 2,048 / 4,096 B。以各侧首字节为 0，A(行0,k64,批0)=512，B(行128,k0,批0)=1,024、B(行128,k64,批0)=1,536。换 K 时可令 G=ceil(K/64)，把第 `row//128` 个行块、第 `k//64` 个 K 块的基址写作 `512*(G*(row//128)+k//64)`，块内仍用上面的 128 行交错和 `(k%64)//16`。按各侧 batch stride 再移到相应批。原生 CuTe 头在 host 上可以算出这些地址，完整 GEMM 的 K 对齐、设备门槛与 can_implement 另行检查。[可改 K、批次的主机小例](../../examples/layout/README.md#run) · [SM103 scale layout](https://github.com/NVIDIA/cutlass/blob/e8ecfad75b44d1ad56264f5001d877e9e47fe080/include/cutlass/detail/sm103_blockscaled_layout.hpp#L48-L111)
 
 <a id="epilogue"></a>
 

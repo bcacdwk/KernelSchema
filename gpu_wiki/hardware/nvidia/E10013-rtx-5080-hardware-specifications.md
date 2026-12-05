@@ -91,6 +91,8 @@ Aaron Jarmusch 等将 RTX GeForce 5080 标为 GB203。 论文将 FP32 与 INT32 
 
 ## 相关实验与规格
 
+[H100 PCIe / RTX 5080 的 FP8 Dense GEMM：按调用时长重算与表 VII 原值](../../microbench/nvidia/rtx-5080/E21403-alu-tensor-power-and-cache-working-sets.md#dense-fp8-gemm)。
+
 [RTX 5080 的 ALU、精度功耗与缓存工作集](../../microbench/nvidia/rtx-5080/E21403-alu-tensor-power-and-cache-working-sets.md)
 
 实验与规格表据 Aaron Jarmusch 等的论文改编，按设备、精度与计时窗重新编排。[论文与原表](https://arxiv.org/html/2507.10789v2) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

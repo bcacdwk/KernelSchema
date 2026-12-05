@@ -118,8 +118,8 @@ Moral 的 00_ldgsts_s2_bif16 报告，NCU 2025.4.0.0。 34/34 同一研究机报
 
 | 对象或问题 | 数值或结论 | 设备、方法与输入 |
 | --- | --- | --- |
-| paired isolated SMEM read | ~128 B/clk/SM | B300 / SM103a · 1 CTA/SM，256 threads，50,000 iterations，16 interleaved steps/iteration，clock64 热循环，以最慢 CTA 的 cycles 为分母，uint4/active lane，独立 SMEM 为实传字节，SHFL 32-bit×32 为 useful，REDUX 折算 input。 paired 的 r4 每 step 四条归约。 · 作者独立/混跑吞吐，无依赖延迟 |
-| paired isolated SMEM write | ~112 B/clk/SM | B300 / SM103a · 1 CTA/SM，256 threads，50,000 iterations，16 interleaved steps/iteration，clock64 热循环，以最慢 CTA 的 cycles 为分母，uint4/active lane，独立 SMEM 为实传字节，SHFL 32-bit×32 为 useful，REDUX 折算 input。 paired 的 r4 每 step 四条归约。 · 作者独立/混跑吞吐，无依赖延迟 |
+| paired isolated SMEM read | ~128 B/clk/SM | B300 / SM103a · grid.x=设备 SM 数，256 threads/CTA，50,000 iterations，16 interleaved steps/iteration，clock64 热循环，以最慢 CTA 的 cycles 为分母，uint4/active lane，独立 SMEM 为实传字节，SHFL 32-bit×32 为 useful，REDUX 折算 input。 paired 的 r4 每 step 四条归约。 · 作者独立/混跑吞吐，无依赖延迟 |
+| paired isolated SMEM write | ~112 B/clk/SM | B300 / SM103a · grid.x=设备 SM 数，256 threads/CTA，50,000 iterations，16 interleaved steps/iteration，clock64 热循环，以最慢 CTA 的 cycles 为分母，uint4/active lane，独立 SMEM 为实传字节，SHFL 32-bit×32 为 useful，REDUX 折算 input。 paired 的 r4 每 step 四条归约。 · 作者独立/混跑吞吐，无依赖延迟 |
 
 <a id="vector-issue-and-dependencies"></a>
 
@@ -229,6 +229,10 @@ op/cyc/SM、elem/cyc/SM 与每 warp 的 cyc/unit 分母各自独立。 循环回
 | --- | --- | --- |
 | ldmatrix.m8n8.x1(LDSM.16.M88) | bw_gbps、conflict、occupancy_pct、sector_util_pct、txn_bytes 为 null | 1 |
 | ldmatrix.m8n8.x2、ld.shared.b32、ldmatrix.m8n8.x1、ld.shared.b32(XOR-swizzle)、ld.shared.v4.b32、ld.shared.v2.b32、ldmatrix.m8n8.x4 | bw_gbps、latency_cyc、occupancy_pct、sector_util_pct 为 null | 13 |
+
+[同段 TMA 写、cp.async、tcgen05.cp 对 ld.shared 的影响](../scheduling/E20027-asynchronous-resource-occupancy-and-interference.md#tma-vs-lsu)
+
+[独立 shared 的动态申请、访问足迹和最慢 CTA 分母](../arithmetic/E20001-warp-reduction-latency-and-throughput.md#conditions)
 
 ## 相关实验与规格
 

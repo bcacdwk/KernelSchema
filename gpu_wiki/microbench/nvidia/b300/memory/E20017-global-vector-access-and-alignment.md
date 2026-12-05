@@ -1,6 +1,6 @@
 # E20017 全局向量读写、对齐与事务
 
-v8.f32 每线程 32 B，自然对齐的偏移 32 B 在一次冷读中测得 6184.01 GB/s。相同逻辑载荷仍会因 lane 的 stride 或 gather 增加 sector/request。对齐错误导致的失败不产生吞吐数。
+v8.f32 每线程 32 B，自然对齐的偏移 32 B 在一次冷读中测得 6184.01 GB/s。相同逻辑载荷仍会因 lane 的 stride 或 gather 增加 sector/request。对齐错误导致的失败不产生吞吐数。 [顺序读、stride 及有效载荷的实测](E20017-global-vector-access-and-alignment.md#global-ld-conditions) · [FP32 标量 warp 的地址覆盖](E20017-global-vector-access-and-alignment.md#warp-sector-coverage)
 
 **同样的逻辑载荷因偏移、跨距、gather 或 v4/v8 会增加多少事务？**
 
@@ -13,7 +13,7 @@ v8.f32 每线程 32 B，自然对齐的偏移 32 B 在一次冷读中测得 6184
 | 128 位加载须满足 16B 自然对齐，此形态没有有效搬运时间，D1_pair=DRAM→reg，D2_instr=ld.global.v4.f32，D3_fmt=fp32(4B)，D4_shape=bytes=268435456，D5_pattern=contiguous，D6_align=4B-misaligned(128-bit)，D7_hint=default，D8_resid=cold-DRAM，D10_dir=load，D11_unit=LSU，D12_sparse=dense，负对照 |
 | 该具体向量宽度与指针偏移违反自然对齐，报告运行错误，无法计带宽，负对照 |
 
-v8.f32 每线程 32 B，偏移 32 B 保自然对齐，该格 6184.01 GB/s。常量路径 uniform、1 lane/64 KiB 的 155.81 cyc 不给这项带宽作分母。
+v8.f32 每线程 32 B，偏移 32 B 保自然对齐，该格 6184.01 GB/s。对照中的 155.81 cyc/load 来自 1 lane、64 KiB、统一地址的 [只读全局 ld.global.nc / LDG.E.CONSTANT](E20039-constant-cache-broadcast-and-divergent-addresses.md#constant-cache-conditions)。
 
 | 操作或负载 | 可用条件或失败原因 |
 | --- | --- |
@@ -261,11 +261,25 @@ op/cyc/SM、elem/cyc/SM 与每 warp 的 cyc/unit 分母各自独立。 循环回
 | LD_GLOBAL_V4 | coexist_degradation、cyc_per_loop_instr、elem_per_cyc_sm、issue_occupancy_cyc_per_unit_per_warp、latency_cyc、pct_of_structural_limit、throughput_op_per_cyc_sm 为 null | 1 |
 | LD_GLOBAL_V4 | cyc_per_loop_instr、elem_per_cyc_sm、latency_cyc、pct_of_structural_limit、sass/confirmed、共存/neutral_control_x、共存/over_control_x 为 null | 3 |
 
+<a id="warp-sector-coverage"></a>
+
+## 一个 warp 的标量跨距覆盖几个 32 B sector？
+
+设起始字节地址 32 B 对齐，32 个 lane 全部活动，各读 1 个 FP32。lane i 读 `base + 4 × stride × i` 起连续 4 B。stride=1 时 128 B 连续覆盖 **4 个 sector**；stride=2 时 128 B 有效载荷分布在 **8 个 sector**。若起点再偏 4 B，stride=1 已会覆盖 5 个。按 lane 地址枚举得到的是几何覆盖；这个标量步长 2 例没有同条件的硬件请求计数。[地址覆盖算法](../../../../examples/memory/warp_addresses.py) · [16 B/lane 向量的实际 stride 扫描](#global-ld-conditions)
+
 <a id="global-ld-conditions"></a>
 
-## global ld · 测量与输入条件
+## 顺序 HBM 读与跨距：同一次计时搬了多少有效字节？
 
-先配对标量/向量宽度、地址对齐、工作集和 cache operator。 misaligned 失败格保留实际 SASS 和失败条件。
+B300 上的冷全局读（DRAM→寄存器）用 `moved` 作分子。每线程连续取 4 个 FP32（16 B），512 MiB 数据、592 CTA × 256 线程、stride=1、offset=0，探针报告 **6154.52 GB/s**。按印出的时长重算：536870912 B ÷ (0.08723 ms × 10⁶) = **6154.66 GB/s**。毫秒印值已舍入，GB 为十进制。这个窗口只给载荷和计时，实际 DRAM 读、写各多少字节仍缺同一 launch 的物理计数。
+
+| 冷读模式（都用 ld.global.v4.f32，592 × 256，offset=0） | 分配范围 | 有效读取 B | 报告的 ms | 原报 GB/s | 源格 sector/request、利用率 |
+| --- | --- | ---: | ---: | ---: | --- |
+| 连续 load，vw=4，stride=1 | 512 MiB | 536870912 | 0.08723 | 6154.52 | 16，100% |
+| strided，步长 1 个 16 B 向量 | 256 MiB | 268435456 | 0.06387 | 4202.71 | 16，100% |
+| 同一 strided 模式，步长 2 个 16 B 向量 | 256 MiB | 134217728 | 0.04630 | 2898.62 | 32，50% |
+
+后两行的缓冲区相同，步长翻倍使触及的向量数和有效字节减半。另一组以**元素**为步长的扫描记录 2334→1583 GB/s，stride=1 基线含部分 L2 命中，需单独使用。若要判断标量读是否合并，先看[按 warp 地址计算 32 B sector 覆盖](#warp-sector-coverage)。
 
 共同输入：格式=fp32(4B)，执行单元=LSU，稀疏性=dense。
 
@@ -336,7 +350,7 @@ op/cyc/SM、elem/cyc/SM 与每 warp 的 cyc/unit 分母各自独立。 循环回
 
 ## v8 align · 测量与输入条件
 
-向量访问须区分自然对齐与错位情形，并核 256-bit 形态是否实际生成。
+v8.f32 的 offset=32 B 格按 32 B/lane 自然对齐，给 6184.01 GB/s。其「8 sectors/request」带有 256-bit sector-group 的记录标签，未提供同窗 NCU sector 计数。对完整、连续、32 B 对齐的 warp，32 lane × 32 B 在地址上覆盖 32 个 32 B sector；[地址覆盖的假设与算法](#warp-sector-coverage)也适用于这里。
 
 共同输入：block=256，bytes=536870912，dim=1D，格式=fp32(4B)，访问模式=contiguous，执行单元=LSU，稀疏性=dense，page_gpu=GPU2。
 
@@ -371,6 +385,8 @@ op/cyc/SM、elem/cyc/SM 与每 warp 的 cyc/unit 分母各自独立。 循环回
 | ld.global.v8.f32(LDG.E.256) | bw_gbps、latency_cyc、occupancy_pct、sector_util_pct 为 null | 4 |
 | ld.global.v4.f32(LDG.E.128) | conflict/sectors_per_req、latency_cyc、occupancy_pct 为 null | 2 |
 | ld.global.v4.f32(LDG.E.128) | bw_gbps、conflict/sectors_per_req、latency_cyc、occupancy_pct、sector_util_pct 为 null | 2 |
+
+[TMEM 量化输出的行步长与 sector 算例](../arithmetic/E20014-packed-conversion-rounding-and-control.md#row-major-quant-writeback)
 
 ## 相关实验与规格
 

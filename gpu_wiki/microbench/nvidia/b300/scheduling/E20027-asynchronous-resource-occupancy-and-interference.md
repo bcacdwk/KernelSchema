@@ -4,6 +4,57 @@
 
 **怎样利用中性操作、膝点和边际斜率判断 TMA/TMEM 是否竞争？**
 
+<a id="tma-vs-lsu"></a>
+
+## 同一段 SMEM 上 TMA 写与 LSU 读的对照
+
+B300 GPU2 独占，4000 次重复，以两个 warp 的共同计时原点扫发起偏移，记录固定约 22 cyc 的相对偏斜，并用 FFMA 做中性对照。改变 TMA 的 tile 为 1、4、16 KB，在途条数为 1、4、16。原记录在这九个配置的偏移扫描（40…6937 cyc）中，同段 `ld.shared` 探测一直是本底 **57.0 cyc，1.00×**。
+
+| 并发搬运和方向 | 施加速率（B/cyc） | 同段 shared 读相对本底的时长 |
+| --- | --- | --- |
+| `cp.async.bulk.tensor.2d`，global→shared；四条 16 KiB tile 都写同一 16 KiB 段 | 65536 B / 941 cyc ≈ 69.6 | 1.00× |
+| `cp.async.cg`，global→shared | 46.8 | 1.10× |
+| `tcgen05.cp`，shared→TMEM | 52.0 | 6.21× |
+
+通过偏移转折随在途条数的变化估每条指令占住目标资源的边际周期。TMA 在所测范围内的占用记为 0.0 cyc/instr，原给的分辨上限为 40 cyc。这组数字描述对另一 warp 的 shared 读干扰。另一项 N128 MMA 操作数读取时的 4.77× 来自不同实验。以上九档没有改变同时读 shared 的 warp 数，也没有提供更大 tile 的同条件曲线。
+
+<a id="bulk-tile-windows"></a>
+
+## 单条 32/64 KiB bulk copy 等到完成要多久？
+
+另一块具名 **B300 SXM6 AC，CC 10.3，148 SM** 上，一维 global→shared `cp.async.bulk` 由单 CTA（32 线程）的 thread 0 发起。计时从 `mbarrier.arrive.expect_tx` 前到对应代的 `try_wait.parity` 成功后，含发起、事务完成与等待。每点 32 次取周期均值。热窗先预触 64 KiB、预热一次，再始终使用同一源地址。跨址窗对远处的源区逐次跨 1 MiB；作者将该列命名 HBM，这组读数只记录地址选择，没有逐次命中计数。
+
+| 每次搬运（B） | 同址热窗（cyc） | 1 MiB 跨址窗（cyc） |
+| ---: | ---: | ---: |
+| 128 | 311 | 855 |
+| 256 | 307 | 893 |
+| 512 | 311 | 928 |
+| 1,024 | 315 | 945 |
+| 2,048 | 325 | 966 |
+| 4,096 | 386 | 1,029 |
+| 8,192 | 409 | 1,068 |
+| 16,384 | 482 | 1,293 |
+| 32,768 | 616 | 1,516 |
+| 65,536 | 875 | 1,770 |
+
+32 KiB 的单次完成窗为 **616 / 1,516 cyc**，64 KiB 为 **875 / 1,770 cyc**（同址 / 跨址）。代码中没有 shared 读 warp。这两个窗口量单次搬运到可复用的时间；要推共享读的竞争阈值，还需另量读 warp 的完成时间。[Abiral Shakya 的 Apache-2.0 数据](https://github.com/AbiralShakya/ChewingOn_RackScaleSimulation/blob/dc22efcfbe84dcb50da02d08b02debd094c7c2bb/calibration/results/b300-sxm6-ac-sm103/raw/tma.json) · [两次地址选择与等待方法](https://github.com/AbiralShakya/ChewingOn_RackScaleSimulation/blob/dc22efcfbe84dcb50da02d08b02debd094c7c2bb/calibration/src/bench_tma.cu#L109-L161)
+
+<a id="bulk-four-stages"></a>
+
+## 四级流水的 84.5816 B/cyc 和 7,164.56 GB/s 各用哪个分母？
+
+每 CTA 的 thread 0 轮用四个目标槽，每槽一个 mbarrier，复用前等该槽前次完成，末尾排空流水。单 SM 窗为一个 CTA 顺读 256 MiB，分母为该 CTA 的 `clock64` 跨度。全卡窗为 148 个 CTA 各读独立连续分段，每段向下取整为整块 tile。全卡列用实际总字节除以 CUDA event 时间（三次 launch 的时间中位数）；另一列用每 CTA 字节除以末次 launch 的 CTA 周期中位数。
+
+| tile（KiB） | 单 SM（B/cyc） | 全卡运行每 CTA（B/cyc，按周期中位数） | 全卡 event（GB/s，十进制） |
+| ---: | ---: | ---: | ---: |
+| 4 | 14.1064 | 13.0018 | 3,840.74 |
+| 16 | 41.3636 | 24.3562 | 7,191.82 |
+| 32 | 84.5816 | 25.5792 | 7,164.56 |
+
+32 KiB 下的全卡分子是 `148 × floor(8 GiB / 148 / 32768) × 32768` = 8,588,754,944 B。单 SM 读数乘以另窗测钟 2.03094 GHz 为 **171.78 GB/s**。1→148 CTA 同时改变了请求竞争和测时范围，不能按 148 倍从单 SM 外推整卡 event。
+
+[同段探针的九档实测](#tma-vs-lsu)包含一条同段 shared 读 warp 的 57.0 cyc 基线与中性 FFMA。单发起线程的大 tile 实验扩大了完成时间、流式速率的已测范围。多读 warp 的阈值仍需固定 tile、写入速率和地址后，逐档改变同时读的 warp 数，分别做同段/异段、单跑/共跑及同时间窗 FFMA，对每点记录读写工作量、各自周期、实际 B/cyc 和重叠比例。现有两组结果无法提供一个开始减速的 warp 数。[流水和归一公式](https://github.com/AbiralShakya/ChewingOn_RackScaleSimulation/blob/dc22efcfbe84dcb50da02d08b02debd094c7c2bb/calibration/src/bench_tma.cu#L132-L167) · [event 与时钟的统计量](https://github.com/AbiralShakya/ChewingOn_RackScaleSimulation/blob/dc22efcfbe84dcb50da02d08b02debd094c7c2bb/calibration/src/common.cuh#L210-L268)
+
 <a id="async-occupancy-conditions"></a>
 
 ## async occupancy · 测量与输入条件
@@ -132,6 +183,10 @@
 | 探针覆盖边界 | 探针不能排除小于计时分辨率的占用，覆盖不足的工况仍有上/下界。 |
 | 探针覆盖边界 | A 的设备门禁只用于来源及干扰判断。 |
 | 探针覆盖边界 | GPU2 为热稳态主样本，GPU5 作部分复核，短/长运行的有效频率、温度、功率按各自时段比较。 |
+
+[MMA 从 SMEM 取数的五种形态](../tensor/E20003-tcgen05-mma-issue-and-completion.md#operand-supply-by-form)
+
+[标量与向量 SMEM 访问的 bank 服务率](../memory/E20019-shared-memory-bank-service-and-vector-access.md)
 
 ## 相关实验与规格
 

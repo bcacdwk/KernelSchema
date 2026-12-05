@@ -45,3 +45,5 @@ PM Sampling 在 kernel 内按时间观测性能计数变化；warp sampling 周�
 ## 相关条目
 
 [同一 cubin 的函数和相对 PC](../../../../programming/sass/E90001-cubin-function-offsets.md) · [从同一 action 的绝对 PC 找源行](../../../../programming/sass/E90002-absolute-pcs-and-line-information.md)
+
+[Sobel 示教 action 的生产者及输入](../../nvidia-sm86/2023.3.0.0/E40018-rtx-a4500-sobel-transpose-and-double3-actions.md#samples) · [同一 PC 重复实例在 SASS 与行视图的计法](E40006-occupancy-and-counter-rollups.md#native-method-source-metrics)

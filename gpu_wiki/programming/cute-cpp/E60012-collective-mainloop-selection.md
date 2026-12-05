@@ -190,6 +190,8 @@ CUTLASS builder 在多个 A/B/C/D 参数位置用元素个数表达对齐。若�
 | 普通矩阵 · 2 SM · VS16 | `float_e2m1_t/float_ue8m0_t` / `float_e2m1_t/float_ue8m0_t` | `256x128x768` → `4x2x1`；`256x192x768` → `4x2x1`；`256x256x768` → `4x2x1` | `TestSmall(1.0, 0.0)` |
 | 普通矩阵 · 2 SM · VS32 | `float_e2m1_t/float_ue8m0_t` / `float_e2m1_t/float_ue8m0_t` | `256x128x768` → `2x1x1`, `2x4x1`, `4x2x1`；`256x192x768` → `4x2x1`；`256x256x768` → `4x2x1` | `TestSmall(1.0, 0.0)` |
 
+固定 16 的半波、首组 M480/N416/K224、全组 host 参数和例 90 的设备门禁详见 [grouped 的输入表及反例](E60016-gemm-test-shapes-and-fixtures.md#grouped-inputs)。
+
 <a id="sweep-fixture"></a>
 
 ## 改变 tile 后，是换了输入还是换了验证合同

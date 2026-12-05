@@ -2,13 +2,15 @@
 
 CuTe DSL 的 tensor view 是数据引擎与 layout 的配对。make_layout、domain_offset、slice、group_modes 重排逻辑坐标或改变起点，不会自动在 GMEM/SMEM/RMEM 之间搬运。保留底层存储直到 consumer 完成，recast 另检起点对齐、位宽与跨度。
 
-适用条件为 CuTe DSL，CuTe DSL 固定调用；区分编译期逻辑形状和真实数据搬运。
+适用条件为 CuTe DSL，CuTe DSL 固定调用；区分编译期逻辑形状和真实数据搬运。若问题是运行时 M/N 尾块会读写哪些元素，从分区坐标继续查[实际 copy 的边界谓词、填零与输出](E70003-async-copy-and-pipeline-completion.md#predicated-tail)。
 
 <a id="contract"></a>
 
 ## 输入和验证
 
 例如 shape=(2,3)、stride=(1,4)，取列 2 时起点增 8、两个元素连续。整块视图有六个逻辑元素，占到元素偏移 9。以 size 分配或用紧密拷贝替代实际索引会读错。
+
+在 QuACK 的索引补丁下，`A[:]` 保留整模，`A[0:2]` 与 `A[::1]` 都触发 ValueError。嵌套 shape 须逐层展开省略号。[坐标表与可运行反例](E70007-jit-targets-and-ffi-inputs.md#slice-canonicalization)
 
 <a id="shape-stride"></a>
 

@@ -21,7 +21,7 @@
 | 条目或本地表 | 可用输入与查询条件 |
 | --- | --- |
 | [E40010 cuBLASLt 的 beta、epilogue 或 batch 改了哪次乘法？](E40010-cublas-active-cycles.md) | 50 个 case。[BLF-BATCHED-C00](E40010-cublas-active-cycles.md#blf-batched-c00) 是 BF16 512³、batch 64、NN、beta=0，见 ordinal 3。 |
-| [E40011 CUTLASS 的分组 GEMM 或卷积在第几次启动计数？](E40011-cutlass-active-cycles.md) | 100 个 case。[CUF-DSL-BS-SM103-C04](E40011-cutlass-active-cycles.md#cuf-dsl-bs-sm103-c04) 的 ordinal 17 选中 2×4×1 cluster。 |
+| [E40011 CUTLASS 的分组 GEMM 或卷积在第几次启动计数？](E40011-cutlass-active-cycles.md) | 100 个 case。[CUF-DSL-BS-SM103-C04](E40011-cutlass-active-cycles.md#cuf-dsl-bs-sm103-c04) 的 ordinal 17 选中 2×4×1 cluster。 [Tensor active 的合成 MMA 正控及缺失的 patch 身份](../2026.1/E40019-workload-preconditions-and-profiler-windows.md#synthetic-mma) |
 | [E40012 DeepGEMM 的 NN、NT、masked 与 einsum 如何选窗？](E40012-deepgemm-active-cycles.md) | 100 个 case。按转置、实际有效 M、expert 数或 [einsum](E40012-deepgemm-active-cycles.md#dgf-bf16-einsum-bhd-hdr-bhr-c03) 下标选定工作量和 launch。 |
 | [E40013 FlashAttention 的登记 head dimension 与实际 Q/K/V 一致吗？](E40013-flashattention-active-cycles.md) | 100 个 case。[FAF-BWD-HD192-2C-C04](E40013-flashattention-active-cycles.md#faf-bwd-hd192-2c-c04) 实际 SQ=256、SK=1280、Dq=Dv=128。 |
 | [E40014 FlashInfer 的 GQA、MLA、分组 GEMM 或 sampling 用哪个输入？](E40014-flashinfer-active-cycles.md) | 50 个 case。[FIF-MLA-FP16-C02](E40014-flashinfer-active-cycles.md#fif-mla-fp16-c02) 的 batch 为 74。GQA 补查头数、页长与分片。 |

@@ -13,6 +13,24 @@ mma.sync.m16n8k16 的 F16 依赖链在单 warp 下为 39.9 cyc/op，八个独立
 | `mma.sync`，m16n8k16 F16 / `HMMA.16816.F32` | 同一累加器的依赖链 | 39.9 cyc/op |
 | 同一 m16n8k16 F16 | 八个独立累加器，clock64 计八发后均摊 | 9.6 cyc/op |
 
+<a id="dense-s8-warp"></a>
+
+## Dense S8×S8→S32 的 warp MMA 在 B300 测到多少？
+
+两组测量都用寄存器中的输入反复发 `mma.sync.aligned.m16n8k32.row.col.s32.s8.s8.s32`。按一次乘和一次加各计一项，单条 warp 指令计 16×8×32=4,096 MAC，即 **8,192 个整数 op**。这是指令微测，两个报告均未提供完整 S8 矩阵从 DRAM 读入、算完、写回所花的时间。[两组发布的输入与计量值（TSV）](E20031-dense-s8-windows.tsv)
+
+| 实验与设备 | 正在计量的工作 | 结果 |
+| --- | --- | --- |
+| xzwgit，B300，整卡 CUDA event | grid.x = 8×设备 SM 数，256 threads/CTA、8 warp/CTA。外层每次每 warp 执行 256 条同一累加依赖链的 MMA。预热，event 校准外层迭代数，三次正式 event 取最高吞吐。 | 作者分别报 `int8_mma` 与 cuBLASLt INT8 约 **151 TOPS**。指令结果取前者。SM 数、频率、正式迭代数与逐次 ms 未随测值发布。 |
+| AbiralShakya，B300 SXM6 AC，单 warp 依赖链 | 一 CTA、32 threads、一个累加器组；两段分别做 8×16、40×16 条，周期差除以 512 条。每个长度各取三次中最短的 CTA 周期。 | **73.9492 cyc/warp MMA**。 |
+| AbiralShakya，同卡，独立累加器 | 148 CTA，对应 148 SM，每 CTA 512 threads，16 个 warp，各有四组独立累加器。每 CTA 执行 16×64×16×4=65,536 次 warp MMA。每个 CTA 的 span 由各 warp 最晚结束与最早起始的 clock64 相减。每次取各 CTA 周期中位，三次再取最小。 | **0.0615007 warp MMA/(SM·cycle)**，即 **503.814 整数 op/(SM·cycle)**。原 JSON 的通用字段写 `flop_per_clk_per_sm`，此行输入是有符号整数。 |
+
+逐 SM 窗中，0.0615007×8,192≈503.814。用该程序单独约 20 ms 的 `%clock64` / `%globaltimer` 校准值 **2032.39 MHz**，得 503.814×148×2032.39/1,000,000=**151.5441 TOPS**。发布物未附三次原 span、逐时钟曲线或此核的 SASS。整卡 event 的测值用各线程工作量和整个 kernel 时长相除，其频率与每 SM 周期率无法由另一组的参数还原。[Apache-2.0 的设备与原数](https://github.com/AbiralShakya/ChewingOn_RackScaleSimulation/blob/dc22efcfbe84dcb50da02d08b02debd094c7c2bb/calibration/results/b300-sxm6-ac-sm103/raw/tc_mma_sync.json) · [该测法](https://github.com/AbiralShakya/ChewingOn_RackScaleSimulation/blob/dc22efcfbe84dcb50da02d08b02debd094c7c2bb/calibration/src/bench_tc.cu#L54-L132) · [时钟校准](https://github.com/AbiralShakya/ChewingOn_RackScaleSimulation/blob/dc22efcfbe84dcb50da02d08b02debd094c7c2bb/calibration/src/common.cuh#L236) · [MIT 的 event 实现与作者公布的整数测值](https://github.com/xzwgit/gpu-flops-bench/commit/4096252f05430f656c2ef66b6ff10ca5617aa2c0) · [同作者复述](https://github.com/xzwgit/gpu-flops-bench/blob/9393b78bb6685bb67a61fc464612810cbd136b48/README.md#L60)
+
+xzwgit 的 4096252f 提交正文分别点名两项整数结果，代码沿用公共的浮点吞吐显示字符串，运算次数和作者给出的单位应按整数 TOPS 读。其 9393b78b 版 README 同时谈及 mma.sync 与 cuBLASLt，两项约 149–152 TOPS，属于同一作者系列。仅标作 cuBLASLt 的汇总行只可解释库调用。AbiralShakya 的 c6df191d 数据与带 Apache-2.0 许可的 dc22efcf 版本字节相同，后版 bench_tc 的可选 grid 上限默认关闭。这两版数据合计一个周期实验。
+
+原来的 B300 正确性探针对这条指令记录 `IMMA.16832.S8.S8`，检查 16×8=128 个输出，错误数为 0。就同套 warp 形状试验，S8 K32 通过，改为 S8 K8 则在汇编阶段拒绝。另一套 tcgen05 的 per-kind 同条件对照里，BF16 可以计时，i8 在 sm_103a 获取指令前被拒绝。SDK 13.2 对 i8 的 100a/110a 与 103a/120a 也有接受和拒绝的区别。上述两个 151 附近的吞吐值属于 legacy warp `mma.sync`；这几个编译和正确性窗口均未给出新的持续速率。[本页的静态编译矩阵](#mma-sync-ldmatrix-assembly-targets) · [tcgen05 的同条件对照、厂规与模型字段](E20049-tensor-peak-by-cta-group-and-operand-source.md#int8-denominators)
+
 <a id="mma-sync-ldmatrix-variants"></a>
 
 ## mma sync ldmatrix · 助记符、SASS 与时间窗
@@ -174,6 +192,8 @@ mma.sync.m16n8k16 的 F16 依赖链在单 warp 下为 39.9 cyc/op，八个独立
 | 物理量或条件 | 值、单位与证据等级 | 条件与时间窗 |
 | --- | --- | --- |
 | mma sync path / tcgen05 launch overhead cyc | 579 实测 | [m16n8k16, SASS] |
+
+[与 TMEM 32x32b.x8 输出布局比较](../arithmetic/E20014-packed-conversion-rounding-and-control.md#row-major-quant-writeback)
 
 ## 相关实验与规格
 

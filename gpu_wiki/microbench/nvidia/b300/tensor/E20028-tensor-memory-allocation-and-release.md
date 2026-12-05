@@ -4,6 +4,14 @@ TMEM 以列为单位。某稳态测试中单 CTA alloc/dealloc 分别为 298/235
 
 **列数、CTA group 与分配权限何时决定延迟、拒绝或唤醒？**
 
+<a id="two-cta-lifetime"></a>
+
+## 2-CTA 分配、释放与 N 拆分
+
+在一项 group::2 试验中仅 leader CTA 发 alloc，程序能正常运行、退出码为 0；释放的 bookkeeping 仍要求两个 CTA 各发对应 dealloc。只在另一 CTA relinquish 可能在退出时报告 TMEM 未全部释放。保存分配、MMA、释放与退出的各自条件，才能定位生命周期错误。
+
+固定每 SM 工作量的另一 GEMM 对照在 4096³ 得 cluster2/单 CTA = 355/539 TFLOP/s。该配置由一个 CTA 持有全 N 累加器；TMEM 吃满会限制驻留。分别让两 CTA 各持 N64，对应 cluster-N=128，指令描述符 n_dim 编码为 16。这个 N-split 在受 TMEM 限制的配置能从 1 到 2 blocks/SM。355/539 属先前那种实现的整核计时，不能作为双 CTA 分配或正确拆 N 的固定耗时。
+
 <a id="columns"></a>
 
 ## arch_res 的参数与测量口径
@@ -415,6 +423,10 @@ TMEM 以列为单位。某稳态测试中单 CTA alloc/dealloc 分别为 298/235
 | tcgen05 relinquish | 0x80 在探针中保持固定，许可计数器位宽、量纲及到并发能力的硬件映射缺可读计数。 [0x80, 0x80, 1] |
 | tcgen05 relinquish | 跨 B200/B300 的 TMEM 总容量和带宽需要各卡来源，交还指令只验证 B300 的 512 列上限。 [512] |
 | tcgen05 relinquish | 随机输入对 host 逐元素/位校验，clock64 计时、NCU 读吞吐与带宽，cuobjdump 对码，ptxas 核合法，按各操作的测法。 |
+
+[双 CTA 与单 CTA 的等工作量对照](../memory/E20023-cluster-shared-memory-and-multicast.md)
+
+[双 CTA 持 full-N 或拆分 N 时的驻留](E20003-tcgen05-mma-issue-and-completion.md)
 
 ## 相关实验与规格
 

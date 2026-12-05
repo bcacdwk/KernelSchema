@@ -1,14 +1,14 @@
 # E20039 常量缓存的广播与分歧地址
 
-64 KiB 常量表、1 lane、uniform 的窗口为 155.81 cyc/load。比较 warp 内不同地址数时，固定表长、缓存状态和独立链；常量地址广播与普通 global 或非一致性 global 载入分开。
+64 KiB 的 u32 表、单 lane 统一地址时，常量空间 `ld.const` 为 117.44 cyc/load，只读全局 `ld.global.nc` 为 155.81 cyc/load。同一 64 KiB 常量表改为 32 lane 各取一址，测得 2513.79 cyc/load。
 
 **相同常量表改变每 warp 的唯一地址数会产生什么延迟？**
 
 <a id="constant-cache-conditions"></a>
 
-## constant cache · 测量与输入条件
+## LDC/LDCU、LDG.E.CONSTANT 的查表工况
 
-constant cache 的广播收益随一 warp 的不同地址数而变，应固定访问模式、工作集和并行度。
+历史探针将 `ld.const` 映射到 LDC/LDCU 族，将只读全局 `ld.global.nc` 映射到 LDG.E.CONSTANT。64 KiB 三格均报告 4096 次迭代；下表按指令、工作集、lane 数和地址模式列每次加载周期。同名 SASS 的模拟器参数另见[LDC/LDCU 的 issue、return interval 和依赖链](../models/E20103-instruction-service-result-and-completion.md#constant-load-service)。
 
 共同输入：格式=u32(4B)，对齐=4B，执行单元=LSU/const-path，稀疏性=dense，page_gpu=GPU3。
 

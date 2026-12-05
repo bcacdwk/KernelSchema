@@ -252,6 +252,16 @@ cross_entropy_fwd(return_dx=True) 需物化 dx、固定下层选非 online；未
 
 在 [按操作名查准入与选择条件](E70010-predicates.tsv) 中先匹配 operation，再在该实现分支代入 condition。“满足时拒绝”列出触发异常的表达式；“入口要求”需为真；“真 / 假的类型”的 outcome 依次给两种选择。谓词中的变量沿用所列接口或特化的参数名。同名函数的外层分支条件仍需同时满足，这些记录描述静态接口。
 
+<a id="rmsnorm-timing-windows"></a>
+
+## 同一 RMSNorm 形状的两种速度比怎样读？
+
+QuACK 的 BF16 基准固定 hidden=4096，比较 Torch 原生 RMSNorm、经 `torch.compile` 的自定义模块和 QuACK 的 CuTe DSL 模块。速度比是相应对照时间除以 QuACK 时间。B=1、序列长 8192 的前向相对 Torch 原生约 6.0×，相对编译模块约 0.6×。B=16、序列长 8192 的反向分别约 25.6×、2.7×。四幅单分母图按数轴近似读到一位小数，两幅合并图复用同组结果。图未列 GPU、原始毫秒或软件版本。[19 个前向与 22 个反向形状的双分母](E70010-rmsnorm-speedup.tsv)
+
+前向实际调用的计时器使用 25 ms 热身、100 ms 重复并取 mean。脚本外层的 20 和 50 是迭代参数，打印的总时间由 mean×50 估算。反向先运行一份 forward，另测 forward+backward，再取后者均值减前者均值。输入 clone 在这两个窗之外，每个 pass 的单次耗时和误差没有随图发布。基准预先跳过 B×序列长×4096 大于 2³¹ 的形状。
+
+数值合同也不同。QuACK 默认 ε=10⁻⁶，计算 x/√(mean(x²)+ε) 再乘权重。自定义编译模块把 ε 加在平方根外，前向脚本用 10⁻⁵，反向用 10⁻⁶；Torch 原生模块在构造时没有显式传 ε。取权重为 1、所有元素都为 0.001 的行，只按实数公式计算，QuACK 约得 0.7071，前向比较模块约得 0.9901。图中的速度比没有验证这些输出等价。
+
 ## 相关条目
 
 [归约、归一化和 softmax 比较](../cuda-cpp/E50027-normalization-and-reduction-timings.md) · [向量数值变换和缩放](E70006-packed-math-and-scaling.md) · [H100 带宽口径、spill 与主机拷贝 · logical-and-dram-bytes](../../microbench/nvidia/h100/E21103-bandwidth-accounting-spills-and-host-transfer.md#logical-and-dram-bytes)

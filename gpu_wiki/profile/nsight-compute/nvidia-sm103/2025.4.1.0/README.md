@@ -6,6 +6,8 @@
 
 <a id="captures"></a>
 
+本目录为采集端版本。用 2025.4.1 SDK 离线读取 B300 的 copy / UMMA 同号报告时，沿生产端 2025.4.0.0 的[完整文件名与 action](../2025.4.0.0/E40006-occupancy-and-counter-rollups.md#identities)查找。
+
 ## 每个 case 的五个 capture
 
 | 条目或本地表 | 可用输入与查询条件 |

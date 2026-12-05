@@ -1,8 +1,21 @@
 # E20032 每线程 cp.async 的载荷与时窗
 
-1 GiB、4 stages、best-of-N 的同步、ca、cg、TMA 各为 3589/5666/5744/5476 GB/s。另一冷 DRAM 工况中每线程两块、每次 16 B、tile 8 KiB、4 stages 得 6181.85 GB/s。
+1 GiB、4 stages、best-of-N 的同步、ca、cg、TMA 各为 3589/5666/5744/5476 GB/s。另一组冷 DRAM 实验使用 8 KiB tile、每线程两次 16 B、4 stages，相同配置的两次记录为 6119.45 和 6181.85 GB/s。
 
 **宽度、cache policy 和 stage 如何改变 global→shared 有效带宽？**
+
+<a id="moved-bytes-and-time"></a>
+
+## 用实际搬运分子还原冷工作集的 cp.async 速率
+
+B300 冷工作集大于 L2，592 CTA × 256 线程、64 tiles/CTA、8 KiB/tile、四级 `.cg`、16 B 对齐。每线程两次 16 B，每一遍满 warp 搬 512 B。以下两行是同一配置的两次记录，每次的逻辑载荷均为 **592 × 64 × 8192 = 310378496 B**。
+
+| 原报整核 ms | 用印出 ms 重算的十进制 GB/s | 原报 GB/s | 同条记录另列的占用率 | LDGSTS / 其中 bypass 计数 |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.05072 | 6119.45 | 6119.45 | 47.25% | 303104 / 303104 |
+| 0.05021 | 6181.61 | 6181.85 | 46.56% | 303104 / 303104 |
+
+整核带宽按有效字节除各自的毫秒数，差额来自印出时长的精度。计数栏各次均报 303104，但 303104 × 512 B 只有 155189248 B。记录未说明可将这些计数折合整核流量的采样域和归一化。改变一个配置量时，四级 `.ca` 为 5189.58 GB/s，两级 `.cg` 为 5702.13 GB/s，四级 `.cg` 的 tile 减半则为 4536.64 GB/s。[固定 64 KiB 在途/SM 的 LDGSTS 与 TMA 整核比较](E20004-ldgsts-and-tma-pipeline-bandwidth.md#ldgsts-tma) · [四种配置及其中一次四级 .cg 的计数](E20032-cold-load-counts.tsv)
 
 <a id="cp-async-legacy-variants"></a>
 
@@ -134,7 +147,7 @@
 
 ## 每线程搬运流水
 
-旧 1 GiB、4 stages、best-of-N 的 cg 为 5744 GB/s。另一 cold-DRAM 输入，8 KiB tile、每线程 2 块/每次 16 B、4 stages 为 6181.85 GB/s。
+旧 1 GiB、4 stages、best-of-N 的 cg 为 5744 GB/s。8 KiB tile 的冷 DRAM 对照另见[相同四级 .cg 配置的两次整核观察](#moved-bytes-and-time)。
 
 | 操作或负载 | 可用条件或失败原因 |
 | --- | --- |

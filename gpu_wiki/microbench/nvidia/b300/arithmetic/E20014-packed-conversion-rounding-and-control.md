@@ -4,6 +4,36 @@
 
 **如何区别单向 FP4/FP8 打包、往返转换和 XOR 对照？**
 
+<a id="fp4-folded-chain"></a>
+
+## 链长写了 32，实际回边发了几条 FP4 转换？
+
+B300 GPU1，32 线程、单 warp 全 lane 活动，独占、每线程 20 个寄存器、零 spill。程序计划每轮串联 32 条 FP32→E2M1x2，4096 轮给名义目标数 131072。计时为 135210 cyc，直接相除会得到 1.0316 cyc/条；然而 10 条 SASS 回边指令里只有 **1 条** 目标 F2FP，预期为 32 条。编译器已折叠这条构造，延迟和吞吐两栏均无有效值。
+
+再看每轮随计划链长 4/8/16/32 的周期：33.0104、33.0104、33.0096、33.0112。近乎水平的拟合斜率在原精度印为 0、R²=0.27826。要复核这类短链，需把实际回边的目标助记符计数与工作量一起保存。
+
+<a id="nibble-operand-order"></a>
+
+## 两个 FP4 输入的逻辑顺序与 PTX 形参
+
+E2M1 的幅值编码 0…7 分别表示 0、0.5、1、1.5、2、3、4、6，负数另设符号位。逻辑数组 [first, second] 约定元素 0 放低四位。PTX `cvt.rn.satfinite.e2m1x2.f32 dst,a,b` 将 **b 放低四位、a 放高四位**。因此固定 CUTLASS 转换器对 source[0]、source[1] 依次绑定 %1、%2，却发 `dst,%2,%1`。
+
+给逻辑输入 [1, −3]，低位 0x2、高位 0xD，写 `dst,−3,1` 得 **0xD2**。若题目直接给 PTX 的 `dst,1,−3`，字节为 **0x2D**。CUDA 13.1 的 float2 主机转换也可对照两种输入次序；这项字节校验只验证编码。
+
+在含两个独立 global 输入的函数里，可按 R0、R7 追到 F2FP 的数值源，再到单字节写回。[PTX 签名与同函数的机器操作数](../../../../programming/ptx/E80003-async-bulk-copy-and-address-spaces.md#conversion)
+
+<a id="row-major-quant-writeback"></a>
+
+## TMEM fragment 逐 lane 量化写回的地址
+
+在 M=128 的普通 b32 整行布局中，取 GEMM 的 .32x32b.x8 读回路径。下式从首列 0 开始。warp w 的 32 个 lane 各取一行，行号 m=32w+lane，某次读出的列 n=8×step+reg，reg=0…7；16 个 step 覆盖 128 列。固定 step=2、reg=3，则列 19 不动，warp0 的 lane 0/1/31 分别写行 0/1/31。
+
+若每行 128 个一字节结果、基址按 32 B sector 对齐，标量 store 地址偏移为 128m+19 B。三个示例地址为 19、147、3987 B，sector 编号为 0、4、124，整 warp 跨 **32 个 sector**。这是给定布局的地址算例。另一全局 stride 探针给 s1/s32 为 2334/206 GB/s，有自己的发射和缓存条件；上述地址不提供该 epilogue 的实测 GB/s。
+
+warp2、lane5 在该步从 TMEM 行 69、列 19 取值，若按上述一字节行主序存出，则偏移为 8,851 B、sector 276。改用 pack 时同为 step=2、r3 却从两列 38/39 取两个 16 位分量，量化和最终 global 存储仍要单独定义。[仓内逐坐标演算](../../../../examples/layout/README.md#tmem-x8)
+
+另一 B300 行标记实验用 M=64、无 .ws 的 Layout F 读 MMA 输出 D，发 `.32x32b` 时线程 0…15 得到有效值，16…31 读回 0。PTX 允许每个 32-lane 组使用低 16 或高 16 个 TMEM lane。逻辑 m=37 在两种对齐下分别占 lane 69/85；这次未用半组读零不能推出所有布局的未用位恒零。[四版 PTX 的 Layout F、同一 warp 的参与条件](../../../../programming/ptx/E80007-tensor-memory-allocation-and-completion.md#layout-f)
+
 <a id="conversion-controls"></a>
 
 ## cvt_unit 的参数与测量口径
@@ -70,7 +100,7 @@ cvt.f32.bf16 的展开可看 SASS。相同表的 BF16 2 B/元素、无 scale，�
 | `cvt.f32.bf16` · `SHF.L.U32` | 作者判读 correctness pass | random+host-ref · 独立试验 · cuobjdump-SASS · BF16 到 FP32 由 SHF 左移 16 位完成 |
 | `cvt.rn.bf16.f32` · `F2FP` | 作者判读 correctness pass | random+host-ref · 独立试验 · random bit-exact vs host · 最近偶舍入 BF16 在百万随机样本对齐标量与向量，回扩 FP32 无损 |
 | `cvt.rn.bf16x2.f32` · `F2FP.PACK_AB` | 实测 throughput 2.57 x-vs-scalar | clock64 · 独立试验 · microbench · BF16x2 的元素吞吐约为标量的 2.57 倍 |
-| `cvt.rn.satfinite.e2m1x2.f32` · `F2FP` | 作者判读 correctness pass | random+host-ref · 独立试验 · random bit-exact · FP4 E2M1 的幅值为 0、0.5、1、1.5、2、3、4、6，每字节低 nibble 对应第一输入 |
+| `cvt.rn.satfinite.e2m1x2.f32` · `F2FP` | 作者判读 correctness pass | random+host-ref · 独立试验 · random bit-exact · FP4 E2M1 的幅值为 0、0.5、1、1.5、2、3、4、6，字节低四位为逻辑元素 0，对 PTX 的 dst,a,b 取 b |
 | `cvt.rn.satfinite.e4m3x2.f32` · `F2FP` | 作者判读 correctness pass | random+host-ref · 独立试验 · random bit-exact · E4M3/E5M2 最大有限值分别 448/57344，最小次正规分别 2^-9/2^-16，饱和最近舍入通过随机对照 |
 | `cvt.rp.satfinite.ue8m0x2.f32` · `F2FP` | 作者判读 correctness pass | random+host-ref · 独立试验 · random bit-exact + neg-control · ue8m0 值为 2^(code-127)，RP/RZ 对参考一致，91.6 万样本结果有别，饱和上限 2^127 · ptxas-legality · ue8m0 只通过 RZ/RP，RN 在所测汇编器被拒 |
 | `cvt.rs.bf16x2.f32` · `F2FP.RS` | 作者判读 correctness pass | random+host-ref · 独立试验 · statistical (sr_stats) · 随机舍入往上取整概率随剩余小数比例变化，2^20 样本均值误差约 1e-6 · microbench · 含随机位生成的 SR 比 RN 向量路径慢约 20%，转换本身各用单条 F2FP |
@@ -127,7 +157,7 @@ cvt.f32.bf16 的展开可看 SASS。相同表的 BF16 2 B/元素、无 scale，�
 | E4M3/E5M2 最大有限值分别 448/57344，最小次正规分别 2^-9/2^-16，饱和最近舍入通过随机对照 | 随机输入/种子、逐元素/位对照，random bit-exact · [N=2] |
 | 有限输入溢出时 satfinite 输出有限端点 | 随机输入/种子、逐元素/位对照，random bit-exact |
 | 两种 FP6 的 x2 窄化都通过百万次对照，每字节取低六位，所有码有限 | 随机输入/种子、逐元素/位对照，random bit-exact · [N=2] |
-| FP4 E2M1 的幅值为 0、0.5、1、1.5、2、3、4、6，每字节低 nibble 对应第一输入 | 随机输入/种子、逐元素/位对照，random bit-exact · [N=2] |
+| FP4 E2M1 的幅值为 0、0.5、1、1.5、2、3、4、6，字节低四位为逻辑元素 0，对 PTX 的 dst,a,b 取 b | 随机输入/种子、逐元素/位对照，random bit-exact · [N=2] |
 | 近似倒数最大相对误差 1.19e-7，可用于乘倒数路径 | 随机输入/种子、host/CPU 参考，random vs host |
 | ue8m0 值为 2^(code-127)，RP/RZ 对参考一致，91.6 万样本结果有别，饱和上限 2^127 | 随机输入/种子、逐元素/位对照、负对照，random bit-exact + neg-control · [N=2] |
 | MXF4 配 block32、ue8m0、scale_vec 2X 的 SNR 约 18.77 dB | roundtrip-SNR |
@@ -437,6 +467,12 @@ op/cyc/SM、elem/cyc/SM 与每 warp 的 cyc/unit 分母各自独立。 循环回
 | --- | --- | --- |
 | CVT_RT_S32 | coexist_degradation、latency_cyc、pct_of_structural_limit 为 null | 3 |
 | CVT_RT_S32 | coexist_degradation、pct_of_structural_limit 为 null | 1 |
+
+[用地址算全局访存的 sector 数](../memory/E20017-global-vector-access-and-alignment.md)
+
+[独立的 stmatrix 写回布局](../tensor/E20031-warp-matrix-instructions-and-fragment-loads.md)
+
+[CVT_BF16X2 的整块寄存器门槛](../scheduling/E20043-resident-warps-blocks-and-launch-resource-limits.md#rejected-register-blocks)
 
 ## 相关实验与规格
 

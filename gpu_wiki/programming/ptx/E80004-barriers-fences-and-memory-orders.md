@@ -326,11 +326,54 @@ CTA __syncthreads 的参与线程要达成一致，warpgroup 专用分支不能�
 | `tcgen05_shift_down` | `__cta_group` | cta_group_1, cta_group_2 |
 | `tensormap_cp_fenceproxy` | `__scope` | scope_cta, scope_cluster, scope_gpu, scope_sys |
 
+<a id="multimem-code-and-address"></a>
+
+## multimem 的两个地址怎样建立，实际是哪两条机器指令
+
+
+每条 `multimem.ld_reduce.global.add.v4.f16x2` 或 `.bf16x2` 将各参与存储位置的 8 个半精度元素逐元素相加，返回四个 32 位字。对应的 `multimem.st.global.v4.*` 把这四个字的相同内容写给输出多播地址的所有成员。输入和输出各须是覆盖该 16 B 向量的有效、自然对齐的 multimem 地址。在所属设备、互连和驱动支持 multicast 的前提下，NCCL `1933fdd6` 的 NVLS 路径向一组 multicast 对象加设备，将每个成员的本地 backing 绑定到同一组范围，另行 reserve / map 对象句柄并设置 VA 访问权限。ordinary unicast VA 用于该成员的本地访问。把普通 cudaMalloc 指针强转为 64 位只改变形参表示，缺少这组映射。[注册、rank 与完成条件](../cuda-cpp/E50015-nccl-counts-registration-and-completion.md#contract)
+
+| PTX 9.1 / CUDA 13.1.115，同一个入口中的相对 PC | sm_80 | sm_90 与 sm_103 |
+| --- | --- | --- |
+| `multicast_half8`，v4.f16x2 | ld_reduce、st 均因目标低于 sm_90 被拒 | 0x20 `LDGMC.E.ADD.F16x8.RN.STRONG.SYS`；0x50 `STG.E.128` |
+| `multicast_bfloat8`，v4.bf16x2 | 同上 | 0x20 `LDGMC.E.ADD.BF16x8.RN.STRONG.SYS`；0x50 `STG.E.128` |
+
+FlashInfer `0cb2bc9b` 的 copy atom 选择器只收 half 或 bfloat16 且向量长度 N=8；其设备代码宏要求 `__CUDA_ARCH__≥900` 且 CUDA 编译器 major≥12。该 collective 先等待 tile 在各 rank 准备好，再由选定 rank 从 multicast 视图 reduce / store。M-major 按 `ceil(tile总数/world_size)` 连续切段，否则按 `tile_index%world_size`。例如 5 个 tile、2 个 rank，rank 1 在两种方式下分别领 3、4 和 1、3。地址建立、tile 所有权和静态指令各给一个条件；STG 的助记符本身无从给出成员列表。模块仅重组、反汇编，未执行多卡归约。[本地双入口 PTX 与正反编译](../../examples/disassembly/README.md#multimem) · [以函数名和相对 PC 配对](../sass/E90001-cubin-function-offsets.md#multimem-functions)
+
+<a id="multimem-fp32-order"></a>
+
+## 跨 GPU 取回 FP32 和，acquire 与 relaxed 的 SASS 在哪里分开？
+
+取回各副本的和用 `multimem.ld_reduce`，输出在本线程的寄存器。若要将一个加数分别规约到每个成员的原位置且不取回旧值，选 `multimem.red`。若要把同一个值广播写入各成员，选 `multimem.st`。后二者以多播 VA 为目的地址。下例中 src 是至少覆盖 4 B、自然对齐的有效多播 VA，dst 是独立的本地输出地址。
+
+```ptx
+multimem.ld_reduce.acquire.sys.global.add.f32 sum, [src];
+st.global.f32 [dst], sum;
+```
+
+同一小程序分别用 PTX 8.7 / ptxas 12.8.93 / sm_90、PTX 8.8 / 12.9.86 / sm_103a、PTX 9.1 / 13.1.115 / sm_103a 离线组装。在这三种组合中，只替换读的顺序修饰符得到相同对照。
+
+| FP32 load-reduce 的语义 | 函数内的相对 PC 与结果 |
+| --- | --- |
+| `.relaxed.sys` | 0x20 `LDGMC.E.ADD.F32.RN.STRONG.SYS`，0x50 `STG.E` 写本地输出。 |
+| `.acquire.sys` | 0x20 相同，0x30 多一条 `CCTL.IVALL`，本地写在 0x60。 |
+| `.release.sys` | 组装返回 255，报 `Illegal modifier '.release' for instruction 'multimem.ld_reduce'`。 |
+
+仅看 0x20 的 `.STRONG.SYS` 区分不了这两种合法顺序。wrapper 的枚举、机器码、本次运行是否建立多播映射各有独立条件。这是静态编译结果，未执行跨卡读写。[可组装的 FP32 入口](../../examples/disassembly/README.md#multimem-fp32) · [设备成员与映射](#multimem-code-and-address)
+
 <a id="enum-operands"></a>
 
 ## 包装器接受的操作数枚举
 
 按 [具名 wrapper、参数与允许值](E80004-wrapper-enums.tsv) 同时匹配函数名和 argument。只有该特化接受的值才可代入；例如目的空间、CTA group、kind 或 scope 是各自独立的约束。这里的 C++ 枚举集合不代替对应目标 ptxas 对整条指令的检查。
+
+<a id="step7-barrier-participants"></a>
+
+## 两组 warp 的双缓冲例中，谁使每个 barrier 的计数归零？
+
+B200 GEMM 教材 Step 7 的同步附录中，一份 CTA 含两个 128 线程 warpgroup。CTA 线程 0 先在各角色分支之外初始化：每个 stage 的 TMA→MMA 和 MMA→TMA 各需一次到达，MMA→写回也需一次，写回→MMA 需 128 次。WG1 的 warp 3 选一个 lane 发 TMA，WG1 的 warp 0 选一个 lane 发 MMA；WG0 的全部 128 个线程处理写回。事务完成、MMA commit 与 WG0 线程到达对应三个不同的生产者。TMEM 分配调用由发起 warp 的全部 lane 参与。
+
+若仅让 WG0 的一个 lane 到达最后一个计数 128 的 barrier，本 phase 还缺 127 次到达。另一种死锁是把只允许 CTA 线程 0 的初始化放入 WG1 条件内，线程 0 在 WG0，所有计数器均未得到该初始化。这个双缓冲例的 producer 初始 phase=1、consumer=0；两个 K 循环须按相同块数推进。上述为该例的参与者和计数检查，未给出独立的周期测量。
 
 ## 相关条目
 

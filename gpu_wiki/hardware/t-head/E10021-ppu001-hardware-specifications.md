@@ -14,19 +14,17 @@ PPU001 的 shared 映射以 32 个 bank、每个 4 B 解释同一 warp 的地址
 
 ## shared 容量、档位与限制
 
-**实验设置与作者报告**
+HGGC 跨距示例在 PPU001、PPU0015 上用 32 bank、4 B/字解释访问。固定步长同 bank 时还需区分同一字的广播与不同字的冲突；实际带宽依赖地址、工作集和计时。[FP32 六档 stride、有效字节与 elapsed 时间](../../microbench/t-head/ppu001/E21601-shared-bank-and-aiu-transfer-patterns.md#access-patterns)
 
-| 对象或问题 | 数值或结论 | 设备、方法与输入 |
-| --- | --- | --- |
-| SMEM banks | 32 banks | ppu001, ppu0015 · 项目说明：同 warp 不同地址命中同 bank 的 stride 实验，计有效 GB/s 与相对效率，未见实值。 测试配置 |
-| bank width | 4 B | ppu001, ppu0015 · 项目说明：同 warp 不同地址命中同 bank 的 stride 实验，计有效 GB/s 与相对效率，未见实值。 测试配置 |
+<a id="ppu0015-aiu"></a>
 
-**软件实现或预算条件**
+## PPU0015（M890）的 AIU 与 shared 地址粒度
 
-| 属性或实验项 | 值与单位 | 适用范围 |
-| --- | --- | --- |
-| SMEM banks | 32 banks | ppu001, ppu0015（库或项目条件），项目说明：同 warp 不同地址命中同 bank 的 stride 实验，计有效 GB/s 与相对效率，未见实值。 |
-| bank width | 4 B | ppu001, ppu0015（库或项目条件），项目说明：同 warp 不同地址命中同 bank 的 stride 实验，计有效 GB/s 与相对效率，未见实值。 |
+PPU0015 使用 tc02。其架构资料列出从 global 到 shared 的异步 2D tile 与 5D im2col。ACTLIZE 的 PPU0015 实现给 8/16/32-bit 元素各定义 2D tile load，设备分支要求 `__HGGC_ARCH__ >= 150`。这是实现与架构能力，未给绝对 GB/s。HGGC 旧示例的 tc01 限制只适用于那套组合。
+
+PPU0015 的 32 个 shared bank 分四组，每组连续映射 1024 B 地址；该跨度描述地址排列。global 访存按触及的 64 B 块数分析，128/256 B 为可被硬件忽略的 prefetch hint。三种字节数分别用于地址分组、请求覆盖与预取，均需另有时间窗才能求 GB/s。
+
+[PPU001 的 3D AIU 与 cp.async 整核测法](../../microbench/t-head/ppu001/E21601-shared-bank-and-aiu-transfer-patterns.md#aiu-transfer) · [两代可用的 shared bank 跨距实验](../../microbench/t-head/ppu001/E21601-shared-bank-and-aiu-transfer-patterns.md#access-patterns)
 
 <a id="software-target-presets-sm-count-20"></a>
 

@@ -8,7 +8,7 @@ B300 模型字段族 throughput_tflops_per_precision 中，FP16→FP32 为 2291�
 
 ## 输入和验证
 
-4582 对应 .kind::f8f6f4 的 dense E2M1 K32 路径，9164 对应 .kind::mxf4.block_scale.block32 的 K64 路径。选择模型时先核 dtype、指令 kind、每指令 FLOP、参与 SM 和时钟。缺失 INT8 不可填零。
+4582 对应 .kind::f8f6f4 的 dense E2M1 K32 路径，9164 对应 .kind::mxf4.block_scale.block32 的 K64 路径。选择模型时先核 dtype、指令 kind、每指令 FLOP、参与 SM 和时钟。该 tcgen05 模型的 INT8 字段为空；另一条 warp 指令 `mma.sync` 已有 B300 整卡 event 和独立逐 SM 计数。[S8×S8→S32 的真实计时窗](../../microbench/nvidia/b300/tensor/E20031-warp-matrix-instructions-and-fragment-loads.md#dense-s8-warp)
 
 <a id="opcode-model"></a>
 

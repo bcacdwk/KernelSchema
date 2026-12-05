@@ -110,7 +110,16 @@ Example 93 按同一 KV head 的多个 split 分给 cluster 的 CTA，该示例�
 
 ## Hopper seesaw 如何让两组输出用同一个 softmax 分母
 
-两组交替 QK、softmax 与 PV，各自维护 O 的左右分块，共用同一行最大值和归一化统计。SS 的 P 得先转入 shared，RS 可直接从寄存器读 P。K/V 双缓冲的两个 stage 是该例，MMA 与 softmax 阶段时长接近才可能遮住彼此。原文称利用率约 50→80%，H800 660 TFLOP/s 与 3000 GB/s 仍属不同形状/窗口。
+两组交替 QK、softmax 与 PV，分别维护 O 左右块，共享同一行的最大值与归一化统计。SS 路径的 P 经 shared，RS 路径可从寄存器消费 P。producer 个数要在具体版本的 CTA 内核中数。[Hopper dense 的发起线程与输出分块](#flashmla-dense-consumers)
+
+<a id="flashmla-dense-consumers"></a>
+
+## FlashMLA Hopper dense 的两组各由谁发起 TMA
+
+
+FlashMLA `9241ae3e` 的 SM90 BF16 dense decode 启动 256 线程，`wg=threadIdx.x/128`、`local=threadIdx.x%128`。在交替消费阶段，TMA 递归函数只有 local=0 发出 copy。WG0 的 threadIdx.x=0 接 K 维 tile [0,4)，WG1 的 threadIdx.x=128 接 [4,9)，各自处理下一分块对应的区域。每 tile 读 64×64 个 BF16=8,192 B，合计 9×8,192=73,728 B。**预热阶段**首个 K 块以 CTA 的 threadIdx.x 传给同一函数，因而由线程 0 一次发 [0,9)；若还有第二块，亦由线程 0 先发 [4,9)、再发 [0,4)。尾部是否还有下一块决定后续预取是否执行。
+
+WG0 持有输出列 [0,256)，WG1 持有 [256,512)，各 64×256=16,384 个 FP32 累加值。共有 32,768 个输出值，两组共用每行的 softmax 归一化状态，等待相应 K barrier 再消费。历史 seesaw 教学表列过两个 consumer 和一个额外 producer、不同的寄存器预算；若直接套入这里会得到 384 个线程，与此 dense kernel 的 256 个线程不符。项目在 H800 SXM5、CUDA 12.8 报 dense 的计算受限窗最高 660 TFLOP/s，带宽受限窗最高 3,000 GB/s；所引两个极值没有逐次形状或实机 trace。稀疏 decode 的 656 B/token 属于另一 KV 编码。[H800 稠密 9 次搬运与稀疏 top-k](../../hardware/nvidia/E10009-h800-sxm5-hardware-specifications.md#mla-task-length) · [H800 的两个极限窗口](../../hardware/nvidia/E10009-h800-sxm5-hardware-specifications.md#flashmla-dense-roof)
 
 <a id="detail-19"></a>
 

@@ -6,6 +6,12 @@
 
 按资源估算流水时使用 ceil(完成周期/发射间隔)+1，容量预算使用 floor(可分配 shared B/stages)。峰值除以带宽时 TFLOP/s 与 TB/s 同取十进制，商的单位为 FLOP/B。
 
+<a id="requests-in-flight"></a>
+
+## 按有效请求字节估算在途并行度
+
+给定一个共同作用域，目标有效带宽 B（B/s）、平均完成时延 L（s）、每请求有效载荷 S（B/request），至少需 ceil(B×L/S) 个独立在途请求。人工算例取 64×10⁹ B/s、400 ns、128 B/request，目标在途数据为 25600 B，需 **200 个请求**。指针链必须先取到上一次结果才知道下一地址，单链无法发出这些独立请求。实际可并发数还受驻留、队列和带宽影响。不要将该例中的 128 B 与 cp.async 整个 warp 的 512 B 或设备 MSHR 容量混用。
+
 <a id="ridge-point"></a>
 
 ## 选择计算与带宽分母
@@ -73,6 +79,10 @@
 | --- | --- | --- |
 | pipeline_stages latency 334.6 throughput 64.4 | stages=7 | in_flight_needed=5.2，smem_budget_per_stage_bytes=33353 |
 | pipeline_stages op mma | stages=7 | in_flight_needed=5.2，smem_budget_per_stage_bytes=33353 |
+
+[逐组等待、组宽与轮转 mbarrier 的实测差异](../tensor/E20030-tensor-core-commit-wait-and-fence.md#depth-and-group-width)
+
+[用 TMEM ILP 反算完成时延](../tensor/E20006-tensor-memory-load-store-and-wait.md#tmem-ilp-and-port)
 
 ## 相关实验与规格
 

@@ -8,7 +8,46 @@ MI355X 的 16×128 tile 将 pair=(row>>1)&7，perm=pair XOR (((pair>>1) XOR (pai
 
 ## 每一行怎样用 XOR 重排列号？
 
-对同一 row，pair=(row>>1)&7、perm=pair XOR (((pair>>1) XOR (pair>>2))&1)，mask=perm<<4。 设 row=2，则 mask=16，col=48 映射为 32，对该 row 再异或一次 16 即恢复 48。 16×128 tile 的这个换址公式可复算，要断言无冲突仍需 wave 内地址、指令宽度及实际 bank 组织。
+对同一 row，pair=(row>>1)&7、perm=pair XOR (((pair>>1) XOR (pair>>2))&1)，mask=perm<<4。 设 row=2，则 mask=16，col=48 映射为 32，对该 row 再异或一次 16 即恢复 48。 这给出 16×128 tile 的列置换。把换址后的每个 lane 的字节地址放进[ds_read_b128 的四个服务相](#ds-read-b128-phases)，才能判断本次 16 B 读是否在相内争用 bank。
+
+<a id="ds-read-b128-phases"></a>
+
+### CDNA4 的 ds_read_b128 在哪些 lane 之间检查 bank 冲突？
+
+MI355X（gfx950）的 wave 有 64 个 lane，LDS 有 64 个 bank，每 bank 宽 4 B。对这条读指令，16 B 对齐的地址 a 触及四个连续 bank，起点为 (a/4) mod 64。每次 `ds_read_b128` 把 wave 分成四个 16-lane 服务相，分别考察同一相内落到同 bank 的不同 word。按 lane ID，四相分别为：
+
+| 服务相 | 本相的 lane（区间均含两端） |
+| --- | --- |
+| 1 | 0–3，12–15，20–23，24–27 |
+| 2 | 32–35，44–47，52–55，56–59 |
+| 3 | 4–7，8–11，16–19，28–31 |
+| 4 | 36–39，40–43，48–51，60–63 |
+
+作为对照，让一个相内的 16 个 lane 按本相次序 i=0…15 各读地址 16i 起的 16 B，恰好覆盖 64 个 bank 各一次。若换一组地址，例如 lane 0 从字节 0 读 16 B，lane 12 从字节 256 读 16 B。两者请求不同的四个 word，但 bank 都是 0…3，且都在第 1 相，会产生同相冲突。如果把第二个地址交给 lane 4，它在第 3 相，这两个请求之间就没有同相冲突；其余 lane 的地址仍需逐一检查。MI300X/gfx942 的 32-bank、8-lane 分组有另一张映射。这里只对已给地址与一条指令判定，没有这次运行的冲突计数或冲突率。[MI355X 上的 4 B bank 和索引](../../../hardware/amd/E10020-mi355x-hardware-specifications.md#on-chip-memory) · [MI300X 的独立指令分组](../../../hardware/amd/E10018-mi300x-hardware-specifications.md#lds-bank-groups)
+
+<a id="fp8-gemm-stages"></a>
+
+### 4096³ 的 FP8 GEMM 在加入 LDS swizzle 后实际更快吗？
+
+《CDNA4 FP8 GEMM Kernel Optimization in Practice》为 MI355X/gfx950、ROCm 7.1.0 记录了 E4M3FN 输入、FP32 累加的下列整核均值。4096³ 下仅从 direct Global→LDS 运行到随后加 swizzle 的版本，原表由 0.271 ms 变为 0.276 ms，约长 1.85%；再启用双缓冲降至 0.118 ms。整核还有加载、MFMA 和同步开销，无法从这次时间差反推出某条指令的 bank-conflict 数。
+
+| M=N=K | 版本 | 作者平均 ms | 原报 TFLOP/s |
+| ---: | --- | ---: | ---: |
+| 4096 | 朴素核 | 119.60 | 1.15 |
+| 4096 | LDS 分块 | 28.64 | 4.80 |
+| 4096 | Matrix Core 基线 | 4.57 | 30.05 |
+| 4096 | 向量化加载 | 0.408 | 336.88 |
+| 4096 | 直接 Global→LDS | 0.271 | 506.70 |
+| 4096 | 加 LDS swizzle | 0.276 | 497.43 |
+| 4096 | 加双缓冲 | 0.118 | 1,166.41 |
+| 4096 | 多 wave，128×128，512 线程 | 0.075 | 1,828.74 |
+| 4096 | 多 wave，256×256，512 线程 | 0.060 | 2,288.16 |
+| 4096 | 8-wave 交替缓冲 | 0.051 | 2,680.33 |
+| 4096 | hipBLASLt 对照 | 0.050 | 2,750.42 |
+| 8192 | 8-wave 交替缓冲 | 0.343 | 3,204.15 |
+| 8192 | hipBLASLt 对照 | 0.351 | 3,130.21 |
+
+按同一尺寸两条吞吐算，8-wave 的 4096³ 为 hipBLASLt 的约 97.45%，8192³ 为约 102.36%。对单个时间格用 2MNK 复算，例如 8192³、0.343 ms 得约 3,205.57 TFLOP/s，源表的毫秒只显示三位小数。运行的逐次时间、实钟以及按指令的 LDS 计数未随这张原表公布。
 
 <a id="gqa-dispatch"></a>
 
@@ -84,3 +123,9 @@ PYTHON
 ## 相关实验与规格
 
 [MI355X 的硬件规格与适用条件](../../../hardware/amd/E10020-mi355x-hardware-specifications.md)
+
+<a id="hca-compression-decode"></a>
+
+## MI355X 的 HCA decode 在 plan capacity=512 时怎样选择归约宽度？
+
+AITER 的 V4-Pro HCA Main 记录固定 D=512、压缩比 128、关闭 overlap。batch=512、MTP≤3 时，预分配的计划行数为 512×ceil((1+MTP)/128)=512。GPU grid 使用该容量，哨兵行进入后自行退出；同一捕获图实际压缩的行数可变。对应分段 385–768 选择 slice_size=256、K 方向 4 个 wave。作者在 MI355X 的注释中比较 4 与 8 个 wave，各为 30.4 与 34.9 µs，每层相差 4.5 µs。以 8-wave 时间作分母约减少 12.9%，反向计算速度比约 1.15×。原注只给该比较，未逐点附时钟、重复次数或计时轨迹，其余分段的不同配置也没有这一对实测速值。

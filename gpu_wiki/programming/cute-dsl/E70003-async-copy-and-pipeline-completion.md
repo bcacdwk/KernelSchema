@@ -68,9 +68,18 @@ paged GQA 的 O 使用从 shared 写到 global 的 TMA atom。先等负责产出
 
 <a id="predicated-tail"></a>
 
-## 向量化写回在尾块上要屏蔽哪一项
+## 动态 M/N 尾块怎样构造搬运谓词，哪些位置可以读写？
 
-QuACK Hadamard 的 direct tail-store 先把每线程的寄存器值重排，并乘 scale 后转输出元素类型。CopyUniversalOp 的宽度是 copy_vecsize × dtype.width；将线程/值布局与真正的 global 目的分区配对。row_is_valid 先排除无效行：整 N 可直接写，非整 N 则从 identity tensor 取出每个目的坐标，再由有效 N 的谓词屏蔽末向量。只屏蔽行而遗漏列仍可能越界。
+把原问题的坐标与数据按相同的 tile、线程和值布局分区。CUTLASS `e8ecfad7` 的 CuTe DSL elementwise add 用 `make_identity_tensor(mC.shape)`、`zipped_divide` 和当前线程的 copy 分区得到坐标片段 `thrCrd`，逐项设置 `frgPred[i] = cute.elem_less(thrCrd[i], shape)`。两次 GMEM→寄存器的 load 和最终寄存器→GMEM 的 store 都向 `cute.copy` 传 `pred=frgPred`。对形状 (M,N) 这要求 m<M 且 n<N。逻辑 tile 可以覆盖 padding，底层缓冲仍按原边界访问。[原例的 predicate 与三次 copy](https://github.com/NVIDIA/cutlass/blob/e8ecfad75b44d1ad56264f5001d877e9e47fe080/examples/python/CuTeDSL/cute/ampere/kernel/elementwise/elementwise_add.py#L170-L221)
+
+例如 M=130、N=5，以 (128,4) 为起点的 4×4 标量尾块只有 (128,4)、(129,4) 有效。只查 m<130 会让每个有效行多写三列。构造下面的有效坐标后，逐元素参考只需比较这两项。若无效输入仍将参与归约，再按归约的单位元初始化其寄存器或已分配的 padding。
+
+```python
+coords = [(m, n) for m in range(128, 132) for n in range(4, 8)]
+assert [p for p in coords if p[0] < 130 and p[1] < 5] == [(128, 4), (129, 4)]
+```
+
+QuACK `0735c7d4` 的 Hadamard 给出向量情形。同步输入分支在 N 未填满 tile 时先把输入寄存器清零，再在有效行按 N 谓词取数。direct tail-store 对重排后的输出另作目的分区，先查 `row_is_valid`，N 未填满时通过目的 identity 坐标为每个向量包构造谓词。该计划取 `copy_vecsize=gcd(vecsize,N)`，有效行宽是包宽的整数倍。如果原行只剩一个元素，而 copy atom 必写四个，应另用能覆盖余量的宽度或为每行实际分配允许写入的 padding 并设置相应 stride。异步路径的 `cp_async_commit_group()` 与 `cp_async_wait_group(0)` 管搬运完成，实际地址仍由对应 copy 的谓词与输入合同决定。[向量宽度](https://github.com/Dao-AILab/quack/blob/0735c7d47572bff49b334d5edf35731dffbd2465/quack/transform/hadamard.py#L348-L361) · [输入分支与最终写回](https://github.com/Dao-AILab/quack/blob/0735c7d47572bff49b334d5edf35731dffbd2465/quack/transform/hadamard.py#L710-L800)
 
 <a id="detail-13"></a>
 
@@ -161,6 +170,14 @@ thread/block/grid 索引给本层坐标。sync_warp、ballot/redux 对参与的�
 ## 具名实现的准入与分支
 
 在 [按操作名查准入与选择条件](E70003-predicates.tsv) 中先匹配 operation，再在该实现分支代入 condition。“满足时拒绝”列出触发异常的表达式；“入口要求”需为真；“真 / 假的类型”的 outcome 依次给两种选择。谓词中的变量沿用所列接口或特化的参数名。同名函数的外层分支条件仍需同时满足，这些记录描述静态接口。
+
+<a id="epi-width-and-stride"></a>
+
+## 2CTA epilogue 的 N 宽和返回 stride 怎么算？
+
+CUTLASS `982748aa` 与 `e8ecfad7` 的 CuTe DSL helper 都可代入 CTA=(64,128,64)、启用 2CTA、D 非 M-major、宽 16 bit。默认 warp 网格为 2×2，tile_m=64。C 为空时以 4096/tile_m=64 作 N 的性能目标，D 的最低 N 为 128/16×2=16，最终 N=64。构造 N 布局时传入 shape=(32,2)、stride=(1,64)。同一输入启用 16-bit 非 M-major C，性能目标改为 32，得到 shape=(16,2)、stride=(1,64)。两个布局的第二个索引都跳到偏移 64。保持 2×2，把 D 改成 6 bit 时，该分支要求 N≥128×2=256，给定 128 会抛 ValueError。
+
+`e8ecfad7` 的接口可显式传 `tmem_warp_shape_mn=(4,1)`。对同一无 C、16-bit D，构造返回布局时的 N shape=(64,1)、stride=(1,128)；`982748aa` 接口没有这个关键字，调用先报 TypeError。以上是在两个原 helper 的宿主控制流中记录布局构造实参，未涉及 JIT 生成的访存指令或设备时长。
 
 ## 相关条目
 

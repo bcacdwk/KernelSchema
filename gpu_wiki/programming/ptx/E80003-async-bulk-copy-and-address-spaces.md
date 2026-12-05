@@ -28,6 +28,8 @@ ldmatrix 是 warp 对 shared 矩阵片段的集体装载。m8n8 等字段是矩�
 
 普通 cp.async 的传输字节是实际指令操作数。发起线程通过 commit_group/wait_group 管理已发出的组；mbarrier-arrive 变体把已预留的到达或普通到达与此前工作关联。cp.async.bulk 或其 tensor 形式由地址方向选择完成：global→shared 的 complete_tx::bytes 用指定 mbarrier 完成字节记账，shared→global 的 bulk_group 由发起方提交/等组。tensorMap 负责多维布局，multicast 的掩码选择目的 CTA，gather4/scatter4 则改变被访问的逻辑行。不要用普通 cp.async 的 wait_group 等某个 TMA 的 mbarrier；也不要从 .L2::128B 推出实际 cp-size。[同一 paged decode 的 cp.async 与 TMA 完成信号](../cute-dsl/E70003-async-copy-and-pipeline-completion.md#ordinary-async)
 
+当源与目的地均为 multicast VA，可分别映到归约载入与对全组写入。[FP16/BF16 的操作数与 SM80/90/103 目标守卫](E80004-barriers-fences-and-memory-orders.md#multimem-code-and-address)
+
 <a id="atomics"></a>
 
 ## 只有目标值需要原子更新时，是否要把历史值送回寄存器
@@ -39,6 +41,10 @@ atom 读改写并返回原值，可用于后续分配/决策。red 执行相应�
 ## 怎样从 cvt 辨认是数值转换还是搬运原比特
 
 对普通 cvt，类型顺序是目的、源。rn/rz/rp/rm 分别指最近、向零、向正无穷、向负无穷的相应舍入；.satfinite、packed x2/x4 和随机舍入形式各有额外的类型或操作数限制。位型重解释不会执行这些数值运算。例如软件把两个 FP4 按 nibble 包入一个 byte，不能用“目标寄存器也是 32 位”跳过解码。实际修饰是否支持，先用本目标上的版本化控制查看。[窄化舍入的中点对照](../cuda-cpp/E50021-half-conversion-and-rounding.md)
+
+对有序的 `cvt.rn.satfinite.e2m1x2.f32 dst,a,b`，a 占高四位、b 占低四位。给逻辑数组 `[first=1,second=−3]`，E2M1 的两项编码分别为 0x2、0xD。CUTLASS `e8ecfad7` 的成对转换绑定 %1=first、%2=second，指令写 `dst,%2,%1`，得到 **0xD2**；直接给 PTX 文本 `dst,1,−3` 则为 **0x2D**。CUDA 13.1 的 float2 宿主转换以两种顺序实际得到这两个字节。
+
+本地 `pack_logical_pair` 从地址 src 和 src+4 读取 first、second，以 `dst,second,first` 转换。在 `sm_103a`、CUDA 13.1.115 的该函数中，0x30、0x40 的 LDG 分别把 first 放进 R0、second 放进 R7；0x60 的 `F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C R7,R7,R0,RZ` 以 R7、R0 为有序数值源，0x70 从 R7 写一个 byte。寄存器编号与相对 PC 都属于这个静态对象。设备上的随机舍入或吞吐需要自己的执行输入和计时。[完整转换模块与重组命令](../../examples/disassembly/README.md#fp4) · [B300 的编码、打包与测量](../../microbench/nvidia/b300/arithmetic/E20014-packed-conversion-rounding-and-control.md#nibble-operand-order)
 
 <a id="detail-7"></a>
 

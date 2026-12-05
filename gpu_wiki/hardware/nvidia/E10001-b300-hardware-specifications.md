@@ -1,6 +1,6 @@
 # E10001 B300 的硬件规格与适用条件
 
-在 Moral 的 B300 SXM6 AC 上，每个 block 默认可用 49,152 B shared，函数 opt-in 上限为 232,448 B/block，片上总额为 233,472 B/SM；驱动每个 block 预留 1,024 B。这台卡启用 148 SM，GB110 系列上限为 160 SM。另一台显示 NVIDIA L20D 的 CC 10.3 实例缺完整 OEM SKU 对应关系。
+Antonio Moral 发布的 B300 SXM6 AC 微测数据中，每个 block 默认可用 49,152 B shared，函数 opt-in 上限为 232,448 B/block，片上总额为 233,472 B/SM；驱动每个 block 预留 1,024 B。这台卡启用 148 SM，GB110 系列上限为 160 SM。另一台显示 NVIDIA L20D 的 CC 10.3 实例缺完整 OEM SKU 对应关系。
 
 **一个 block 的 shared 申请上限是多少，启用的 SM 有几个？**
 
@@ -25,6 +25,8 @@
 | 寄存器 | 65,536 个 32-bit 寄存器/SM（256 KiB/SM），每 block 最多 65,536 个，每 thread 最多 255 个 | 给定函数的寄存器需按 warp 取整。 138 regs/thread 的两种线程配置均未能启动。 |
 | SMEM 默认、opt-in、每 SM | **49,152 B/block**（48 KiB），**232,448 B/block**（227 KiB），**233,472 B/SM**（228 KiB） | Moral 实验机另报 **1,024 B/block** 驱动预留。 大于默认动态 SMEM 的请求需对该函数设置 opt-in，再核静态和动态用量。 |
 
+[每 CTA 动态量 113→114 KiB 时，occupancy API 给出的每 SM 两块→一块](../../microbench/nvidia/b300/scheduling/E20043-resident-warps-blocks-and-launch-resource-limits.md#dynamic-shared-residency)。
+
 <a id="compute"></a>
 
 ## 计算吞吐与精度
@@ -37,21 +39,34 @@ HGX B300 的 FP32 CUDA 峰值为 75 TFLOPS，矩阵运算需另选输入精度�
 
 下表选用 NVIDIA 4169750（Oct25）第 5 页的 **Individual Blackwell Ultra GPU Specifications → HGX B300**。 相邻的 GB300 NVL72 单 GPU 栏为 FP4 20 sparse/15 dense PFLOPS，本页取右侧 HGX B300 栏的 18/14。 BF16 的 dense 由稀疏脚注换算。 Moral 的实际运行是 BF16 输入、FP32 累加、148 SM 的全设备 UMMA，用整个 kernel 的 CUDA event 算 TFLOP/s。
 
-| 精度 | 实测 dense | 官方 dense（HGX，TDP 至 1,100 W） | 官方 sparse | 同口径标称值的比例 |
+| 精度 | 实测 dense | 官方 dense（HGX，TDP 至 1,100 W） | 官方 sparse | 换算或测量条件 |
 | --- | --- | --- | --- | --- |
 | FP32 | — | 75 TFLOPS | — | 单 GPU 明列，八卡另列 600 TFLOPS。 |
 | BF16 Tensor Core | 2,108.574292 / 2,102.743555 TFLOP/s | 2.25 PFLOPS | 4.5 PFLOPS | 分别 93.71% / 93.46%，各自以 2,250 TFLOPS 为分母。 对应 148 个单 SM work unit / 74 个双 SM work unit。 单 GPU 原表印作「4.5 PLFOPS」，按平台 36 PFLOPS、八卡及脚注 2 校读。 |
 | FP4 Tensor Core | — | **14 PFLOPS** | **18 PFLOPS** | 产品表显示到整数。 八卡 dense 原列 108 PFLOPS，均摊为 **13.5 PFLOPS/GPU**。 |
 | FP8/FP6 Tensor Core | — | 4.5 PFLOPS | 9 PFLOPS | dense 按脚注 2 取半，精度标签沿用原合列。 |
+| INT8 Tensor Core | 见下方 warp 指令微测 | **153.5 TOPS**（307 ÷ 2） | **307 TOPS** | PDF 第 5 页右下单 GPU 栏的印值带脚注 2。 |
 
-两种 FP4 的单项没有另列单位，整卡峰值模型将二者作为 TFLOP/s 候选，采用 148 SM 和 1.902 GHz 张量时钟。
+<a id="hgx-int8"></a>
 
-| 操作数与指令 | 对应峰值 | 何时采用 |
+### HGX B300 单 GPU 的 INT8 峰值怎样由厂规复算？
+
+NVIDIA 4169750（Oct25）第 5 页下半张表的右栏给 HGX B300 **每 GPU 307 sparse TOPS**，脚注 2 给出 dense 为一半，即 **153.5 dense TOPS**。该页上半的系统 Tensor 算力只有 FP4 与 FP8/FP6。官网另一张 HGX 平台规格表把产品列标为 **8× Blackwell Ultra SXM**，INT8 行印 **3 sparse POPS**，脚注同样给出 dense 减半。按十进制单位均摊，3 × 1000 ÷ 8 = **375 sparse TOPS/GPU**，再除 2 为 **187.5 dense TOPS/GPU**。由 PDF 的 307 乘回 8 得 2.456 POPS。两份原厂资料均未解释其与 3 POPS 的差异，也未公布足以归因的精确频率或未舍入规格。[Blackwell Ultra 数据表第 5 页](https://dam-cdn.nvd.orangelogic.com/AssetLink/1k0p832eq8r5ca0u5383ie5o4tp3bst1.pdf#page=5) · [HGX 官网平台列与脚注](https://www.nvidia.com/en-us/data-center/hgx/#specifications)
+
+已有两组 B300 dense S8 warp MMA 指令微测，一组用整卡 CUDA event，另一组用每 SM 周期及同程序的校准频率。选择持续值时可按计时窗查原数与运算量。[B300 的两次 INT8 指令微测](../../microbench/nvidia/b300/tensor/E20031-warp-matrix-instructions-and-fragment-loads.md#dense-s8-warp)
+
+<a id="fp4-operand-peak"></a>
+
+### 148 SM 模型如何估算两种 FP4 指令的整卡峰值？
+
+B300 微测库的 `peak_tflops` 模型按 148 个启用 SM 和 MMA 负载下的时钟参数 1.902 GHz 估计整卡上界。它按一次 MAC 计两次浮点运算，单位为 TFLOP/s。其逐精度记录里有两个 FP4 数值，单项未另印单位。选择时须先认出 MMA 的 kind、K 和 A 的供数路径。
+
+| 具体指令 | 模型中的整卡量 | 如何应用 |
 | --- | --- | --- |
-| `fp4_nvfp4_mxf4_blockscale`，来源实例为 `.kind::mxf4.block_scale.block32`、K64、idesc `0x08a00480` | 9,164 TFLOPS | precision fp4 的 raw/SS 基数与此键相符。 A/B 均从 shared 供数时，选择 SS，若 A 从 TMEM 读、B 从 shared 读且需 `tcgen05.cp` 供 A，模型以 64.4 cyc/tile-MMA、约 72 cyc/cp 折成 **8,196.7 TFLOPS**。 |
-| `fp4_e2m1_dense`，来源为 `.kind::f8f6f4` 的 E2M1 dense、K32 | **4,582 TFLOPS** | 这是同一返回 `cross_check.stored` 的另一具名记录。 选它要看到该 kind 与数据路径，9,164 的 SS/TS 选择针对上一行的 block-scaled 模型。 |
+| block-scaled FP4，`.kind::mxf4.block_scale.block32`、K64，示例 idesc 为 `0x08a00480` | **9,164 TFLOP/s** | 对应 `fp4_nvfp4_mxf4_blockscale`。A、B 都从 shared 读的 SS 直接采用该上界。若走 TS、B 从 shared 读且每个 tile 要用 `tcgen05.cp` 向 TMEM 供 A，则 64.4 cyc/tile-MMA 和约 72 cyc/cp 给出 9,164×64.4/72≈**8,196.7 TFLOP/s**。若 A 已在 TMEM，须另核其实际供数节奏。 |
+| 非块缩放 dense E2M1，`.kind::f8f6f4`、K32 | **4,582 TFLOP/s** | 对应 `fp4_e2m1_dense`，是另一个 kind 的峰值记录。 |
 
-同一接口对 BF16 返回 SS/TS **2,290.0/2,048.3 TFLOPS**。 这些数值有设备规模、时钟和供数假设，本节 HGX 额定表与 Moral 全核 event 另有自己的分母。
+用 BF16 验证单位，模型选 SS 时为 2,290.0 TFLOP/s，选上述有 cp 的 TS 为 2,048.3 TFLOP/s。HGX 产品表另给单 GPU FP4 的 18 sparse / 14 dense PFLOPS；Antonio Moral 的 BF16 实测按整个 kernel 的 CUDA event 时长统计。三者各有自己的工作量与时间条件。[各操作数路径的模型参数](../../microbench/nvidia/b300/tensor/E20049-tensor-peak-by-cta-group-and-operand-source.md#ss-ts-peak) · [按 MMA 与 FMA 负载区分有效时钟](../../microbench/nvidia/b300/measurement/E20045-effective-clock-power-and-active-sm-scaling.md)
 
 <a id="memory"></a>
 
@@ -179,15 +194,17 @@ DGX B300 指南列八卡各 288 GB、合计 2.3 TB。 DGX 数据表列整机 2.1
 
 | 可作的判断 | 适用条件与未确定项 |
 | --- | --- |
-| 八卡 SXM，FP32 600 TFLOPS。 | 如沿用旧推导给 75，仍署为作者折算。 提供独立单卡证据。 |
-| 整板 sparse：FP16/BF16 36 PFLOPS，TF32 18 PFLOPS，INT8 3 POPS，该表以半数换算 dense。 | 表中展示精度低。 INT8 3 POPS 不据以改写 的单卡 307 TOPS。 |
+| 八卡 SXM，FP32 600 TFLOPS。 | 如沿用旧推导给 75，仍署为作者折算。 4169750（Oct25）第 5 页的 HGX 单 GPU 栏独立列 75 TFLOPS。 |
+| 整板 sparse：FP16/BF16 36 PFLOPS，TF32 18 PFLOPS，INT8 3 POPS，该表以半数换算 dense。 | 平台列须先换单位再均摊，单 GPU 直接读 4169750 第 5 页的右栏。[原厂两表的原数及差额](#hgx-int8)。 |
 | 8 × 288 GB，表标 2.3 TB total，2 个第 5 代 NVLink 互联条目。 | 指南列整机和其组件。 不得从 288 推称历史负载的可见字节数。 |
 | 8 个 Blackwell Ultra GPU、0 个 Grace CPU（平台表列），总快速内存 2.1 TB，总内存带宽 62 TB/s，总 NVLink Switch 14.4 TB/s。 | 宿主 OEM CPU 另列，八卡平台汇总。 实体机采集拓扑须另核。 |
 | 总 FP4 为 144 PFLOPS sparse、108 PFLOPS dense，总 FP8/FP6 为 72 PFLOPS sparse（按脚注 dense 为一半）。 | 108÷8=13.5 PFLOPS 是整机均摊。 单卡原文保留 14，不能把两行读成逐卡实测。 |
-| 8×Blackwell Ultra SXM，整机总 GPU 内存 2.1 TB、62 TB/s，2 个 NVLink Switch，14.4 TB/s 汇总。 系统供电 14.5 kW（busbar）、15.1 kW（PSU）。 | 本表与 的 2.3 TB 读数并列。 页内未说明容量差异来源，供电数是系统规格。 |
+| 8×Blackwell Ultra SXM，整机总 GPU 内存 2.1 TB、62 TB/s，2 个 NVLink Switch，14.4 TB/s 汇总。 系统供电 14.5 kW（busbar）、15.1 kW（PSU）。 | DGX B300 数据表的整机 2.1 TB 与 DGX B300 用户指南的 2.3 TB 并列。 页内未说明容量差异来源，供电数是系统规格。 |
 
 ## 相关实验与规格
 
 [设备查询、实例身份与拓扑](../../microbench/nvidia/b300/measurement/E20042-device-attributes-identity-and-topology.md) · [驻留 warp、CTA 与各级资源预算](../../microbench/nvidia/b300/scheduling/E20043-resident-warps-blocks-and-launch-resource-limits.md) · [SM103 的工具、编译目标与运行支持](../../microbench/nvidia/b300/measurement/E20044-sm103-compiler-target-and-runtime-compatibility.md) · [按 CTA group 与 SS/TS 选峰值](../../microbench/nvidia/b300/tensor/E20049-tensor-peak-by-cta-group-and-operand-source.md) · [屋顶线、带宽分母与缓冲级数](../../microbench/nvidia/b300/measurement/E20046-roofline-bandwidth-compute-and-stage-budgets.md) · [MXFP4 GEMM 的解包、缩放与写回](../../programming/cuda-cpp/E50001-mxfp4-gemm-writeback.md#input-contract) · [L20D 多 launch 的五窗中位](../../profile/nsight-compute/nvidia-sm103/2025.4.1.0/E40002-l20d-capture-medians.md#launch) · [tcgen05 block-scaled MMA 的操作数和尺度](../../programming/ptx/E80001-blockscaled-mma-operands.md#build-target)
 
 厂商 HGX 单 GPU 和平台规格分别列在产品表。[NVIDIA Blackwell Ultra 规格，第 5 页](https://dam-cdn.nvd.orangelogic.com/AssetLink/1k0p832eq8r5ca0u5383ie5o4tp3bst1.pdf#page=5)
+
+[B300 sm_103a 的 NCU 校准量](../../profile/nsight-compute/nvidia-sm103/2026.1/E40017-calibration-denominators-and-metric-scope.md#calibration) · [GPU1 的 GB110 与 L20D 显示名、GPU2 两次自测](../../profile/nsight-compute/nvidia-sm103/2026.1/E40019-workload-preconditions-and-profiler-windows.md#workload-preconditions)

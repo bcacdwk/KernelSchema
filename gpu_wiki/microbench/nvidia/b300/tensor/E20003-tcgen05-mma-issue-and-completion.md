@@ -4,6 +4,30 @@
 
 **同形状的逐发等待和末次等待如何比较，双 CTA 应按什么单位折算？**
 
+<a id="operand-supply-by-form"></a>
+
+## N128 的五种供数方式与注意力的第二次 MMA
+
+B300，单 issuer，组内四条 MMA，每组仅一次 commit，不在组尾等待。在 TS 路径维持 A 的 K-major 排列；B 复用走 collector::b0。用每条 MMA 的平均 SMEM 取数字节作横轴，分别量设备周期/MMA。原对照明确的形状轴为 N=128，未逐行披露 kind、M、K。
+
+| 形式 | SMEM B/MMA | cyc/MMA |
+| --- | --- | --- |
+| SS，A、B 均从 SMEM 取 | 8192 | 64.01 |
+| TS，A 已在 TMEM、B 从 SMEM 取 | 4096 | 63.97 |
+| ws，每条对 B collector 做 fill | 8192 | 73.98 |
+| ws，B 一次 fill 后三次 use | 5120 | 66.49 |
+| ws，A 在 TMEM、B 一填三用 | 1024 | 66.47 |
+
+SS 到末行将每条的 SMEM 取数减为 1/8，耗时仍略增；每条 fill 在相同 8192 B 下还多花 9.97 cyc。另一 M64N128K16 的 bank 读数实验用自己的 256 条 MMA 和完成窗。[五形态操作数及 commit 条件](E20003-operand-supply.tsv)
+
+以 QK→softmax→PV 为例，QK 可从 SMEM 取 Q、K，把结果留在 TMEM。softmax warp 读出并计算概率 P，再用 `tcgen05.st` 写入 TMEM，PV 便能直接以 TMEM 中的 P 作 A、以 SMEM 中的 V 作 B。在这段 PV 的依赖图上只计实际发出的指令，另一个 SMEM→TMEM copy 的 72 cyc 不进入该项。约 64 cyc/MMA 只量组内 MMA 节奏；softmax、读回、写 P 和阶段间同步另行计时。
+
+### 用 bank 计数和周期核对两种 N128 实验
+
+在五形态实验中，SS 与已经准备好 A 的 TS 每条 MMA 分别花 64.01 和 63.97 cyc。仅用 8192 B ÷ 126.5 B/cyc ≈ 64.76 cyc 预测 SS，无法解释取数减半后时间几乎相等。同序对照中，一填三用且 A 在 TMEM 的 66.47/64.01 = 1.0384。另一次 N=256 的原报节奏为 127.84 cyc/MMA，形状扫描报 128.16。两个相近数值之间仍有独立测窗。
+
+另一个 M64N128K16、256 条 MMA 的实验直接数 SMEM bank 读。普通形态为 396314 次、39493 cyc，启用 B collector 的形态为 331802 次、45411 cyc。按各自分母算，bank 读少 16.28%，整窗长 14.98%。平均一次 bank 读和每条 MMA 从 SMEM 取得的字节是两个量，源记录未给出把两者一一对应的换算。
+
 <a id="mma-issue"></a>
 
 ## 发起间隔、成组等待与完成
@@ -417,12 +441,11 @@ Moral 的 BF16 形状对照中，`umma_2sm` 的一发由两个 SM 完成，发�
 
 <a id="mma-handshake-sweep"></a>
 
-## mma_handshake：按下标读曲线
+## 按每组 MMA 条数查提交开销
 
 | 曲线 | 返回下标 → 原值 | 单位、来源与测量轴 |
 | --- | --- | --- |
-| `mma_handshake.cyc_per_mma_no_wait.curve.items` | 0→263.4，1→174.7，2→106.0，3→78.9，4→66.5，5→65.3 | 未注明单位，下标为返回顺序，物理轴未列 · 未确定 |
-| `mma_handshake.cyc_per_mma_wait_each_group.curve.items` | 0→394.5，1→245.2，2→140.8，3→117.5，4→85.4，5→74.7 | 未注明单位，下标为返回顺序，物理轴未列 · 未确定 |
+| 每组 MMA 条数（1/2/4/8/16/32） | [每组提交、等待或不等待的两条曲线](E20030-tensor-core-commit-wait-and-fence.md#depth-and-group-width) | cyc/MMA，每组等待协议另列。 |
 
 <a id="mma-handshake-rates"></a>
 

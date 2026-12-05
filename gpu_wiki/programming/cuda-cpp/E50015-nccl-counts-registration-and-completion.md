@@ -10,6 +10,8 @@ ncclSend/Recv 的 count 用元素数，8 个 BF16 填 count=8；内存注册与�
 
 NET v11 connect/accept 可成功而 communicator 仍为空，继续用同一 handle 重试。注册 buffer 后 isend/irecv 给空 request 表示当前未接收提交，须重试；非空 request 交 test，直到完成才消费结果。需要 iflush 时另交 flush request 并等它完成，再注销、复用或释放内存。
 
+在 NVLS 路径中，绑定各 rank 的本地 backing 后还要将 multicast handle 映射到单独 VA 并授权。[multimem 指针合同与 16 B 写回](../ptx/E80004-barriers-fences-and-memory-orders.md#multimem-code-and-address)
+
 <a id="net-connect-status"></a>
 
 ## connect 返回 ncclSuccess 并写回空 sendComm，下一步做什么

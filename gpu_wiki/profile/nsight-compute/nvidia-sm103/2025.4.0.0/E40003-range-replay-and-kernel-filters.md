@@ -4,6 +4,20 @@
 
 适用条件为 Nsight Compute，SM103 采集实例，NCU 2025.4.0.0；区分历史 report 与本机工具。
 
+<a id="gdn-tool-windows"></a>
+
+## 同一 GDN 阶段的 Nsight Systems 时间和 NCU 流量怎样按版本配对？
+
+RTX PRO 5000 Blackwell、SM120a，CuTe DSL 的 chunk-forward 记录使用 B=1、T=6144、H=16、HV=32、K=V=128，输入输出 BF16、累加与输出状态 FP32。V113 对一次调用用 Nsight Systems 取三个 kernel 的持续时间；V122 另用 NCU 取流量。两个版本的窗口分别列出，原记录没有逐 action 的 profiler build。
+
+| 阶段 | V113 单次 nsys（µs） | V122 NCU（µs） | V122 DRAM 流量 / 带宽 | V122 L2 流量 / 带宽 / hit |
+| --- | --- | --- | --- | --- |
+| Q/K 预处理 K0 | 78.080 | 81.09 | 73.67 MB / 908.50 GB/s | 126.80 MB / 1.56 TB/s / 29.50% |
+| inverse K_inv | 42.720 | 68.19 | 12.52 MB / 183.60 GB/s | 64.02 MB / 0.94 TB/s / 56.08% |
+| 顺序 chunk 扫描 K1 | 383.456 | 565.09 | 152.45 MB / 269.78 GB/s | 1.62 GB / 2.87 TB/s / 91.32% |
+
+V113 三项时长和为 504.256 µs，K1 占 76.04%。V122 单独用其 K1 的 152.45 MB / 565.09 µs 得约 269.78 GB/s。跨列相除同时改变实现版本和采集工具，无法隔离重放开销。[该实现的输入与正确性条件](../../../../programming/cute-dsl/E70012-sm120-state-layout-and-copy-limits.md)
+
 <a id="measurement"></a>
 
 ## 测量与判读
@@ -34,11 +48,17 @@ FlashInfer 的 RoPE/FP8 cache 示例表明两者走不同控制流。single-run 
 
 DeepGEMM 的原脚本先暖 JIT 缓存，随后用 application replay、PmSampling 和 SourceCounters，按实际多 rank 参与者设置通信器与锁步，并筛一个具名 SM100 kernel。profile-only 分支和正确性运行分别存在。迁到其他卡先重新解析实际函数、参与 rank 数、可用 section 与是否需要 lineinfo，再确认每一遍重放稳定命中同一调用。不要把原脚本的 SM100 过滤名倒推成 B300 的实测。
 
+单节点网关的 NCU shmem 路径另有条件。需 NCU ≥2026.1、实际可用的 `--communicator shmem` 与 `--communicator-shmem-num-peers`、共享内存对所有 rank 可见并有相应 driver/计数权限。选择一个 kernel 全名或正则，所有 rank 以相同顺序和次数执行匹配 kernel。只在 candidate 采样；baseline、正确性、输入生成、warmup 与跨 rank barrier 在窗外。另一次无 profiler 计时用于比较性能。
+
+例如四个 rank 各执行两次 candidate，每次又发射两个匹配 kernel，`--launch-count 1` 指筛选后的一个 launch，并不保证每卡一行或每次 candidate 一行。shmem 默认采每组首个 CUDA context，其他 rank 配合；首个 context 不保证是 rank 0。核实报告中的 process_id、device、context、stream、launch_id；为空的身份记缺。匹配为零时检查过滤式、skip/count 与真实 launch 序列。旧 DeepGEMM 例用 TCP peers/lockstep；NCU 2025.4.1.0 有 TCP 选项不能证明支持这条 shmem 网关路径。默认 nsys 汇总还包括预热、baseline 和其他 rank 的 kernel，不能以总数替候选性能窗。
+
 <a id="raw"></a>
 
 ## 为什么 helper 的 0 与字段缺失不是一回事
 
 在宽 CSV 先读字段行、单位行和属于同一 launch 的值。若 L2 已给 byte，不应再把另一列 sector 乘 32 后叠加。原 helper 的回退可选 range 0/action 0，因此请求的 kernel 未命中时须再比 action.name()。对可加计数检查总量，比例或均值不在来源不同的样本间直接相加。[报告原始字段与分母](E40006-occupancy-and-counter-rollups.md#structure)
+
+还要区分对外摘要和完整导出。固定网关先取最多 32 个 kernel、每个最多 64 个 metric，再为 64 KiB 回包预算进一步缩减，保留 `metric_count`、`metrics_omitted`、`kernels_omitted`。例如单 kernel 含 70 个短名字段，包未触及字节预算时展示 64、标 omitted=6。文本附件最多保存前 512 KiB，`size_bytes` 与 SHA256 对应完整原导出；`truncated` 为真时，不能用附件前缀证明字段未采。
 
 <a id="select-action"></a>
 
@@ -123,11 +143,23 @@ CCCL 示例用 NVBench 的 --profile 与 -d 0 选择单设备工作，再让 ncu
 
 DeepGEMM 的 mega-MoE --ncu-profile-only 跳过 correctness test；--local-rank-idx 让单进程对应指定本地 rank。另两套工具脚本按 dev==gpu 选 ncu，其余设备选 acu，并分别传 kernel 名/筛选条件、metric 和输出路径。kernelkit 从 profiler 或 sanitizer 环境判断当前运行模式。环境检测和输出文件名均不能证明采集对象存在，正确性应使用相同输入在正常分支另核。
 
+DeepGEMM-for-sail 的跨工具 CSV 有一处容易忽略。GPU 端在架构 major=8 请求 tensor `pct_of_peak_sustained_active`，major=9 或其他分支请求 `pct_of_peak_sustained_elapsed`；ACU 端请求 `cu__we_pipe_tensor_cycles_active.avg.pct_of_peak_sustained_elapsed`。同名 hbm efficiency 列在 NCU 用 `dram__throughput.avg.pct_of_peak_sustained_elapsed`，ACU 则用 `dram__bytes_read.sum.pct_of_peak_sustained_elapsed`，读流量与整条 DRAM 吞吐的对象不同。此脚本计周期时对名称含 gemm 或 attention 且不含 metadata 的 launch 求和，但 time、tc 和 hbm 只保留最后一个匹配项。例如两行 100 / 200 cycles、2 / 3 µs，输出 cycle=300 而 time=3 µs；以 300/3 推时钟会混用分母。指标行数不配套或未匹配可落全零的失败行。perf-only 的 Pass 只要求取到非零 cycle；核数值正确性另跑。这是固定工具的解析行为。这里没有对应原表的 producer、设备序号或已测效率，不能给 PPU 或另一卡补数。
+
+FlashMLA-for-sail 的批量路径还有另一种归并规则。从 metadata 或 sparse prefill 标志开始一个 case，带 fwd 的 kernel 累加 cycles 和 duration，metadata 单独记时；触及 sparse 或 splitkv_mla 的选中行更新 tensor/L2/HBM 百分数，到 combine 或 sparse prefill 结束。NCU 的 L2 字段用 sector hit rate，ACU 选择 `l2__requests_hit_rate.pct`，分母名为 requests。要回答某次 dispatch 的命中率，须返回各自原计数和 launch 身份。
+
 <a id="flashinfer-profile-range"></a>
 
 ## SSU 和 Mamba 的单次计量怎样从 profile 标志中定位
 
 MTP/SOL 的 NCU 单次调用分支同步后返回 0.0 控制值，跳过常规汇总。Mamba SSD combined 的 NCU 模式要求给 --batch 和 --nchunks，针对这对配置发起一次 kernel。checkpointing_ssu 的 --profile 则在外层参数遍历前后调用 cudaProfilerStart/Stop，可覆盖多项配置。一次 profiler 区间、一次 GPU action 和返回占位值是三种不同对象。
+
+<a id="cula-profile-repeats"></a>
+
+## cuLA 的 KDA 摘要列出 30/200，采集分支究竟跑几遍？
+
+KDA decode 的默认参数是 30 次 warmup、200 次重复，K=V=128。Markdown 摘要打印用户进入程序时的参数以及 ncu_mode；启动时加 `--ncu`，实际调用计时函数时会将 warmup、rep 局部覆盖为 **1、1**。同一组形状要分别运行 cuLA 的 v-last、k-last 和 FLA 的 v-last，开始前还会对输出和状态作正确性对照，并为各自的基准重置状态。因而 1/1 只描述单个实现的一次计时构造，不能从摘要认定整个进程只有一次 GPU launch。
+
+同一工具库的 intracard CP 计时器在 NCU 模式也默认 1 次预热、1 次计时；先运行预热并同步，再用一对 CUDA event 包住计时循环。输出的 CP 开/关两列分别计时，而 FlashInfer 的 SSU 单调用模式在同步后直接返回占位值。[SSU 的控制流](#flashinfer-profile-range)
 
 <a id="coalescing-requested-vs-actual"></a>
 
@@ -140,6 +172,8 @@ MTP/SOL 的 NCU 单次调用分支同步后返回 0.0 控制值，跳过常规�
 ## PM 采样曲线与某个 kernel 的整段平均怎样区分
 
 DeepGEMM quick_plot_pm 先按 chip 查询可用指标（脚本默认 gb100），再从所选 .ncu-rep 提取采样序列。按实际测量单位和时间戳比较同一窗口，绘图 PNG 是派生物。--chip、默认报告文件名及脚本中的候选指标本身不能确定报告由哪张卡或哪版 NCU 产生。
+
+DeepGEMM 的 quick plot 从 raw 导出的表头、单位、**第一条数据行**取第 12 列，依指定顺序尝试后缀，只把含多个实例值的候选作为序列。一个标量 7 会跳过，聚合/实例字符串 `7 (2;12)` 会取 (2,12)。横轴由 0 到实例数−1，没附时间戳或采样间隔时，不能把第 12 点命名为 12 µs。多 action 报告要先确认第一条究竟属谁。
 
 <a id="sm120-profiling-range"></a>
 
@@ -295,11 +329,23 @@ Nsight Compute 2025.4.1.0 支持 `--kernel-name`, `--set`。
 
 用同编译目标核 ptxas 资源与行号，保留原 cubin；-G 等 debug 优化差异会改变性能。nvidia-smi 的 GPU 利用率近 100% 只说明时间窗内有工作，不等价于每周期有用吞吐饱和。采集前先通过数值验证，再按同形状、相同进程/rank、相同 cache/clock 选择基线；确认收益大小超过当前基线噪声。
 
+<a id="profile-versus-harness"></a>
+
+## NCU duration 和独立 harness 各量谁？
+
+一组 B200 / CUDA 13.2、cutlass-dsl 4.3.4、Triton 3.6 的历史观察有两个不同 workload。CuTe reduce 的 NCU 单核为 13.15 µs，独立 harness 约 0.9 µs（约 14.6×）；同章另一个 forward 为 11.58 µs 对约 1.5 µs（约 7.7×）。未保存这两窗的 NCU Session、pass 数、完整 shape 与波动分布。把测得的两列分开报告，固定同一输入和计时边界，用独立、无 profiler 的 A/B 重复量性能。这两个商不能当作通用修正系数。
+
+[B300 GPU1 背景竞争与独立程序吞吐](../2026.1/E40019-workload-preconditions-and-profiler-windows.md#workload-preconditions)
+
+同一历史章还记过未改代码跨两台云 VM 的 0.33 ms 和 4.0 ms（约 12.1×）。原记录未给这两次 VM 的同版生产报告与负载对齐证据；测优化收益时，可在同一进程交错运行 baseline/candidate，另对未改代码的多次独立计时求波动。不可将两台 VM 的差直接归给 kernel 改动。
+
 <a id="external-instrumentation-bound"></a>
 
 ## 第三方动态观测框架的开销能作当前 NCU 报告的数值吗
 
-其表中的框架开销和功能描述不能换成 B300 或 NCU 的测量；仅保留该出处与工具类别。
+一份历史工具综述并列 CUPTI/NVBit 的 5.2% 与 eGPU 的 1.8% instrumentation overhead，另列 PTX injection <20 µs、MemTrace overhead <3%。表未交代卡、producer build、原运行、未插桩时长或各工具插桩时长，因而无法复算额外时长/基线时长，也不能将百分数移作 NCU 测值。若要在自己的任务测 overhead，应保存同输入无插桩与有插桩两窗，算 100×(T有−T无)/T无；注入延迟是单独的时间量。
+
+固定版本 FlashInfer MLA 的 Perfetto 例以 batch 64、序列 1,024、128 heads 配 1,048,576 个 uint64 槽（8 MiB），预热后清空 buffer 再保留一次 instrumented run。首槽含 blocks/groups，其余槽按 tag 和 timestamp 两个 uint32 解释，按 block/group 和 begin/end 归属区间。插桩包含 block fence，异步 WGMMA 区间可重叠，多个区间之和不能当无插桩 wall time。另一个 fi_trace 的 definition JSON 只描述 API、shape、输入输出与检查；自动 dump 按名称去重，文件数也不能代 launch 数。两种文件都没有 NCU 的逐 launch PM 分母。
 
 <a id="detail-54"></a>
 
@@ -330,6 +376,12 @@ LDG.E.32/128、STS.32/128 与 LDS.128 描述本条指令的位宽。放宽到 12
 ## 怎样读取历史 AMD 采集脚本中的 dispatch 和 ATT 文件
 
 脚本把最大的 stats_*.csv 作为候选，该示例约 115 KB、其他小于 35 KB；文件大小本身不能识别真正的 GPU kernel，须核 dispatch_id、kernel、设备和时间。原 ATT 参数指定 CU 1、SE/SIMD mask 0xf、buffer 0x6000000=96 MiB；CSV 排序代码按列名取 latency/stall/hit，不产生新采样。解码器许可及实际采集器依各自来源。
+
+AMD Composable Kernel 的普通 GEMM profiler 则直接从问题尺寸算速率。通过实例的 `IsSupportedArgument` 后，以 invoker 的平均 ms 为分母，工作量为 2MNK FLOP、逻辑字节为 sizeof(A)MK+sizeof(B)KN+sizeof(C)MN。举一个算术输入，M=N=K=1024，A/B/C 都是 2 B，若均时 1 ms，则为 2.147483648 TFLOP/s 和 6.291456 GB/s。两数可由式子复算，均非特定 AMD 卡的实测，不能据逻辑 GB/s 还原某个 NCU action 的 DRAM traffic。ATH 的同版 rocprof 后端可由名字选到，但 collect_metrics 等四个方法均报未实现；已有 NVIDIA 阈值没有因此获得 AMD 校准。
+
+这两个第三方实现随内部固定源码树可核。A4500 的六个二进制示教 action 以及 RTX 2080 Ti 的手册图另属 NVIDIA SDK 的外部旁证，不能把各自的报告或原机身份合并。
+
+[RTX A4500 的六个带生产版 action](../../nvidia-sm86/2023.3.0.0/E40018-rtx-a4500-sobel-transpose-and-double3-actions.md#samples) · [RTX 2080 Ti 手册图的四类分母](../../../../hardware/nvidia/E10027-geforce-rtx-2080-ti-device-and-measurements.md#profiler-memory-tables)
 
 <a id="detail-59"></a>
 

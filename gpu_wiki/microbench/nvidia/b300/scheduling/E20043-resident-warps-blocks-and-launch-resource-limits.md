@@ -4,6 +4,34 @@
 
 **用函数寄存器、静态/动态 shared、每 CTA 预留如何核对能否 launch？**
 
+<a id="rejected-register-blocks"></a>
+
+## 稀疏 warp 掩码下的整块寄存器预算
+
+GPU1，独占，ILP64、拟执行 1536 轮，均无 spill。分配按整个 CTA 的静态线程数预留寄存器，随后才以 warp 掩码选发射者。三次 launch 均被拒绝，速率栏留空。
+
+| 指令 | threads/CTA | warp 掩码 | 寄存器/thread | 裸乘 regs/CTA | lane-op/cyc/SM |
+| --- | --- | --- | --- | --- | --- |
+| HFMA2 | 928 | 0x11111111 | 77 | 71456 | |
+| HFMA2 | 1024 | 0xffffffff | 77 | 78848 | |
+| CVT_BF16X2 | 1024 | 0xffffffff | 79 | 80896 | |
+
+第一行有 29 个 warp。按每 warp 256 寄存器取整，每 warp 需 ceil(77×32/256)×256=2560 个，整个 CTA 需 74240 个，超过 65536。只让 8 个 warp 做 HFMA2 仍使用同一份 CTA 静态资源。
+
+<a id="carveout-threshold"></a>
+
+## 显式 carveout 与 L1 延迟转折
+
+在 B300 对每一档显式 shared carveout 请求扫描工作集，取最后一个平均载入低于 **165 cyc/load** 的点为有效 L1 下界。请求 0/12/25/37/50/62/75/87/100% 的下界分别为 240/240/208/160/128/96/56/24/24 KB（原单位）。50% 时 128 KB 仍通过，下一点 144 KB 已跨阈值，所以转折在 (128,144] KB。实验通过 cudaFuncAttributePreferredSharedMemoryCarveout 设置请求，以 8…288 KB 工作集作串行指针追逐，每次载入产生下一次的索引，ILP 为零。同卡参考延迟 L1/L2 为 36/293 cyc，阈值取近似中点 165 cyc。0% 与 12% 的下界相同，87% 与 100% 也相同；约 32 KB/12.5 个百分点只是整体变化尺度。只改变动态 shared 字节的结果还混入驱动的 carveout 选择。
+
+附表末列以假设的约 256 KB 统一池减去下界；100% 得 232 KB，是模型差额。启动预算须使用设备属性，例如另一部署的 233472 B/SM = 228 KiB。[九档下界、转折范围及差额](E20043-carveout-working-sets.tsv)
+
+<a id="dynamic-shared-residency"></a>
+
+### 每 CTA 申请多少动态 shared 会从两块降到一块？
+
+在 CC 10.3、driver 580.105.08、nvcc 13.2.51 上，历史探针以 1 KiB 步长改变每块声明的 dynamic shared，查询 `cudaOccupancyMaxActiveBlocksPerMultiprocessor`。下列 CTA/SM 是驱动对该函数返回的最大可驻留数；实际运行中的活跃块数需另有计数或时间序列。每块预留 1024 B，每 SM 有 233472 B。在所试 kernel 上，两块各可声明 115712 B（113 KiB），因为 2×(115712+1024)=233472；每块改成 114 KiB 时，2×(116736+1024)=235520 B，只余一块。三块降两块也有独立边界：75 KiB 动态量加 1 KiB 预留，每块 76 KiB，恰容三块；76 KiB 动态量则只容两块。零动态量时驱动对该 kernel 返回 16 CTA/SM，还受其余启动资源约束。此处的 KiB 是每块声明量，前表的 KB 是用于探测 L1 的工作集。 函数超过默认每块额度时须设置 opt-in，并合并静态、动态 shared 及其余资源核准驻留。[每块默认与 opt-in、每 SM 容量](../../../../hardware/nvidia/E10001-b300-hardware-specifications.md#execution-limits) · [单次 NCU 的实际分配与理论 occupancy](../../../../profile/nsight-compute/nvidia-sm103/2025.4.0.0/E40006-occupancy-and-counter-rollups.md#resources)
+
 <a id="shared-memory"></a>
 
 ## shared 容量、档位与限制
@@ -35,15 +63,14 @@
 
 | 曲线 | 返回下标 → 原值 | 单位、来源与测量轴 |
 | --- | --- | --- |
-| `capacity.smem.effective_l1_kb.curve.items` | 0→240，1→240，2→208，3→160，4→128，5→96 | 单位 KB · 未确定 |
-| `capacity.smem.effective_l1_kb.curve.items` | 6→56，7→24，8→24 | 单位 KB · 未确定 |
+| 显式 shared carveout 请求，0…100% | [九档有效 L1 工作集](#carveout-threshold) | KB，阈值 <165 cyc/load。 |
 
 | 物理量或条件 | 值、单位与证据等级 | 条件与时间窗 |
 | --- | --- | --- |
 | 容量 / shared / budget scope | per_sm 实测 | — |
 | 容量 / shared / carveout step | 32 KB_of_L1_per_12.5pct_carveout 实测 | probe=[carveout_probe]，dimensions=[288 KB] |
 | 容量 / shared / effective l1 kb | KB 无单标量，实测 | probe=[carveout_probe] |
-| 容量 / shared / effective l1 kb / derived unified l1 smem kb | 256 KB 实测 | — |
+| 容量 / shared / effective l1 kb / derived unified l1 smem kb | 约 256 KB，由有效工作集及可用 shared 推算 | 随机替换及组相联会影响有效容量下界。参见[九档扫描](#carveout-threshold)。 |
 | 容量 / shared / 分配粒度（B） | 128 B 实测 | — |
 | 容量 / shared / max dynamic smem 1cta bytes | 232448 B 实测 | gpu=[cc10.3]，toolkit=[driver=580.105.08, nvcc=13.2.51]，probe=[smem_carveout_probe]，dimensions=[1KB] |
 | 容量 / shared / max dynamic smem 2cta bytes | 115712 B 实测 | gpu=[cc10.3]，toolkit=[driver=580.105.08, nvcc=13.2.51]，probe=[smem_carveout_probe]，dimensions=[1KB] |

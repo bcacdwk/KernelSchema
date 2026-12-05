@@ -16,6 +16,17 @@ BlockLoad/Store/Scan 是 CTA 集合操作，参与线程和 TempStorage 对应�
 
 InclusiveSum 对 [2,3,5] 写 [2,5,10]；ExclusiveSum 将 0 作为初值写 [0,2,5]。先准备 3 项输入/输出与 stream，再以空 workspace 调用对应 DeviceScan 取得 bytes，cudaMalloc 至少该字节数，用相同参数再调用，等待 stream 后比较三个位置。元素数为 3，临时存储按字节分配。
 
+<a id="radix-double-buffer"></a>
+
+## DeviceRadixSort 排完后读谁，部分位在哪一步截取
+
+
+CCCL `87686768` 的 `DeviceRadixSort::SortPairs` DoubleBuffer 重载需要 key 和 value 各有两份可容纳 num_items 的缓冲，四个 Current / Alternate 对应的 num_items 区间须两两不重叠。先用空临时区查 bytes，再给足工作区以相同配置排序。在调用的 stream 上等待后，分别从 `keys.Current()`、`values.Current()` 读取，重载会按执行的 pass 更新 selector。若读初始指针或固定读 Alternate()，可能读到中间排列。
+
+升序先把 key 变成可按无符号位比较的编码：无符号整数照用，带符号整数翻符号位，正浮点翻符号位，负浮点翻全部位。降序再取反。接着才限制 `[begin_bit,end_bit)`，输出恢复原 key。以 int8 的 −1 (0xff) 和 +1 (0x01) 只排位区间 [7,8) 为例，变换后分别为 0x7f 与 0x81，得到 −1、+1。若直接截原始符号位，会排出相反顺序。完整浮点升序将正负零视为相等并稳定。给带标签的 `+0(a),−1(b),−0(c),+0(d)`，输出标签为 **b,a,c,d**；零组保留原先次序。该输入展示比较规则，设备实测须用相应 stream 和 Current() 读回 key/payload。
+
+固定 CCCL 头的 float keys / int payload、32 位全范围、DoubleBuffer 重载已用 CUDA 13.1.115、sm_90 编为设备对象；标签顺序来自稳定性与零值合同，未在设备运行这次排序。
+
 ## 相关条目
 
 [Thrust 迭代器与 policy 重载](E50019-thrust-iterator-and-policy-overloads.md) · [库操作的形状、容量与返回值](E50025-library-api-arguments-and-results.md)

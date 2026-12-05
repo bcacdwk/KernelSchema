@@ -34,6 +34,8 @@ CTA 屏障要核 barrier 编号、到达线程数和实际等待者，减少参�
 
 ## named barrier：按拼法选择计量窗口 · 这组操作数在哪些目标上可汇编
 
+需要谓词计数的 `bar.red.popc` 编成 `BAR.RED.POPC.DEFER_BLOCKING`，结果由 `B2R.RESULT` 取回。同样的后缀也见于普通 [BAR.SYNC 的到达与释放窗口](../models/E20107-control-flow-launch-and-synchronization.md#synchronization-cta-release)。
+
 | PTX 9.1 输入（ptxas 13.1.115） | sm_103 | sm_103f | sm_103a |
 | --- | --- | --- | --- |
 | `bar.red.popc.u32 r0, 0, p;`<br>exact form | rc=0 · 0030: ISETP.NE.U32.AND P0, PT, RZ, UR4, PT &#124; 0050: BAR.RED.POPC.DEFER_BLOCKING 0x0, P0 &#124; 0060: B2R.RESULT R5 | rc=0 · 0030: ISETP.NE.U32.AND P0, PT, RZ, UR4, PT &#124; 0050: BAR.RED.POPC.DEFER_BLOCKING 0x0, P0 &#124; 0060: B2R.RESULT R5 | rc=0 · 0030: ISETP.NE.U32.AND P0, PT, RZ, UR4, PT &#124; 0050: BAR.RED.POPC.DEFER_BLOCKING 0x0, P0 &#124; 0060: B2R.RESULT R5 |
@@ -75,7 +77,7 @@ CTA 屏障要核 barrier 编号、到达线程数和实际等待者，减少参�
 | 256 人的立即数和默认方式约 38 clk，寄存器 count 约 50 clk | clock64 计时，clock64 |
 | 运行时超界 ID 的实测按低四位别名，20/36 都落到槽 4 | 编译可接受性、运行返回/正确性，compile + run |
 | 部分 warp 到达属于未定义用法，synccheck 报分歧，即使本次未卡 | 运行返回/正确性，run + sanitizer · [32-lane] |
-| 生产者单独 arrive 后直接退出可能导致后续消费者永远等不到 | 运行返回/正确性，run + timeout |
+| 仅有生产 warp 做 arrive 然后退出、没有等待者时，核可结束。加入稍后在同一 ID 上 sync 的消费 warp 后，测试超时；握手须让生产 warp 保持存活直至到齐。 | 运行返回/正确性，run + timeout |
 | 同时工作的子组共享同一个 ID 导致 64/64 错，工具未报告 | 负对照、运行返回/正确性，run negative-control + sanitizer |
 | barrier.red 一起完成屏障与 popc/AND/OR，该例真值计数 120 | 随机输入/种子、运行返回/正确性，run random 0/1 predicate |
 | 本例零计数同步后，同 ID 的全 CTA 同步可正常工作 | 运行返回/正确性，run |
@@ -126,9 +128,7 @@ CTA 屏障要核 barrier 编号、到达线程数和实际等待者，减少参�
 
 | 曲线 | 返回下标 → 原值 | 单位、来源与测量轴 |
 | --- | --- | --- |
-| `sync_cost.grid_barrier.handwritten_vs_cooperative_x.curve.items` | 0→0.371，1→0.372，2→0.574，3→0.575，4→0.62，5→0.643，6→0.655，7→0.687，8→0.657，9→0.863，10→1.237，11→1.538，12→1.401 | 未注明单位，下标为返回顺序，物理轴未列 · 未确定 / 仅给返回顺序，物理轴按下列条件解释 · 设备 globaltimer 记录 CTA 时段，该组还用 host event 对照端到端时间。 不同字段可能是测得、两点模型或不可直接归因的代理。 |
-| `sync_cost.grid_barrier.round_trip_cyc.curve.items` | 0→2495.0，1→2490.6，2→2431.6，3→2378.5，4→2336.1，5→2379.6，6→2392.2，7→2288.0，8→2392.4，9→2428.9，10→3237.5，11→4975.9，12→11803.6 | 未注明单位，下标为返回顺序，物理轴未列 · 未确定 / 仅给返回顺序，物理轴按下列条件解释 · 设备 globaltimer 记录 CTA 时段，该组还用 host event 对照端到端时间。 不同字段可能是测得、两点模型或不可直接归因的代理。 |
-| `sync_cost.grid_barrier.round_trip_cyc_handwritten.curve.items` | 0→926.7，1→926.6，2→1396.2，3→1367.6，4→1447.6，5→1529.4，6→1566.4，7→1571.2，8→1573.0，9→2096.3，10→4003.9，11→7653.2，12→16542.3 | 未注明单位，下标为返回顺序，物理轴未列 · 未确定 / 仅给返回顺序，物理轴按下列条件解释 · 设备 globaltimer 记录 CTA 时段，该组还用 host event 对照端到端时间。 不同字段可能是测得、两点模型或不可直接归因的代理。 |
+| 网格 CTA 数、1…2368 的 13 个测点 | [cooperative/手写两种周期与比值](E20054-grid-barrier-timing-and-convergence.md#grid-barrier-crossing) | cyc/barrier、手写/合作的无量纲周期比。 |
 | `sync_cost.named_barrier.round_trip_cyc.scaling.curve` | 0→36，1→38，2→98 | 未注明单位，下标为返回顺序，物理轴未列 · 未确定 / 仅给返回顺序，物理轴按下列条件解释 · 按线程与 CTA 的参与范围分别解释发射、完成和屏障 ID 容量。 |
 
 | 物理量或条件 | 值、单位与证据等级 | 条件与时间窗 |

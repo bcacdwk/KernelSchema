@@ -4,6 +4,14 @@ FP4 A/B 的 K-major 8×32 INTER 核心以两个半字节组成一字节，字节
 
 **块 scale 和 packed 操作数怎样在参与线程中放置并验证？**
 
+<a id="scale-read-and-fp4-rates"></a>
+
+## scale-factor 读的共跑对照及等周期的两种 MMA
+
+正确性预检对拍 16384/16384 项，max_err=0。共跑时受测 warp 的工作固定、无轮询，施压 warp 运行到受测 warp 结束。加入读 scale 的 block-scaled MMA 后，tcgen05.ld 单跑 23.25、共跑 24.09 cyc/unit。对另一条 FFMA 也做同样的对照，11.76→11.84 cyc/unit。归一化比为 (24.09/23.25)/(11.84/11.76) ≈ 1.029。该次 SF 约占 8 列，累加器 128 列；发起端含轮询，约 99.75 cyc/MMA。这对数据只界定该负载下的额外拖慢。
+
+另一组同一 harness 以纯 for 循环发 MMA，无轮询。A=B=1.5、SF 指数为 0，用首个输出和逐项错误数验载荷。FP4 `mxf4nvf4.block_scale.block16` 的 M128N128K64 得 D₀=64×2.25=144、bad=0、64.00 cyc/MMA、16384.3 MAC/cyc/SM；FP8 E4M3 `f8f6f4` 的 M128N128K32 得 D₀=72、bad=0、64.00 cyc/MMA、8191.4 MAC/cyc/SM。两条 MMA 耗时相同，K 翻倍使每条的 MAC 数翻倍。独立轮询试验每 4 或 16 条插一次 shared volatile 读，(99.75−64)×4≈143 或 (71.50−64)×16=120 cyc/次，差分包含控制和发起间隙。
+
 <a id="operand-layout"></a>
 
 ## operand layout
@@ -86,6 +94,8 @@ FP4 A/B 的 K-major 8×32 INTER 核心以两个半字节组成一字节，字节
 | --- | --- | --- |
 | `fp8` | 1.0 B/elem | 每元素字节数 / fp8 · 据规格推导，逻辑 payload，scale、对齐及内存事务各自计。 |
 | `int8` | 1.0 B/elem | 每元素字节数 / int8 · 据规格推导，逻辑 payload，scale、对齐及内存事务各自计。 |
+
+[同段 shared 的不同读写路径](../scheduling/E20027-asynchronous-resource-occupancy-and-interference.md#tma-vs-lsu)
 
 ## 相关实验与规格
 

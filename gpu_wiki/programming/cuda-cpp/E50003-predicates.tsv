@@ -122,9 +122,9 @@ normalize_block_sparse_config_bwd	满足时拒绝	sparse_block_size_q != subtile
 run	入口要求	len(k_ref_splits) == max_pages_per_batch	该分支的条件必须成立
 single_prefill_with_kv_cache	入口要求	(is_float8(q)) 下：window_left == -1	该分支的条件必须成立
 trtllm_batch_context_with_kv_cache	入口要求	(out_dtype == 'nvfp4' or (out_dtype is None and isinstance(out, FP4Tensor))) 下：o_sf_vec_size in [None, 16]	该分支的条件必须成立
-trtllm_batch_context_with_kv_cache	入口要求	(¬(out_dtype == 'nvfp4' or (out_dtype is None and isinstance(out, FP4Tensor))) ∧ isinstance(out_dtype, torch.dtype) or out_dtype is None) 下：o_sf_vec_size is None	该分支的条件必须成立
-trtllm_batch_context_with_kv_cache	满足时拒绝	(out_dtype == 'nvfp4' or (out_dtype is None and isinstance(out, FP4Tensor)) ∧ ¬(isinstance(out, FP4Tensor))) 下：¬(out is None)	ValueError
-trtllm_batch_decode_with_kv_cache	入口要求	(¬(backend == 'xqa') ∧ backend == 'trtllm-gen' ∧ out_dtype == 'nvfp4' or (out_dtype is None and isinstance(out, FP4Tensor))) 下：o_sf_vec_size in [None, 16]	该分支的条件必须成立
+trtllm_batch_context_with_kv_cache	入口要求	(not (out_dtype == 'nvfp4' or (out_dtype is None and isinstance(out, FP4Tensor)))) and (isinstance(out_dtype, torch.dtype) or out_dtype is None) 下：o_sf_vec_size is None	该分支的条件必须成立
+trtllm_batch_context_with_kv_cache	满足时拒绝	(out_dtype == 'nvfp4' or (out_dtype is None and isinstance(out, FP4Tensor))) and not isinstance(out, FP4Tensor) 下：out is not None	ValueError
+trtllm_batch_decode_with_kv_cache	入口要求	backend == 'trtllm-gen' and (out_dtype == 'nvfp4' or (out_dtype is None and isinstance(out, FP4Tensor))) 下：o_sf_vec_size in [None, 16]	该分支的条件必须成立
 trtllm_batch_decode_with_kv_cache	入口要求	(¬(backend == 'xqa') ∧ backend == 'trtllm-gen' ∧ ¬(q_len_per_req is not None)) 下：max_q_len is not None	该分支的条件必须成立
 trtllm_batch_decode_with_kv_cache_mla	满足时拒绝	(backend == 'cute-dsl') 下：cute_dsl_reason is not None	ValueError
 trtllm_batch_decode_with_kv_cache_mla	满足时拒绝	(backend == 'xqa') 下：cum_seq_lens_q is not None or max_q_len is not None	ValueError

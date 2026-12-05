@@ -68,12 +68,16 @@ H100 SXM 的历史额定表给 FP32 CUDA Core 67.0 TFLOPS，TF32 Tensor Core den
 
 ## 计算吞吐与精度
 
-**历史规格表**
+NVIDIA H100 架构白皮书 V1.04 表 1（第 20 页）、表 3（第 39–40 页）的 SXM5 列有 **132 个 SM**，共 8,448 个普通 FP64 核、528 个 Tensor Core。两类 Boost 分别适用于以下路径。
 
-| 参数 | 规格或量值 | 设备与适用条件 |
+| 执行路径 | 单卡峰值（TFLOP/s） | 原表 Boost |
 | --- | --- | --- |
-| FP64 (Tensor Core) | Peak TFLOPS = 33.5 TFLOPS，With Sparsity = — | NVIDIA H100 SXM (sm_90, Hopper)，Scientific computing |
-| FP32 (CUDA Core) | Peak TFLOPS = 67.0 TFLOPS，With Sparsity = — | NVIDIA H100 SXM (sm_90, Hopper)，General-purpose computing |
+| 普通 FP64 | 33.5 | 1,980 MHz |
+| FP64 Tensor Core，FP64 输入与累加 | 66.9 | 1,980 MHz |
+| 普通 FP32 | 66.9 | 1,980 MHz |
+| FP8/FP16/BF16/TF32 Tensor Core | 见下方 dense 和结构稀疏列 | 1,830 MHz |
+
+132×64×2×1.980≈33.45 TFLOP/s 是普通 FP64 的 FMA 核算。早版 V1.0 预估普通 FP64 / FP64 Tensor 为 30 / 60 TFLOP/s。V1.04 表 3 带宽行仍注 “Not Finalized for H100”，SXM5 给 3,352 GB/s、80 GB HBM3、5,120 bit；700 W 为板 TDP。旧软件字段名及值见[工具的 roofline 参数](E10006-h100-sxm-hardware-specifications.md#roofline-model)。[PCIe 板型的两种 FP64 与 Boost](E10005-h100-pcie-hardware-specifications.md#hopper-peak-domains)
 
 <a id="tensor-core"></a>
 
@@ -189,7 +193,7 @@ H100 SXM 的历史额定表给 FP32 CUDA Core 67.0 TFLOPS，TF32 Tensor Core den
 
 | 属性或实验项 | 值与单位 |
 | --- | --- |
-| fp64_tensor | 33.5 TFLOPS |
+| fp64_tensor | 33.5 TFLOPS，旧工具按此字段归类；V1.04 的 FP64 Tensor 峰值为 66.9 TFLOP/s |
 | fp32_cuda | 67.0 TFLOPS |
 | tf32 | 494.7 TFLOPS |
 | fp16 | 989.4 TFLOPS |
@@ -206,3 +210,13 @@ H100 SXM 的历史额定表给 FP32 CUDA Core 67.0 TFLOPS，TF32 Tensor Core den
 ## Hadamard 屋顶随最后一次 shared 交换怎样变化？
 
 作者对 N=2ᴸ 的每行计 N×L 个加减，BF16 输入输出共搬 4N B。 假定 SM-local 屋顶 128 B/clk/SM。 每个 staged shared 交换要 8N B，8K/16K 的尾部直接写回使 S=2，32K 下 S=3。 旧 shuffle-heavy 路径需 48N B，每个点的预测取 GMEM、SM-local 等上界的最小值。 该模型对 H100 SXM 取 132 SM、1.83 GHz、GMEM 3.35 TB/s，即 13.87 B/clk/SM，全设备 SMEM 估计 30.92 TB/s，SMEM/GMEM=9.23x。 staged-SMEM 在 N=8K、16K、32K 的预测依次为 45.1 GMEM / 48.5 GMEM / 52.0 GMEM op/clk/SM，标签指出限制该点的资源。 旧 shuffle-heavy 在 N=8K、16K、32K 的预测依次为 34.7 SM-local / 37.3 SM-local / 40.0 SM-local op/clk/SM，标签指出限制该点的资源。 同顺序预测速度比为 1.30x / 1.30x / 1.30x。 这些是模型结果，真实时间还受驻留、依赖和末段可行性影响。
+
+[H100 SXM5 700 W 的跨版本 GEMM 实验](../../microbench/nvidia/cross-card/E21701-cutlass-release-gemm-and-convolution-comparisons.md#h100-sxm5-700w)
+
+<a id="physical-resource-totals"></a>
+
+## SXM5 的寄存器文件与显存流量用哪个时钟？
+
+NVIDIA H100 架构白皮书 V1.04 表 3 给出 66 TPC、132 SM，每 SM 256 KB 寄存器，全卡 33,792 KB；每 SM 可配 shared 至 228 KB。每 SM 的 128 个 FP32、64 个 INT32 单元分别合计 16,896、8,448 个。每卡 528 个纹理单元。普通 FP16 和 BF16 各 133.8 TFLOP/s，普通 INT32 为 33.5 TOPS；普通 FP64 峰值也显示 33.5，单位为 TFLOP/s。
+
+HBM 接口宽 5,120 bit，DDR 时钟 2,619 MHz，2.619×2×5120/8≈3,352 GB/s。表中该字段保留初步值标记。它和普通 FP64 的 1,980 MHz Boost 描述不同部件。[PCIe 的同表字段](E10005-h100-pcie-hardware-specifications.md#physical-resource-totals)

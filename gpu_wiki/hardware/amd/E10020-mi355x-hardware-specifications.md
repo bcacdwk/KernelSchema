@@ -188,6 +188,8 @@ mi355x，arch=cdna4
 | --- | --- | --- |
 | LDS | gfx950 的相应 LDS→VGPR 转置式读可用于 MFMA，元素格式与对齐受具体指令限制。 | CDNA,CDNA4（库或项目条件），CDNA,CDNA4 |
 
+对 16 B 对齐的 `ds_read_b128`，lane 0 和 12 在同一服务相，lane 0 和 4 在不同相。两个地址纵使映到相同 bank，也要按具体指令的相分组来判断。[MI355X 四相及字节 0/256 的反例](../../microbench/amd/mi355x/E21504-lds-swizzle-and-attention-dispatch.md#ds-read-b128-phases)
+
 <a id="numeric-behavior"></a>
 
 ## 数值宽度、舍入与编码
@@ -262,6 +264,8 @@ mi355x，arch=cdna4
 ## 哪些 gfx950 条件属于硬件，哪些属于编译器？
 
 容量/银行数按该卡 LDS 资源表核。 技术说明给 CDNA4 160 KB/64 banks，对比 CDNA3 64 KB/32 banks。 峰值 dense 与稀疏要用各自条件，dense BF16 转折约 312.5 FLOP/B。 in-thread transpose 与 kpack=1 是历史 Triton/Gluon lowering 说法，DotOperandLayout 与 gl.amd.cdna4.mfma 示例属于该前端，不能据此断言芯片没有转置能力。
+
+[同卡 HCA decode 的 4 / 8 wave 计时](../../microbench/amd/mi355x/E21504-lds-swizzle-and-attention-dispatch.md#hca-compression-decode)
 
 ## 相关实验与规格
 

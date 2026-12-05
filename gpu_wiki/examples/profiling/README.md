@@ -8,6 +8,7 @@
 | [windows.csv](windows.csv) | E40002 · 五窗算术的人工输入。每行一次 launch，容许同一 capture 有多个 launch。本例合计后中位 3.5 µs。 |
 | [ncu_classifier.py](ncu_classifier.py) | E40004 · 从单次启动的指标得诊断标签。Python 3.9+ 标准库，给完整 metric 键及单位，默认可直接运行。 |
 | [store_metrics.json](store_metrics.json) | E40004 · 存储字节阈值的人工输入。同一个 action 的 SM=20%、memory=40%、store=15 B/sector，预期 D-medium。 |
+| [profile_denominators.py](profile_denominators.py) | E40017–E40019 · Python 3.9+ 标准库，直接使用 Wiki 附表求 bank 份额、MMA 事件均时、同核 stride 与转置耗时比。 |
 
 <a id="run"></a>
 
@@ -58,3 +59,7 @@ python3 ncu_classifier.py store_metrics.json
 仓内输入含 SM=20%、综合 memory=40%、store=15 B/sector，得到 `[["D", "medium"]]`。把 15 改为 16，就得到 `[["_mem", "medium"]]`。在 SM 和 memory 相同条件下，load sectors/requests>5、低 store B/sector、long scoreboard>3、short scoreboard>2 的 C/D/E/H 中任何一项命中都抑制后备标签。long scoreboard=2.5 且 DRAM read=40% 给 M-medium 和 _mem-medium。标签只指向值得核验的读写、依赖或占用情况，硬件原因还要同输入对照。
 
 [指标与分类程序](ncu_classifier.py) · [单 action 的人工指标](store_metrics.json) · [E40004 全部阈值、缺项与诊断](../../profile/nsight-compute/nvidia-sm103/2025.4.0.0/E40004-metric-thresholds-and-missing-values.md)
+
+## 用已发布数据复算 bank 与工作量
+
+在本目录运行 `python3 profile_denominators.py`，将从四份 TSV 得到 0.07610%、1,551,892,480,000 FLOP（event 约 2.912 ms，NCU 2.922176 ms）、B300 shared stride 32/1 耗时比 29.49× 和 A4500 transpose 1.424×。环境只需 Python 标准库，原始 NCU 安装与 GPU 都可省。[B300 的校准与 launch 表](../../profile/nsight-compute/nvidia-sm103/2026.1/README.md) · [RTX A4500 表](../../profile/nsight-compute/nvidia-sm86/2023.3.0.0/README.md)

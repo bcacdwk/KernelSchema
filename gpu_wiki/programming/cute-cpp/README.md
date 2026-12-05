@@ -12,8 +12,8 @@
 
 | 条目或本地表 | 可用输入与查询条件 |
 | --- | --- |
-| [E60001 例 89 的 SFA/SFB 需要多少字节，哪些 K 共用一个地址？](E60001-blockscaled-scale-layout.md) | CUTLASS e8ecfad7，SM103 K-major，VS16、M128/N256/K64/L1。UE4M3 容量 512/1,024 B。 |
-| [E60002 shape=(2,3)、stride=(1,4) 的 view 要留多大空间？](E60002-tensor-layout-span-and-stride.md) | 六个坐标访问偏移 0、1、4、5、8、9，按元素查 size=6、cosize=10、广播和空洞。 |
+| [E60001 例 89 的 SFA/SFB 需要多少字节，哪些 K 共用一个地址？](E60001-blockscaled-scale-layout.md) | CUTLASS e8ecfad7，SM103 K-major，VS16、M128/N256/K64/L1。UE4M3 容量 512/1,024 B。 [K=80 的 scale padding、跨 K 原子与 batch stride](E60001-blockscaled-scale-layout.md#scale-padding) |
+| [E60002 shape=(2,3)、stride=(1,4) 的 view 要留多大空间？](E60002-tensor-layout-span-and-stride.md) | 六个坐标访问偏移 0、1、4、5、8、9，按元素查 size=6、cosize=10、广播和空洞。 [legacy RowMajor 的容量与 fragment 打印](E60002-tensor-layout-span-and-stride.md#legacy-capacity-and-print)。 |
 | [E60002 表 · 布局条件分支](E60002-predicates.tsv) | 12 行。查 GatedOutputStride 或 ValLayoutMNK 的条件、两种返回类型及实现。 |
 | [E60002 表 · 矩阵主序与 GMMA 描述符如何解释坐标](E60002-type-selections.tsv) | 3 行。按二维主序的元素地址、GMMA 的线程共享映射检索。 |
 | [E60003 从 CTA 切到 thread slice 后，哪一步才触发 load/store？](E60003-thread-partition-and-copy-atoms.md) | 给定 CTA/lane 映射，依次核 local_tile、partition_S/D、copy atom、对齐和 predicate。 |
@@ -43,7 +43,7 @@
 | [E60006 Blackwell MMA 改用 TS、SS 或双 CTA 后接受哪些 M/N/K？](E60006-blackwell-mma-shapes-and-source.md) | SM100 单 CTA F16/BF16 的 M128/N24 可用 SS，TS 的 N 要能被 16 整除。核 atom 与 collective。 |
 | [E60006 表 · Blackwell MMA 分支](E60006-predicates.tsv) | 26 行。按 ArrayElementA、TmaInternalElementB 查 runtime dtype 或 TF32 转换条件。 |
 | [E60006 表 · Blackwell 的 scale atom 取哪个 M、N 和 VS](E60006-type-selections.tsv) | 50 行。根据完整 MMA_Traits 名区分 SM100 和 SM103、1/2 CTA；MMA_ScaleFactor 是 scale 的内部 MMA 类型，SM103 的外层仍是 ULTRA。 |
-| [E60009 一次 TMEM load/store 的每 lane 数据要几个寄存器？](E60009-tmem-transfer-register-width.md) | SM100/103 固定 shape 与 repeat R。16dp×256b 占 4R 个 32 位字，另查 wait::ld/st。 |
+| [E60009 一次 TMEM load/store 的每 lane 数据要几个寄存器？](E60009-tmem-transfer-register-width.md) | SM100/103 固定 shape 与 repeat R。16dp×256b 占 4R 个 32 位字。[32dp×32b x8 普通与 pack 各跨多少列](E60009-tmem-transfer-register-width.md#x8-plain-packed)。 |
 | [E60009 表 · TMEM 的 STORE 从哪个 LOAD 取得参考布局](E60009-type-selections.tsv) | 74 行。用 STORE 或 LOAD 的全名检索。表中两个展开式分别是寄存器侧与 TMEM 侧的 (thread,bit) 布局，按位计；_16b 变体还需用各自的 ValID 解释打包。 |
 | [E60014 稀疏 MMA 的 packed metadata 如何还原 TMEM 地址与 id2？](E60014-sparse-mma-metadata-and-stride.md) | SM100 sparse_args 的 uint32_t 最低位编码 id2。SM120 的 tA/tE 另按寄存器数组核。 |
 | [E60014 表 · 稀疏 MMA 分支](E60014-predicates.tsv) | 32 行。以 TensorAAlignmentM 的 major 与窄类型条件查对齐表达式。 |
@@ -55,9 +55,10 @@
 
 | 条目或本地表 | 可用输入与查询条件 |
 | --- | --- |
-| [E60008 TMA、cp.async 或 warpgroup 何时可复用 shared stage？](E60008-pipeline-storage-and-wait.md) | SM80/90/100 按 producer/consumer、stage、phase 与完成协议分别查。 |
+| [E60008 TMA、cp.async 或 warpgroup 何时可复用 shared stage？](E60008-pipeline-storage-and-wait.md) | SM80/90/100 按 producer/consumer、stage、phase 与完成协议分别查。 [SM103 例 89 的 4/7、6/7 级与手工指定的编译反例](E60008-pipeline-storage-and-wait.md#stages)。 |
 | [E60008 表 · 流水完成方式](E60008-predicates.tsv) | 7 行。以 USE_TMA_LOAD_KV 或 kStages 查 MainloopPipeline 与 MMA pipeline 类型。 |
 | [E60008 表 · 例 77 的 Q/K/V 各占多少流水级](E60008-type-selections.tsv) | 8 行。普通前向、MLA 与生成 kernel 的 K/V 级数依赖不同输入。先按 mainloop 类匹配，再把元素字节数或 tile 的 N 代入。 |
+| [E60008 表 · SM103 的 AB、SF 级数和期望事务字节](E60008-sm103-stage-budgets.tsv) | 两种例 89 tile，按每 CTA 字节、两次余数、barrier 事务和最终 stage 分列。 |
 | [E60011 epilogue 如何由累加类型、旧 C 和输出 D 决定存储宽度？](E60011-epilogue-vector-width-and-types.md) | LinearCombination 的 α·acc+β·C 在 compute 类型中求值。对照 ElementOutput 与 kElementsPerAccess。 |
 | [E60011 表 · epilogue 类型分支](E60011-predicates.tsv) | 27 行。按 LayoutSFD 或 Element 的条件找 scale factor 布局和输出类型。 |
 | [E60011 表 · OutputTileOptimalThreadMap 的 shape、count 与访问参数](E60011-type-selections.tsv) | 9 行。Shape_ 与 Count_ 分别描述 tile 形状和重复次数。随后三个模板位置为线程数、每线程一次访问的元素数、元素位数。 |
@@ -67,7 +68,7 @@
 | [E60013 布局无法整除或 PIPE 数不同时，哪层 static_assert 先失败？](E60013-compile-time-layout-predicates.md) | 用 A/B PIPE=3/2、policy=2 的具体实例核 layout、shape 和输入类型。 |
 | [E60017 Kernel::Arguments 或 DispatchPolicy 最终关联哪个特化？](E60017-cutlass-traits-and-specializations.md) | 从已选 target、kernel、operand traits 向下展开 UnderlyingProblemShape 与实际关联类型。 |
 | [E60017 表 · 如何按记录头解码 CUTLASS 同步日志](E60017-type-selections.tsv) | 6 行。启用 CUTLASS_ENABLE_SYNCLOG 后，header 选择事件类型，length 按 uint32_t 字而非字节计。warpgroup_wait 比 arrive 多一个记录字。 |
-| [E60021 epilogue builder 哪一分支写 Aux，哪一分支写激活后的 D？](E60021-epilogue-builder-and-fusion.md) | 从 C、D 的格式、对齐、aux/bias 广播与回调顺序查 EVT、direct-store、TMA writer。 |
+| [E60021 epilogue builder 哪一分支写 Aux，哪一分支写激活后的 D？](E60021-epilogue-builder-and-fusion.md) | 从 aux/bias 广播与回调顺序查输出。[SM90：EpilogueScheduleAuto、row-major 与报错 C/D Should meet TMA alignment requirement](E60021-epilogue-builder-and-fusion.md#sm90-epilogue-schedule)。 |
 | [E60021 表 · epilogue 融合分支](E60021-predicates.tsv) | 11 行。按 FuseQuantization 或 1SM/2SM 的 schedule 条件查 CollectiveEpilogue。 |
 
 <a id="kernels"></a>
@@ -77,7 +78,7 @@
 | 条目或本地表 | 可用输入与查询条件 |
 | --- | --- |
 | [E60015 隐式 GEMM 卷积的 fprop、dgrad、wgrad 如何还原输入坐标？](E60015-convolution-iterator-contracts.md) | 给 N/P/Q/K、padding、stride、dilation 与 layout，按卷积方向处理边界和归约。 |
-| [E60016 GEMM 的 warp、threadblock、device testbed 各校验哪些输出？](E60016-gemm-test-shapes-and-fixtures.md) | 从测试实例的 tile、初值、split-K、epilogue 和 reference，定位实际检查的范围。 |
-| [E60018 Blackwell FMHA 的 context、generation 与 backward 接受什么头维？](E60018-blackwell-fmha-forward-and-backward.md) | CUTLASS 例 77，4.1.0 的 fmha_gen 单列 head_dim=128，context M256/N128 与 generation M128 分查。 |
+| [E60016 GEMM 的 warp、threadblock、device testbed 各校验哪些输出？](E60016-gemm-test-shapes-and-fixtures.md) | 从测试实例的 tile、初值、split-K、epilogue 和 reference，定位实际检查的范围。 [SM103 grouped 的三组 M/N/K 及 host 形状](E60016-gemm-test-shapes-and-fixtures.md#grouped-inputs)。 [2SM 每 CTA tile、void-C 的三类 beta 负例](E60016-gemm-test-shapes-and-fixtures.md#grouped-void-c)。 |
+| [E60018 Blackwell FMHA 的 context、generation 与 backward 接受什么头维？](E60018-blackwell-fmha-forward-and-backward.md) | CUTLASS 例 77，4.1.0 的 fmha_gen 单列 head_dim=128，context M256/N128 与 generation M128 分查。 [Hopper dense 两个 warpgroup 的 TMA 发起者](E60018-blackwell-fmha-forward-and-backward.md#flashmla-dense-consumers)。 |
 | [E60018 表 · FMHA scheduler 与变长形状](E60018-predicates.tsv) | 9 行。按 kKernelType 或 kIsMla 查 Kernel、ProblemShapeVarlen 的条件类型。 |
 | [E60018 表 · 例 77 的 warp 分工如何计数](E60018-type-selections.tsv) | 8 行。按 forward generation schedule 或 backward kernel 查各角色的 warp 数与总数。等待方的到达计数须按该 pipeline 的生产/消费角色换算成线程数。 |
